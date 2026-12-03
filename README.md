@@ -16,6 +16,9 @@ The repo is set up as a software factory for Claude Code. `CLAUDE.md` holds the 
 | `/verify-app`, `/maintain-state-map` | Drive the real app against the state map; keep the map true |
 | `/ui-arena` | Competing UI variants rendered side by side and judged |
 | `/sim-testers` | Persona agents use the app like real people and report friction |
+| `/fix-bug`, `/perf-crash-watch`, `/privacy-security-review` | Bugs, performance and crashes, privacy and security |
+| `/app-store-listing`, `/analytics-experiments` | Store listing and screenshots; measuring features |
+| `/retro`, `/dependency-upkeep` | Teach the factory its lessons; keep the toolchain current |
 | `/testflight-release` | Version, changelog and TestFlight upload (asks for approval) |
 
 Subagents: `product-spec-writer`, `ui-designer`, `ios-architect`, `swiftui-engineer`, `ios-test-engineer`, `ios-code-reviewer`, `accessibility-auditor`, `release-engineer`, `qa-verifier`, `sim-tester`, `arena-judge`.

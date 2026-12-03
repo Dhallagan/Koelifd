@@ -80,6 +80,18 @@ bundle exec fastlane beta                           # TestFlight upload (ask fir
 
 `/ship-feature <idea>` runs stations 1 to 8 end to end and opens a PR. Optional stations: `/ui-arena` (competing UI variants judged side by side) during Design for new or contested screens, and `/sim-testers` (persona agents using the app) before releases.
 
+### Lifecycle skills (outside the per-feature pipeline)
+
+| When | Skill |
+| --- | --- |
+| A bug, crash or failing check | `/fix-bug` |
+| Before a release, or perf-sensitive changes | `/perf-crash-watch`, `/privacy-security-review` |
+| First submission / listing changes | `/app-store-listing` |
+| Measuring a feature | `/analytics-experiments` |
+| After each feature, release or incident | `/retro` (updates CLAUDE.md, skills, agents, ADRs) |
+| Monthly and on new Xcode/iOS | `/dependency-upkeep` |
+| Weekly and before release | `/maintain-state-map` |
+
 ### Verification and the state map
 
 `docs/verification/` holds the **state map**: every feature, every state it can be in, how to reach it (`-seed-state <id>`), and what must be true there. It is how agents verify work and the app's memory of itself.
