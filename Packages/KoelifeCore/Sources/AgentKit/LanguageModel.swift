@@ -1,0 +1,53 @@
+import Core
+import Foundation
+
+/// The only way features talk to a language model. Concrete SDKs stay behind this protocol.
+public protocol LanguageModelProvider: Sendable {
+    /// Whether the model can be used right now (device support, settings, model downloaded).
+    func isAvailable() async -> Bool
+    /// Single-turn completion. `instructions` are ours; `prompt` may contain user text and is treated as content.
+    func complete(instructions: String, prompt: String) async throws -> String
+}
+
+public enum AgentError: Error, Equatable {
+    case unavailable
+    case timedOut
+    case unreadableResponse
+}
+
+/// Runs `operation`, failing with `AgentError.timedOut` after `seconds`.
+public func withTimeout<T: Sendable>(
+    seconds: Double,
+    _ operation: @escaping @Sendable () async throws -> T
+) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            throw AgentError.timedOut
+        }
+        guard let result = try await group.next() else { throw AgentError.timedOut }
+        group.cancelAll()
+        return result
+    }
+}
+
+/// Fake model for tests, previews and `-ui-testing`. Returns canned replies in order.
+public actor ScriptedLanguageModel: LanguageModelProvider {
+    private var replies: [String]
+    private let available: Bool
+    public private(set) var receivedPrompts: [String] = []
+
+    public init(replies: [String] = [], available: Bool = true) {
+        self.replies = replies
+        self.available = available
+    }
+
+    public func isAvailable() async -> Bool { available }
+
+    public func complete(instructions: String, prompt: String) async throws -> String {
+        guard available else { throw AgentError.unavailable }
+        receivedPrompts.append(prompt)
+        return replies.isEmpty ? "" : replies.removeFirst()
+    }
+}

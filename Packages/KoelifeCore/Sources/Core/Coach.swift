@@ -1,0 +1,301 @@
+import Foundation
+
+/// One message in the coach conversation.
+public struct ThreadMessage: Codable, Sendable, Equatable, Identifiable {
+    public enum Author: String, Codable, Sendable { case coach, user }
+
+    public enum Kind: Codable, Sendable, Equatable {
+        case text
+        /// "Did you …?" with Done / Tomorrow / Drop. `answer` is filled once tapped.
+        case checkIn(commitmentID: UUID, day: DayKey, answer: Outcome?)
+        /// Commitments the coach just added from what the user said (with Undo).
+        case added(commitmentIDs: [UUID], undone: Bool)
+        /// A pattern nudge about a commitment that keeps slipping.
+        case nudge(commitmentID: UUID)
+        /// Evening Two Futures summary card.
+        case futures(day: DayKey)
+    }
+
+    public var id: UUID
+    public var at: Date
+    public var author: Author
+    public var text: String
+    public var kind: Kind
+
+    public init(id: UUID = UUID(), at: Date, author: Author, text: String, kind: Kind = .text) {
+        self.id = id
+        self.at = at
+        self.author = author
+        self.text = text
+        self.kind = kind
+    }
+}
+
+/// What the coach has already said, so it never repeats itself.
+public struct CoachMemory: Codable, Sendable, Equatable {
+    public var lastBriefing: DayKey?
+    public var lastFutures: DayKey?
+    /// "commitmentID|yyyy-MM-dd" for check-ins already asked.
+    public var askedCheckIns: Set<String>
+    /// "commitmentID|yyyy-MM-dd" for nudges already sent.
+    public var nudges: Set<String>
+    /// Set after "Tomorrow": the next thing the user types is saved as the reason.
+    public var awaitingReasonFor: UUID?
+
+    public init(
+        lastBriefing: DayKey? = nil,
+        lastFutures: DayKey? = nil,
+        askedCheckIns: Set<String> = [],
+        nudges: Set<String> = [],
+        awaitingReasonFor: UUID? = nil
+    ) {
+        self.lastBriefing = lastBriefing
+        self.lastFutures = lastFutures
+        self.askedCheckIns = askedCheckIns
+        self.nudges = nudges
+        self.awaitingReasonFor = awaitingReasonFor
+    }
+}
+
+/// The coach's behaviour. Deterministic and pure so every message can be tested.
+/// A language model can improve wording and extraction, but nothing depends on it.
+public enum CoachEngine {
+    /// Days in a row a commitment can slip before the coach asks what's really in the way.
+    public static let nudgeAfterMisses = 3
+
+    /// First message after the reset.
+    public static func welcome(_ state: inout LifeState, created: [Commitment], at now: Date, calendar: Calendar = .current) {
+        var lines = ["That was the hard part. From now on I'll check in on what you said you'd do:"]
+        for commitment in created {
+            lines.append("• \(commitment.title) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
+        }
+        lines.append("Answer with Done, Tomorrow or Drop. You can also just tell me new things you'll do.")
+        state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
+        if !created.isEmpty {
+            state.thread.append(ThreadMessage(
+                at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)
+            ))
+        }
+        state.coach.lastBriefing = DayKey(now, calendar: calendar)
+    }
+
+    /// Brings the conversation up to date: morning briefing, due check-ins, nudges and the evening card.
+    /// Call on launch, on foreground and after notifications. Idempotent.
+    public static func refresh(_ state: inout LifeState, at now: Date, calendar: Calendar = .current) {
+        guard state.hasStarted else { return }
+        let today = DayKey(now, calendar: calendar)
+
+        if state.coach.lastBriefing != today, calendar.component(.hour, from: now) >= 5 {
+            state.coach.lastBriefing = today
+            let open = Agenda.open(for: today, in: state, calendar: calendar)
+            var text = greeting(at: now, calendar: calendar) + " " + CheckInVoice.briefing(open: open)
+            if !state.direction.identity.isBlank {
+                text += "\nRemember: \(state.direction.identity.trimmed)"
+            }
+            state.thread.append(ThreadMessage(at: now, author: .coach, text: text))
+        }
+
+        for item in Agenda.followUps(at: now, in: state, calendar: calendar) {
+            let id = item.commitment.id
+            if item.missedInARow >= nudgeAfterMisses {
+                let key = "\(id)|\(today.id)"
+                if !state.coach.nudges.contains(key) {
+                    state.coach.nudges.insert(key)
+                    state.thread.append(ThreadMessage(
+                        at: now, author: .coach, text: nudgeText(for: item, direction: state.direction),
+                        kind: .nudge(commitmentID: id)
+                    ))
+                }
+            }
+            let key = "\(id)|\(today.id)"
+            guard !state.coach.askedCheckIns.contains(key) else { continue }
+            state.coach.askedCheckIns.insert(key)
+            state.thread.append(ThreadMessage(
+                at: now, author: .coach, text: CheckInVoice.question(for: item),
+                kind: .checkIn(commitmentID: id, day: today, answer: nil)
+            ))
+        }
+
+        let reviewTime = state.settings.eveningReview.on(today, calendar: calendar)
+        if now >= reviewTime, state.coach.lastFutures != today, !Agenda.items(for: today, in: state, calendar: calendar).isEmpty {
+            state.coach.lastFutures = today
+            let futures = TwoFutures.on(today, in: state, calendar: calendar)
+            state.thread.append(ThreadMessage(at: now, author: .coach, text: futures.headline, kind: .futures(day: today)))
+        }
+    }
+
+    /// The user tapped Done / Tomorrow / Drop (in the thread or on a notification).
+    public static func answer(
+        _ outcome: Outcome, commitmentID: UUID, day: DayKey, in state: inout LifeState, at now: Date, calendar: Calendar = .current
+    ) {
+        guard let commitment = state.commitment(commitmentID) else { return }
+        Agenda.record(outcome, for: commitmentID, on: day, at: now, in: &state)
+        // Mark every open check-in bubble for this commitment and day as answered.
+        for index in state.thread.indices {
+            if case .checkIn(let id, let d, .none) = state.thread[index].kind, id == commitmentID, d == day {
+                state.thread[index].kind = .checkIn(commitmentID: id, day: d, answer: outcome)
+            }
+        }
+        state.coach.askedCheckIns.insert("\(commitmentID)|\(day.id)")
+        let label: String = switch outcome {
+        case .done: "Done"
+        case .notToday: "Tomorrow"
+        case .dropped: "Drop"
+        }
+        state.thread.append(ThreadMessage(at: now, author: .user, text: label))
+        state.thread.append(ThreadMessage(at: now, author: .coach, text: reply(to: outcome, for: commitment, in: state, day: day, calendar: calendar)))
+        state.coach.awaitingReasonFor = outcome == .notToday ? commitmentID : nil
+    }
+
+    /// The user typed something into the thread.
+    /// Returns drafts the caller may refine with a language model before calling `add`.
+    public static func userSaid(_ text: String, in state: inout LifeState, at now: Date, calendar: Calendar = .current) -> [CommitmentParser.Draft] {
+        let text = text.trimmed
+        guard !text.isEmpty else { return [] }
+        state.thread.append(ThreadMessage(at: now, author: .user, text: text))
+        if let id = state.coach.awaitingReasonFor, let commitment = state.commitment(id) {
+            state.coach.awaitingReasonFor = nil
+            let today = DayKey(now, calendar: calendar)
+            state.update(id) { c in
+                if let index = c.history.lastIndex(where: { $0.day <= today && $0.outcome == .notToday }) {
+                    c.history[index].note = text
+                }
+            }
+            state.thread.append(ThreadMessage(at: now, author: .coach, text: reasonReply(text, commitment: commitment)))
+            return []
+        }
+        return CommitmentParser(calendar: calendar).parse(text, today: DayKey(now, calendar: calendar))
+    }
+
+    /// Adds commitments the user described and confirms them in the thread.
+    public static func add(_ drafts: [CommitmentParser.Draft], in state: inout LifeState, at now: Date) {
+        guard !drafts.isEmpty else {
+            state.thread.append(ThreadMessage(
+                at: now, author: .coach,
+                text: "Noted. If that's something you'll do, tell me when, like \"by Friday\" or \"every morning at 7\", and I'll check in."
+            ))
+            return
+        }
+        let created = drafts.map {
+            Commitment(title: $0.title, schedule: $0.schedule, checkInTime: $0.checkInTime, createdAt: now)
+        }
+        state.commitments += created
+        let summary = created.map { "• \($0.title) · \($0.schedule.label.lowercasedFirst), I'll ask at \($0.checkInTime)" }
+        let intro = created.count == 1 ? "Got it. I'll hold you to this:" : "Got it. I'll hold you to these:"
+        state.thread.append(ThreadMessage(at: now, author: .coach, text: ([intro] + summary).joined(separator: "\n")))
+        state.thread.append(ThreadMessage(at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)))
+    }
+
+    /// Undo for an `.added` message: removes those commitments if they have no history yet.
+    public static func undoAdded(messageID: UUID, in state: inout LifeState) {
+        guard let index = state.thread.firstIndex(where: { $0.id == messageID }),
+              case .added(let ids, false) = state.thread[index].kind else { return }
+        state.commitments.removeAll { ids.contains($0.id) && $0.history.isEmpty }
+        state.thread[index].kind = .added(commitmentIDs: ids, undone: true)
+    }
+
+    // MARK: Wording
+
+    static func greeting(at now: Date, calendar: Calendar) -> String {
+        let hour = calendar.component(.hour, from: now)
+        switch hour {
+        case 5..<12: return "Morning."
+        case 12..<17: return "Afternoon."
+        default: return "Evening."
+        }
+    }
+
+    static func reply(to outcome: Outcome, for commitment: Commitment, in state: LifeState, day: DayKey, calendar: Calendar) -> String {
+        switch outcome {
+        case .done:
+            if commitment.schedule.isRecurring, let updated = state.commitment(commitment.id) {
+                let streak = Agenda.streak(updated, today: day, calendar: calendar)
+                return streak > 1 ? "Logged. \(streak) days in a row." : "Logged. That's a vote for who you said you're becoming."
+            }
+            return "Done and crossed off. One less thing living in your head."
+        case .notToday:
+            return "Okay, I'll ask again tomorrow. What got in the way? (One line is enough.)"
+        case .dropped:
+            return "Dropped. Better a clear no than a quiet maybe."
+        }
+    }
+
+    static func reasonReply(_ reason: String, commitment: Commitment) -> String {
+        "Noted. Tomorrow, make \"\(commitment.title)\" the first thing, before \(reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that") gets a chance."
+    }
+
+    static func nudgeText(for item: Agenda.Item, direction: Direction) -> String {
+        var text = "\"\(item.commitment.title)\" has slipped \(item.missedInARow) days running."
+        let antiVision = ResetSession.headline(direction.antiVision, maxLength: 90)
+        if !antiVision.isEmpty {
+            text += " You wrote that you refuse this future: \"\(antiVision)\"."
+        }
+        text += " Make it smaller, move it, or drop it. Which one?"
+        return text
+    }
+}
+
+/// The Two Futures summary: every answer is a vote for the life you want or the one you refuse.
+public struct TwoFutures: Sendable, Equatable {
+    public let day: DayKey
+    public let forVision: Int
+    public let forAntiVision: Int
+    public let open: Int
+
+    public init(day: DayKey, forVision: Int, forAntiVision: Int, open: Int) {
+        self.day = day
+        self.forVision = forVision
+        self.forAntiVision = forAntiVision
+        self.open = open
+    }
+
+    public static func on(_ day: DayKey, in state: LifeState, calendar: Calendar = .current) -> TwoFutures {
+        let items = Agenda.items(for: day, in: state, calendar: calendar)
+        let doneDropped = state.commitments.filter { $0.status != .active }
+            .compactMap { $0.checkIn(on: day) }
+        var yes = doneDropped.filter { $0.outcome == .done }.count
+        var no = 0
+        var open = 0
+        for item in items {
+            switch item.answeredToday {
+            case .done: yes += 1
+            case .notToday: no += 1
+            case .dropped: break
+            case nil: open += 1
+            }
+        }
+        return TwoFutures(day: day, forVision: yes, forAntiVision: no, open: open)
+    }
+
+    /// Votes over the last `days` days, for the needle.
+    public static func week(ending today: DayKey, in state: LifeState, days: Int = 7, calendar: Calendar = .current) -> (forVision: Int, forAntiVision: Int) {
+        var yes = 0
+        var no = 0
+        for commitment in state.commitments {
+            for checkIn in commitment.history where checkIn.day <= today && checkIn.day > today.adding(days: -days, calendar: calendar) {
+                if checkIn.outcome == .done { yes += 1 }
+                if checkIn.outcome == .notToday { no += 1 }
+            }
+        }
+        return (yes, no)
+    }
+
+    /// 0…1: share of votes for the life you want. 0.5 when there's nothing yet.
+    public var needle: Double {
+        let total = forVision + forAntiVision
+        return total == 0 ? 0.5 : Double(forVision) / Double(total)
+    }
+
+    public var headline: String {
+        if forVision == 0 && forAntiVision == 0 { return "No votes yet today. There's still time." }
+        if forVision >= forAntiVision { return "Today you voted for the life you want: \(forVision) to \(forAntiVision)." }
+        return "Today leaned toward the life you refuse: \(forAntiVision) to \(forVision). Tomorrow's a new vote."
+    }
+}
+
+extension String {
+    var lowercasedFirst: String {
+        guard let first else { return self }
+        return first.lowercased() + dropFirst()
+    }
+}

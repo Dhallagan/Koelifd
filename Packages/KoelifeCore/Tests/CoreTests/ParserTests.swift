@@ -1,0 +1,62 @@
+import Core
+import Foundation
+import Testing
+
+@Suite("Capture parser")
+struct ParserTests {
+    let parser = CommitmentParser(calendar: utc)
+    let wednesday = day(2026, 12, 2)
+
+    @Test("The example from the pitch: two commitments, due date and daily time")
+    func pitchExample() {
+        let drafts = parser.parse("Apply to the Stripe job by Friday, write every morning at 7", today: wednesday)
+        #expect(drafts.count == 2)
+        #expect(drafts[0].title == "Apply to the Stripe job")
+        #expect(drafts[0].schedule == .once(due: day(2026, 12, 4)))
+        #expect(drafts[1].title == "Write")
+        #expect(drafts[1].schedule == .daily)
+        #expect(drafts[1].checkInTime == TimeOfDay(hour: 7))
+    }
+
+    @Test("Filler like 'I need to' is stripped")
+    func filler() {
+        let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)
+        #expect(drafts == [.init(title: "Call mom", schedule: .once(due: day(2026, 12, 3)), checkInTime: .evening)])
+    }
+
+    @Test("'and' only splits when a new action follows")
+    func andSplitting() {
+        #expect(parser.parse("buy salt and pepper", today: wednesday).count == 1)
+        #expect(parser.parse("email Sam and book flights", today: wednesday).map(\.title) == ["Email Sam", "Book flights"])
+    }
+
+    @Test(arguments: [
+        ("read 10 pages daily", Schedule.daily),
+        ("deep work weekdays at 1pm", Schedule.weekdays),
+        ("call dad every sunday", Schedule.weekly([1])),
+        ("pay rent today", Schedule.once(due: DayKey(year: 2026, month: 12, day: 2))),
+        ("ship the essay next week", Schedule.once(due: DayKey(year: 2026, month: 12, day: 7))),
+        ("renew passport in 10 days", Schedule.once(due: DayKey(year: 2026, month: 12, day: 12))),
+        ("finish the deck", Schedule.once(due: nil)),
+    ])
+    func schedules(text: String, expected: Schedule) {
+        #expect(parser.parse(text, today: wednesday).first?.schedule == expected)
+    }
+
+    @Test(arguments: [
+        ("gym at 6", TimeOfDay(hour: 18)),
+        ("gym at 6am", TimeOfDay(hour: 6)),
+        ("submit report by 5:30pm", TimeOfDay(hour: 17, minute: 30)),
+        ("meditate every morning", TimeOfDay(hour: 9)),
+        ("journal tonight", TimeOfDay(hour: 20)),
+        ("stretch", TimeOfDay.evening),
+    ])
+    func times(text: String, expected: TimeOfDay) {
+        #expect(parser.parse(text, today: wednesday).first?.checkInTime == expected)
+    }
+
+    @Test("Empty and whitespace give nothing")
+    func empty() {
+        #expect(parser.parse("   \n ; ", today: wednesday).isEmpty)
+    }
+}
