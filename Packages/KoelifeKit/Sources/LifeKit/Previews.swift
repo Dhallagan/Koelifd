@@ -1,0 +1,32 @@
+import AgentKit
+import Core
+import Foundation
+
+/// An in-memory repository for previews and UI tests (no disk, no SwiftData).
+public actor MemoryRepository: LifeRepository {
+    private var stored: LifeState
+    public init(_ state: LifeState = LifeState()) { stored = state }
+    public func load() async throws -> LifeState { stored }
+    public func save(_ state: LifeState) async throws { stored = state }
+}
+
+public extension LifeStore {
+    /// A store already loaded with sample content, for `#Preview` and seeded states.
+    /// `phase` nil gives the active coach after a finished reset.
+    static func preview(_ phase: ResetPhase? = nil, aiAvailable: Bool = true, now: Date = .now) -> LifeStore {
+        seeded(Samples.state(phase, now: now), aiAvailable: aiAvailable, now: now)
+    }
+
+    /// A store loaded with exactly `state`, for seeded UI-test states.
+    static func seeded(_ state: LifeState, aiAvailable: Bool = true, now: Date = .now) -> LifeStore {
+        let model: any LanguageModelProvider = ScriptedLanguageModel(
+            keyed: ["JUMP:": Samples.pathReply, "IDENTITY:": Samples.planReply], available: aiAvailable
+        )
+        let store = LifeStore(
+            repository: MemoryRepository(state), clock: FixedClock(now),
+            notifications: NoNotifications(), model: model, initialState: state
+        )
+        store.markReady(aiAvailable: aiAvailable)
+        return store
+    }
+}

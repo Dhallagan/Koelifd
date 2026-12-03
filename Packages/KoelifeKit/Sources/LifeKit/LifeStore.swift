@@ -1,0 +1,295 @@
+import AgentKit
+import Core
+import Foundation
+import Observation
+import os
+
+/// The single source of truth for the app. Features call intents; the store mutates `LifeState`
+/// through Core's pure rules, keeps the coach up to date, saves, and reschedules notifications.
+@MainActor
+@Observable
+public final class LifeStore {
+    public enum LoadState: Equatable {
+        case loading
+        case ready
+        case failed(String)
+    }
+
+    public private(set) var state: LifeState
+    public private(set) var loadState: LoadState = .loading
+    /// Set when a save fails; the UI shows a banner with Retry. Typed text is never lost (it stays in `state`).
+    public private(set) var saveError: String?
+    /// Set when the plan or capture agent is working.
+    public private(set) var isThinking = false
+    public private(set) var aiAvailable = false
+    /// Interrupt question opened from a notification.
+    public var pendingInterruptID: String?
+
+    private let repository: any LifeRepository
+    private let clock: any DateProviding
+    private let notifications: any NotificationScheduling
+    private let planAgent: PlanAgent
+    private let captureAgent: CaptureAgent
+    private let pathAgent: PathAgent
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    private let logger = Logger(subsystem: "app.koelife", category: "store")
+
+    public init(
+        repository: any LifeRepository,
+        clock: any DateProviding,
+        notifications: any NotificationScheduling,
+        model: any LanguageModelProvider,
+        initialState: LifeState = LifeState()
+    ) {
+        self.repository = repository
+        self.clock = clock
+        self.notifications = notifications
+        self.planAgent = PlanAgent(model: model)
+        self.captureAgent = CaptureAgent(model: model, calendar: clock.calendar)
+        self.pathAgent = PathAgent(model: model)
+        self.state = initialState
+    }
+
+    public var now: Date { clock.now }
+    public var calendar: Calendar { clock.calendar }
+    public var today: DayKey { DayKey(clock.now, calendar: clock.calendar) }
+
+    // MARK: Lifecycle
+
+    public func load() async {
+        loadState = .loading
+        do {
+            state = try await repository.load()
+            loadState = .ready
+            aiAvailable = await planAgent.isAvailable()
+            refresh()
+        } catch {
+            logger.error("Load failed: \(error.localizedDescription, privacy: .public)")
+            loadState = .failed(String(localized: "Couldn't open your data. Nothing was deleted."))
+        }
+    }
+
+    /// Previews and seeded states start already loaded.
+    func markReady(aiAvailable: Bool) {
+        loadState = .ready
+        self.aiAvailable = aiAvailable
+    }
+
+    /// Brings the coach up to date. Call on launch, foreground and notification taps.
+    public func refresh() {
+        mutate { CoachEngine.refresh(&$0, at: self.now, calendar: self.calendar) }
+    }
+
+    /// Saves immediately (e.g. when the app goes to the background).
+    public func flush() async {
+        saveTask?.cancel()
+        await save()
+    }
+
+    public func retrySave() {
+        Task { await flush() }
+    }
+
+    // MARK: Reset day
+
+    public func startReset() {
+        mutate { $0.reset = ResetSession(startedAt: self.now) }
+    }
+
+    public func skipReset() {
+        mutate { ResetFlow.skip(&$0, at: self.now, calendar: self.calendar) }
+        refresh()
+    }
+
+    public func setAnswer(_ text: String, for promptID: String) {
+        mutate(reschedule: false) { $0.reset?.answers[promptID] = text }
+    }
+
+    public func moveMorning(by delta: Int) {
+        mutate(reschedule: false) { state in
+            guard var reset = state.reset else { return }
+            reset.morningIndex = min(max(reset.morningIndex + delta, 0), Prompts.morning.count - 1)
+            state.reset = reset
+        }
+    }
+
+    public func finishMorning() {
+        mutate(reschedule: false) { $0.reset?.phase = .day }
+    }
+
+    /// Schedules today's interrupts. Returns whether notifications are allowed (AC: works either way).
+    @discardableResult
+    public func startDay(interrupts count: Int, from start: Date, to end: Date) async -> Bool {
+        let allowed = count > 0 ? await notifications.requestAuthorization() : false
+        mutate { state in
+            state.reset?.interruptTimes = allowed ? NotificationPlanner.interruptTimes(count: count, start: start, end: end) : []
+        }
+        return allowed
+    }
+
+    public func setInterruptAnswer(_ text: String, for promptID: String) {
+        mutate { $0.reset?.interruptAnswers[promptID] = text }
+    }
+
+    public func startEvening() {
+        mutate { $0.reset?.phase = .evening }
+    }
+
+    public func setBlockers(_ text: String) {
+        mutate(reschedule: false) { $0.reset?.blockers = text }
+    }
+
+    public func setCompression(_ text: String) {
+        mutate(reschedule: false) { $0.reset?.compression = text }
+    }
+
+    public func updatePlan(_ change: (inout PlanDraft) -> Void) {
+        mutate(reschedule: false) { state in
+            guard var plan = state.reset?.plan else { return }
+            change(&plan)
+            state.reset?.plan = plan
+        }
+    }
+
+    /// Asks the on-device model for a plan draft. Returns an error message to show, or nil on success.
+    public func suggestPlan() async -> String? {
+        guard let session = state.reset else { return nil }
+        isThinking = true
+        defer { isThinking = false }
+        do {
+            let suggestion = try await planAgent.suggest(for: session)
+            updatePlan { plan in
+                if plan.identity.isEmpty { plan.identity = suggestion.identity }
+                if plan.yearGoal.isEmpty { plan.yearGoal = suggestion.yearGoal }
+                if plan.monthFocus.isEmpty { plan.monthFocus = suggestion.monthFocus }
+                if plan.filledCommitments.isEmpty { plan.commitments = suggestion.commitments }
+            }
+            return nil
+        } catch AgentError.timedOut {
+            return String(localized: "That took too long. Write it yourself; you know it best.")
+        } catch {
+            return String(localized: "Couldn't draft it right now. Write it in your own words.")
+        }
+    }
+
+    @discardableResult
+    public func finishReset() -> Bool {
+        var finished = false
+        mutate { finished = ResetFlow.finish(&$0, at: self.now, calendar: self.calendar) }
+        if finished { Task { _ = await notifications.requestAuthorization(); reschedule() } }
+        return finished
+    }
+
+    // MARK: Coach
+
+    public func say(_ text: String) async {
+        var drafts: [CommitmentParser.Draft] = []
+        let awaitingReason = state.coach.awaitingReasonFor != nil
+        mutate { drafts = CoachEngine.userSaid(text, in: &$0, at: self.now, calendar: self.calendar) }
+        guard !awaitingReason else { return }
+        if aiAvailable && state.settings.aiHelpEnabled {
+            isThinking = true
+            drafts = await captureAgent.extract(text, today: today, fallback: drafts)
+            isThinking = false
+        }
+        let final = drafts
+        mutate { CoachEngine.add(final, in: &$0, at: self.now) }
+    }
+
+    public func answer(_ outcome: Outcome, commitmentID: UUID, day: DayKey) {
+        mutate { CoachEngine.answer(outcome, commitmentID: commitmentID, day: day, in: &$0, at: self.now, calendar: self.calendar) }
+    }
+
+    public func undo(messageID: UUID) {
+        mutate { CoachEngine.undoAdded(messageID: messageID, in: &$0) }
+    }
+
+    public func drop(_ commitmentID: UUID) {
+        answer(.dropped, commitmentID: commitmentID, day: today)
+    }
+
+    public func adopt(_ draft: CommitmentParser.Draft) {
+        mutate { CoachEngine.add([draft], in: &$0, at: self.now) }
+    }
+
+    public func setAIHelp(_ enabled: Bool) {
+        mutate(reschedule: false) { $0.settings.aiHelpEnabled = enabled }
+    }
+
+    // MARK: Path
+
+    /// Drafts the jumps with the on-device model. Falls back to a template to fill by hand.
+    /// Returns the draft to edit (nothing is saved until `savePath`) and an optional notice.
+    public func draftPath(destination: String, startingPoint: String) async -> (PathMap, String?) {
+        let fallback = PathPlanner.template(destination: destination, startingPoint: startingPoint, at: now)
+        guard aiAvailable && state.settings.aiHelpEnabled else { return (fallback, nil) }
+        isThinking = true
+        defer { isThinking = false }
+        do {
+            let path = try await pathAgent.suggest(
+                destination: destination, startingPoint: startingPoint,
+                context: PathPlanner.context(from: state), now: now
+            )
+            return (path, nil)
+        } catch {
+            return (fallback, String(localized: "Couldn't map it right now, so here's a template. Make each jump yours."))
+        }
+    }
+
+    public func savePath(_ path: PathMap) {
+        mutate { PathPlanner.set(path, in: &$0, at: self.now, calendar: self.calendar) }
+    }
+
+    public func completeJump(_ id: UUID) {
+        mutate { PathPlanner.complete(id, in: &$0, at: self.now, calendar: self.calendar) }
+    }
+
+    public func reopenJump(_ id: UUID) {
+        mutate { PathPlanner.reopen(id, in: &$0) }
+    }
+
+    // MARK: Plumbing
+
+    /// Applies a change, then saves (debounced) and reschedules notifications.
+    public func mutate(reschedule shouldReschedule: Bool = true, _ change: (inout LifeState) -> Void) {
+        var copy = state
+        change(&copy)
+        guard copy != state else { return }
+        state = copy
+        scheduleSave()
+        if shouldReschedule { reschedule() }
+    }
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.save()
+        }
+    }
+
+    private func save() async {
+        do {
+            try await repository.save(state)
+            saveError = nil
+        } catch {
+            logger.error("Save failed: \(error.localizedDescription, privacy: .public)")
+            saveError = String(localized: "Couldn't save. Your words are still here.")
+        }
+    }
+
+    private func reschedule() {
+        let plan = NotificationPlanner.plan(for: state, from: now, calendar: calendar)
+        let notifications = self.notifications
+        Task { await notifications.replaceAll(with: plan) }
+    }
+}
+
+/// Does nothing. For previews, tests and `-ui-testing`.
+public struct NoNotifications: NotificationScheduling {
+    public let allow: Bool
+    public init(allow: Bool = true) { self.allow = allow }
+    public func requestAuthorization() async -> Bool { allow }
+    public func replaceAll(with plan: [PlannedNotification]) async {}
+}
