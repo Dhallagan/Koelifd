@@ -1,6 +1,27 @@
 # Koelife
 
-An agentic life app for iOS: clarify your vision, choose a few goals that matter, and let an agent help you turn them into daily focus and reflection.
+The app for "How to fix your entire life in 1 day". Do the day once, then an agent follows up on what you said you'd do.
+
+- **The 1-Day Reset**: morning questions, daytime interrupts, an evening plan.
+- **Koe**: a coach thread that texts first ("Did you apply for the Stripe job?") with Done / Tomorrow / Drop, right from the notification.
+- **Two Futures**: the life you're building vs the life you refuse, today's votes, and a share card.
+- **Your Path**: the jumps from where you are to where you want to be; the next one is always being followed up.
+
+All data stays on the iPhone. AI help runs on device with Apple Foundation Models.
+
+## Run it
+
+Needs a Mac with Xcode 26 or later and Homebrew.
+
+```bash
+brew install xcodegen
+xcodegen generate
+open Koelife.xcodeproj        # pick an iPhone simulator, press Run
+```
+
+On your own iPhone: in Xcode select the Koelife target → Signing & Capabilities → choose your team (a free Apple ID works), plug in the phone, pick it as the destination and Run. Apple Intelligence must be on for the AI help; everything else works without it.
+
+Jump straight to a screen in the simulator: `scripts/sim launch coach.active` (see `docs/verification/state-map.md` for all states).
 
 ## How this repo is built
 
@@ -8,7 +29,7 @@ The repo is set up as a software factory for Claude Code. `CLAUDE.md` holds the 
 
 | Command | What it does |
 | --- | --- |
-| `/ios-scaffold` | One-time bootstrap: XcodeGen project, KoelifeKit package, lint, fastlane, CI |
+| `/ios-scaffold` | One-time bootstrap (already done): XcodeGen project, packages, lint, fastlane, CI |
 | `/ship-feature <idea>` | Runs spec → design → plan → build → test → review → accessibility → PR |
 | `/feature-spec`, `/ui-design`, `/feature-plan` | Individual stations, writing to `docs/specs`, `docs/design` and `docs/plans` |
 | `/swiftui-feature`, `/ios-testing`, `/ios-build` | Implementation, tests, build and run |

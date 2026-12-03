@@ -1,41 +1,32 @@
-# Koelife product roadmap
+# Koelife roadmap
 
-Source idea: Dan Koe, "How to fix your entire life in 1 day" (Jan 2026). Check wording against the original at letters.thedankoe.com before quoting it in product copy.
+**The pitch:** the app for Dan Koe's "How to fix your entire life in 1 day". Do the day once, then an agent follows up on what you said you'd do, every day after.
 
-## The idea in one paragraph
+Not a game, not a habit dashboard. The job is the friend who asks "Did you apply for that job?" and won't let you quietly drop it.
 
-People don't change through resolutions. They change when their identity and goals change. The protocol does that in one day: in the morning, dig up the life you refuse to live (anti-vision) and the life you want (vision). During the day, interrupt autopilot with pointed questions. In the evening, compress it into an identity statement and a "game": a 1-year goal, a 1-month project, a few daily levers, and constraints. Koelife makes that day easy to do, keeps the game alive every day after, and uses an agent as a coach that remembers what you said.
+Direction chosen from the concept arena (round 1, 2026-12-03): **C as the front door, A as the daily engine, B as the share moment**, plus **Your Path** (Dylan, 2026-12-03).
 
-## Core objects (the "game board")
+## v1: the tweet app (spec 0001)
 
-| Object | Meaning | Cadence |
+| Piece | What it does | Why it wows |
 | --- | --- | --- |
-| Anti-vision | The life you refuse to live (lose condition) | Written once, revisited monthly |
-| Vision | The life and person you are becoming (win condition) | Written once, revised monthly |
-| Identity statement | One "I am ..." sentence | Revised as you grow |
-| 1-year goal | Main quest | Yearly |
-| 1-month project | Current chapter | Monthly |
-| Daily levers | 3-5 keystone actions | Daily check-off |
-| Constraints | What you will not do or allow | Ongoing |
-| Interrupts | Questions answered during the day | A few per day |
-| Reflections | Evening synthesis entries | Daily |
+| The 1-Day Reset | Morning anti-vision and vision, 1–5 surprise interrupts in the day, an evening plan | "I did the thing from the tweet in one day" |
+| Koe, the coach | One chat that texts first: briefing, "Did you…?" with Done / Tomorrow / Drop, nudges after 3 slips, capture by talking | Feels like a friend who never forgets |
+| Two Futures | Vision vs anti-vision, a needle for the week, today's commitments as votes, a share card | The screenshot people post |
+| Your Path | "I want to be an investor": the AI maps the jumps from today; the next jump's first step becomes a commitment | Turns a dream into the next concrete hoop |
 
-## Milestones
+Everything stays on the device. On-device Apple Foundation Models help draft the plan, capture commitments and map the path; every AI feature has a no-AI fallback.
 
-| # | Spec | What ships | Why first |
-| --- | --- | --- | --- |
-| M1 | 0001 Reset day | Guided morning / daytime / evening flow that produces the game board | It's the core ritual; everything else reads from its output |
-| M2 | 0002 Today | Home screen: identity line, today's levers to check off, current project, streak and XP | Makes the game daily |
-| M3 | 0003 Autopilot interrupts | Scheduled local notifications with a question; one-tap journal reply | The daytime phase, and the main retention loop |
-| M4 | 0004 Evening review + coach | Evening reflection, and an agent that reads the day's entries and suggests the next smallest step | The "agentic" part, built on real user data |
-| M5 | 0005 Monthly reset | Close the month's project, review anti-vision/vision, pick the next project | Keeps the game from going stale |
+## v2 candidates
 
-Later: widgets and Live Activity for levers, Apple Health signals as lever evidence, iCloud sync, export.
+- Lock screen: answer check-ins from notifications (done in v1), plus a Live Activity for the next check-in, widgets, and Dynamic Island interrupts (concept D).
+- Weekly review in the coach: patterns ("3 applications this week, all in the evening") with one suggested change.
+- Re-run the reset every quarter, compare with the last one.
+- Path: sub-jumps, deadlines per jump, and "people who made this jump" prompts.
+- Optional iCloud sync (end-to-end encrypted).
 
-## Product principles
+## Not doing
 
-1. **One ritual, done well.** The reset day is the product. Don't add features that don't feed the game board.
-2. **The user's words, not ours.** The agent asks, reflects back, and compresses. It never writes the user's vision for them.
-3. **Private by default.** Everything is stored on-device. LLM help is opt-in, on-device first (Foundation Models), and sends only the entry being worked on.
-4. **Game, not guilt.** Streaks and XP reward showing up. Missed days get a reset prompt, not a shame screen.
-5. **Small daily surface.** Opening the app should take 10 seconds on a normal day.
+- Points, XP, levels, streak shaming or a game board.
+- Social feeds. Sharing is one card, on purpose.
+- Sending journal text to a server.

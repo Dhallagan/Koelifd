@@ -1,6 +1,13 @@
 # Koelife
 
-An agentic life app for iOS, inspired by Dan Koe's ideas on designing your life: clarify a vision, pick a few high-leverage goals, and let an agent help turn them into daily focus, reflection, and feedback loops.
+An agentic life app for iOS, inspired by Dan Koe's "How to fix your entire life in 1 day". It is not a game and not a dashboard. It helps you manage your life by following up:
+
+- **The 1-Day Reset** (onboarding): a morning of anti-vision and vision questions, a few daytime autopilot interrupts, and an evening plan (identity, year goal, month focus, commitments).
+- **Koe, the coach** (daily engine): one chat thread that texts first. It turns what you say into commitments ("apply to Stripe by Friday"), asks "Did you apply for the Stripe job?" at the right time with Done / Tomorrow / Drop, and asks what's really in the way when something keeps slipping.
+- **Two Futures** (the share moment): your vision and anti-vision with a needle for the week, today's commitments as votes, and an evening share card.
+- **Your Path**: the ordered jumps from where you are to where you want to be ("I want to be an investor"). The next jump's first step is always a commitment the coach follows up on.
+
+Product direction lives in `docs/product/roadmap.md`. Don't use Dan Koe's name or likeness in the app, its listing or share cards without permission.
 
 This file is the operating manual for every Claude session in this repo. Read it first. The repo is set up as a small **software factory**: every feature moves through the same pipeline, with a skill for each station and a subagent that owns it.
 
@@ -9,7 +16,7 @@ This file is the operating manual for every Claude session in this repo. Read it
 - **Language:** Swift 6 with strict concurrency (Swift 6 language mode). No `@preconcurrency` or `nonisolated(unsafe)` without a comment explaining why.
 - **UI:** SwiftUI only, following Apple's HIG and Liquid Glass (system components first, glass only on the control layer). Tokens and components come from `docs/design/design-system.md`. UIKit only behind a `UIViewRepresentable` when SwiftUI has no equivalent.
 - **State:** Observation (`@Observable`), not `ObservableObject`/Combine.
-- **Persistence:** SwiftData, behind a repository protocol so features never import SwiftData directly.
+- **Persistence:** a single JSON document (`LifeState`) with file protection, behind the `LifeRepository` protocol so features never touch storage directly (ADR 0002). Move to SwiftData only via a new ADR.
 - **Concurrency:** async/await and structured concurrency. No completion handlers in new code, no `DispatchQueue` except at framework boundaries.
 - **Agent/LLM layer:** an `AgentKit` module with a provider protocol. On-device Apple Foundation Models where they fit; a remote model through *our own backend proxy*. **Never ship an API key in the app binary.**
 - **Tests:** Swift Testing (`import Testing`, `@Test`, `#expect`) for unit and integration tests. XCTest only for UI tests (`XCUIApplication`) and performance tests.
@@ -22,13 +29,16 @@ This file is the operating manual for every Claude session in this repo. Read it
 ```
 project.yml                  XcodeGen spec (app + UI test targets)
 App/                         Thin app target: @main, composition root, assets, Info.plist
-Packages/KoelifeKit/         Local Swift package holding almost all code
-  Sources/Core/              Domain models + pure logic. No UIKit/SwiftUI/SwiftData imports.
-  Sources/Persistence/       SwiftData models + repository implementations
-  Sources/AgentKit/          LLM provider protocol, prompts, tools, agent loop
-  Sources/DesignSystem/      Colors, typography, spacing, reusable components
-  Sources/Feature<Name>/     One target per feature (View + @Observable model)
-  Tests/<Target>Tests/       Swift Testing suites, mirroring Sources
+Packages/KoelifeCore/        Platform-agnostic package (builds and tests on Linux and macOS)
+  Sources/Core/              Domain models + pure logic (reset, agenda, coach, Two Futures, path, notification plan)
+  Sources/Persistence/       FileLifeRepository (JSON + file protection), migrator, in-memory fake
+  Sources/AgentKit/          LanguageModelProvider, Foundation Models provider, Plan/Capture/Path agents
+  Tests/<Target>Tests/       Swift Testing suites
+Packages/KoelifeKit/         iOS 26 UI package
+  Sources/DesignSystem/      Theme tokens and shared components
+  Sources/LifeKit/           LifeStore (@Observable app state + intents), samples, previews
+  Sources/Feature<Name>/     FeatureReset, FeatureCoach, FeatureFutures (Two Futures + Your Path)
+  Tests/LifeKitTests/        Store tests
 UITests/                     XCUITest flows for critical journeys
 fastlane/                    Fastfile, Appfile (no secrets)
 docs/specs/                  Feature specs (output of /feature-spec)
@@ -59,7 +69,7 @@ SIM="iPhone 17"   # use the newest iPhone in `xcrun simctl list devices availabl
 xcodegen generate                                   # regenerate Koelife.xcodeproj
 xcodebuild -scheme Koelife -destination "platform=iOS Simulator,name=$SIM" build | xcbeautify
 xcodebuild -scheme Koelife -destination "platform=iOS Simulator,name=$SIM" test  | xcbeautify
-swift test --package-path Packages/KoelifeKit       # package tests (fast; Core also runs on Linux)
+swift test --package-path Packages/KoelifeCore      # domain + agent tests (fast; also runs on Linux)
 swiftlint --strict && swiftformat --lint .
 bundle exec fastlane beta                           # TestFlight upload (ask first)
 ```
@@ -71,7 +81,7 @@ bundle exec fastlane beta                           # TestFlight upload (ask fir
 | 1. Spec | `/feature-spec` | `product-spec-writer` | `docs/specs/NNNN-<slug>.md` |
 | 2. Design | `/ui-design` | `ui-designer` | `docs/design/NNNN-<slug>.md` (+ screenshots when on a Mac) |
 | 3. Plan | `/feature-plan` | `ios-architect` | `docs/plans/NNNN-<slug>.md` |
-| 4. Build | `/swiftui-feature` | `swiftui-engineer` | Code in `Packages/KoelifeKit` |
+| 4. Build | `/swiftui-feature` | `swiftui-engineer` | Code in `Packages/KoelifeCore` + `Packages/KoelifeKit` |
 | 5. Test | `/ios-testing` | `ios-test-engineer` | Swift Testing + UI tests, green |
 | 6. Verify | `/verify-app` | `qa-verifier` | States driven in the simulator with evidence; state map updated |
 | 7. Review | `/ios-code-review` + design review | `ios-code-reviewer`, `ui-designer` | Findings fixed or justified |

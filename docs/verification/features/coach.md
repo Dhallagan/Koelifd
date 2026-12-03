@@ -1,0 +1,15 @@
+# Koe, the coach
+
+Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/Core/Coach.swift`, `Agenda.swift`, `CommitmentParser.swift`. Spec: 0001 §B.
+
+| State | Seed | Must be true |
+| --- | --- | --- |
+| `coach.active` | `coach.active` | Morning briefing, check-in bubbles with `checkin.done` / `checkin.tomorrow` / `checkin.drop`, and a nudge for the phone rule (3 slips) |
+| `coach.checkin.answered` | `coach.active`, tap `checkin.done` | "You: Done" bubble, a coach reply with the streak, chips gone |
+| `coach.awaiting-reason` | `coach.active`, tap `checkin.tomorrow` | Coach asks "What got in the way?"; input placeholder changes; the next message is saved as a reason, no Tracking card |
+| `coach.captured` | `coach.active`, type "call mom tomorrow" + `coach.send` | Tracking card "Call mom · By Thu Dec 3 · 6:00 PM" with `tracking.undo` |
+| `coach.empty` | `coach.empty` | "Tell Koe what you're going to do." centered; input enabled |
+| `coach.no-ai` | `coach.no-ai` | Same as active; capture still works through the parser |
+| `coach.commitments` | `coach.active`, tap `coach.commitments` | Today with streaks, Later, Practices with Add buttons |
+
+Note: evening review default is 8:30 PM, so at the seed clock (6:30 PM) the futures card isn't posted yet. To check it, change the seed clock or the review time.
