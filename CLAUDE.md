@@ -1,0 +1,95 @@
+# Koelife
+
+An agentic life app for iOS, inspired by Dan Koe's ideas on designing your life: clarify a vision, pick a few high-leverage goals, and let an agent help turn them into daily focus, reflection, and feedback loops.
+
+This file is the operating manual for every Claude session in this repo. Read it first. The repo is set up as a small **software factory**: every feature moves through the same pipeline, with a skill for each station and a subagent that owns it.
+
+## Stack (defaults; change via an ADR in `docs/adr/`)
+
+- **Language:** Swift 6 with strict concurrency (Swift 6 language mode). No `@preconcurrency` or `nonisolated(unsafe)` without a comment explaining why.
+- **UI:** SwiftUI only. UIKit only behind a `UIViewRepresentable` when SwiftUI has no equivalent.
+- **State:** Observation (`@Observable`), not `ObservableObject`/Combine.
+- **Persistence:** SwiftData, behind a repository protocol so features never import SwiftData directly.
+- **Concurrency:** async/await and structured concurrency. No completion handlers in new code, no `DispatchQueue` except at framework boundaries.
+- **Agent/LLM layer:** an `AgentKit` module with a provider protocol. On-device Apple Foundation Models where they fit; a remote model through *our own backend proxy*. **Never ship an API key in the app binary.**
+- **Tests:** Swift Testing (`import Testing`, `@Test`, `#expect`) for unit and integration tests. XCTest only for UI tests (`XCUIApplication`) and performance tests.
+- **Project generation:** XcodeGen (`project.yml` is the source of truth; the `.xcodeproj` is generated and git-ignored, so there are no `.pbxproj` merge conflicts).
+- **Tooling:** SwiftLint + SwiftFormat, fastlane for TestFlight, GitHub Actions on a macOS runner for CI.
+- **Targets:** iPhone first, latest Xcode (27.x), deployment target iOS 26.
+
+## Repository layout
+
+```
+project.yml                  XcodeGen spec (app + UI test targets)
+App/                         Thin app target: @main, composition root, assets, Info.plist
+Packages/KoelifeKit/         Local Swift package holding almost all code
+  Sources/Core/              Domain models + pure logic. No UIKit/SwiftUI/SwiftData imports.
+  Sources/Persistence/       SwiftData models + repository implementations
+  Sources/AgentKit/          LLM provider protocol, prompts, tools, agent loop
+  Sources/DesignSystem/      Colors, typography, spacing, reusable components
+  Sources/Feature<Name>/     One target per feature (View + @Observable model)
+  Tests/<Target>Tests/       Swift Testing suites, mirroring Sources
+UITests/                     XCUITest flows for critical journeys
+fastlane/                    Fastfile, Appfile (no secrets)
+docs/specs/                  Feature specs (output of /feature-spec)
+docs/plans/                  Implementation plans (output of /feature-plan)
+docs/adr/                    Architecture decision records
+```
+
+If the app has not been scaffolded yet (no `project.yml`), run `/ios-scaffold` before any feature work.
+
+## Architecture rules
+
+1. **Dependency direction:** `Feature*` → `DesignSystem`, `Core`, `AgentKit` protocols. `Persistence` and `AgentKit` implementations depend on `Core`. `Core` depends on nothing. The `App` target is the only place that wires concrete implementations together.
+2. **Feature shape:** `FooView` (pure rendering) + `FooModel` (`@Observable @MainActor final class`) holding state and intents. Views never call repositories or networks directly.
+3. **Dependencies are injected** as protocols through initializers (or `@Environment` for app-wide services). No singletons, no `static let shared` for anything with side effects.
+4. **Errors are typed and user-presentable.** Models expose a view state enum (`idle / loading / loaded / failed`), not loose booleans.
+5. **`Core` must compile on Linux** (`swift build --target Core` without Apple frameworks) so cloud sessions can run its tests.
+6. **Privacy first:** journaling and life data is personal. Store locally by default, add a `PrivacyInfo.xcprivacy` entry for any required-reason API, and send to an LLM only what the feature needs.
+
+## Commands
+
+All Xcode commands need macOS. Cloud sessions run on Linux, so use them through Remote Control on Dylan's Mac or rely on CI. See `/ios-build` for details and troubleshooting.
+
+```bash
+SIM="iPhone 17"   # use the newest iPhone in `xcrun simctl list devices available`
+xcodegen generate                                   # regenerate Koelife.xcodeproj
+xcodebuild -scheme Koelife -destination "platform=iOS Simulator,name=$SIM" build | xcbeautify
+xcodebuild -scheme Koelife -destination "platform=iOS Simulator,name=$SIM" test  | xcbeautify
+swift test --package-path Packages/KoelifeKit       # package tests (fast; Core also runs on Linux)
+swiftlint --strict && swiftformat --lint .
+bundle exec fastlane beta                           # TestFlight upload (ask first)
+```
+
+## The factory pipeline
+
+| Station | Skill | Owner subagent | Output |
+| --- | --- | --- | --- |
+| 1. Spec | `/feature-spec` | `product-spec-writer` | `docs/specs/NNNN-<slug>.md` |
+| 2. Plan | `/feature-plan` | `ios-architect` | `docs/plans/NNNN-<slug>.md` |
+| 3. Build | `/swiftui-feature` | `swiftui-engineer` | Code in `Packages/KoelifeKit` |
+| 4. Test | `/ios-testing` | `ios-test-engineer` | Swift Testing + UI tests, green |
+| 5. Review | `/ios-code-review` | `ios-code-reviewer` | Findings fixed or justified |
+| 6. Accessibility | `/ios-accessibility` | `accessibility-auditor` | VoiceOver/Dynamic Type pass |
+| 7. Ship | `/testflight-release` | `release-engineer` | TestFlight build (with approval) |
+
+`/ship-feature <idea>` runs stations 1 to 6 end to end and opens a PR. Small fixes can skip the spec and plan, never the tests or review.
+
+## Definition of done
+
+- Spec acceptance criteria all met and each one covered by a test.
+- `swift test` and the `xcodebuild test` scheme pass; SwiftLint and SwiftFormat clean.
+- New UI has previews (`#Preview`) for loaded, empty, loading and error states, plus large Dynamic Type and dark mode.
+- Every interactive element has an accessibility label, and the flow works with VoiceOver.
+- No new warnings. No `print` (use `Logger` from `os`). No force unwraps outside tests.
+- User-facing strings are in the String Catalog (`Localizable.xcstrings`).
+- PR description links the spec and plan and lists how it was verified.
+
+## Working rules for Claude
+
+- Work on a branch, commit in small logical steps, open a PR. Never push to `main`.
+- Never run `fastlane beta`/`release`, change signing, or touch App Store Connect without explicit approval in the conversation.
+- Never commit secrets: `.p8` keys, `.mobileprovision`, `.env`, `fastlane/.env*`, `AuthKey_*`.
+- When a decision changes architecture or adds a dependency, write a short ADR in `docs/adr/`.
+- Prefer Apple frameworks over third-party packages; justify any new SPM dependency in the PR.
+- If you cannot build or run tests in the current environment, say so plainly in the PR and list what still needs verification on macOS.

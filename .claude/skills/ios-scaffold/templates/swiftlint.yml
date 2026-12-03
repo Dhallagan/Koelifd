@@ -1,0 +1,24 @@
+included: [App, Packages/KoelifeKit/Sources, Packages/KoelifeKit/Tests, UITests]
+excluded: [build, .build, Packages/KoelifeKit/.build]
+opt_in_rules:
+  - empty_count
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - modifier_order
+  - prefer_self_in_static_references
+  - private_swiftui_state
+  - redundant_type_annotation
+  - toggle_bool
+disabled_rules:
+  - trailing_comma           # SwiftFormat owns formatting
+  - opening_brace
+line_length: { warning: 140, error: 200 }
+type_body_length: { warning: 300, error: 500 }
+file_length: { warning: 500, error: 800 }
+custom_rules:
+  no_print:
+    name: "No print"
+    regex: '^\s*print\('
+    message: "Use Logger from os instead of print."
+    severity: error
