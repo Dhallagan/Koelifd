@@ -19,6 +19,7 @@ Accessibility is part of done, not a later polish step. Audit each screen the ch
 | Custom actions | Swipe-only actions are reachable | `.accessibilityAction(named: "Complete") { ... }` |
 | Dynamic Type | Text uses text styles; layouts survive `accessibility5` | `.font(.body)`, `ViewThatFits`, switch HStack→VStack with `dynamicTypeSize.isAccessibilitySize`, `@ScaledMetric` for sizes |
 | Contrast | Text ≥ 4.5:1 (3:1 for large), not color-only meaning | DesignSystem semantic colors; add icons/text alongside color |
+| Transparency | Custom glass and translucent surfaces stay readable with Reduce Transparency and Increase Contrast | Check contrast with both on; use system materials so they adapt |
 | Motion | Custom animations respect Reduce Motion | `@Environment(\.accessibilityReduceMotion)`; cross-fade instead |
 | Hit targets | At least 44×44 pt | `.frame(minWidth: 44, minHeight: 44)` or `.contentShape` |
 | Focus | Sheets/alerts move focus sensibly; new content is announced | `@AccessibilityFocusState`, `AccessibilityNotification.Announcement("Saved").post()` |

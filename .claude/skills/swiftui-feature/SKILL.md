@@ -9,7 +9,7 @@ paths:
 
 # Implement a SwiftUI feature
 
-Follow the plan in `docs/plans/` if there is one. Work task by task; after each task the package builds and its tests pass.
+Follow the plan in `docs/plans/` and the design in `docs/design/` if there are ones. Build what the design says; if it can't be built as written, tell the `ui-designer` instead of improvising. Work task by task; after each task the package builds and its tests pass.
 
 ## Feature module pattern
 
@@ -109,6 +109,7 @@ public struct TodayView: View {
 **UI quality**
 - Use `DesignSystem` tokens for color, spacing and type. Support light/dark and Dynamic Type through accessibility sizes; never fixed font sizes.
 - Use semantic system components (`List`, `Form`, `NavigationStack`, `ContentUnavailableView`, `Label`).
+- Liquid Glass: let system bars, toolbars, tab bars and sheets provide it. Don't add custom backgrounds to them. Custom glass (`.glassEffect()`, `.buttonStyle(.glass)` / `.glassProminent`) only on floating controls, grouped in a `GlassEffectContainer`; never on content, never glass on glass.
 - Respect `accessibilityReduceMotion` for custom animation.
 - Every user-facing string is localizable (`Text("...")`, `String(localized:)`) and lands in `Localizable.xcstrings`.
 - Log with `Logger(subsystem: "app.koelife", category: "...")`, never `print`. Never log personal content.

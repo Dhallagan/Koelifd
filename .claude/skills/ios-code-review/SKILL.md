@@ -22,7 +22,7 @@ Read every changed file in full, plus the callers of anything whose signature ch
 5. **AgentKit:** agent can take destructive or outward-facing actions without user confirmation, no timeout or fallback, prompt injection from user content treated as instructions, concrete SDK imported into a feature.
 6. **Architecture:** dependency direction violated, views calling repositories or networks, singletons, business logic in views, `Core` importing Apple UI frameworks.
 7. **Tests:** each acceptance criterion covered; tests deterministic (no real time, network, or LLM); no skipped or weakened assertions.
-8. **Accessibility & UI:** missing labels, fixed font sizes, color-only meaning, missing previews for empty/error states, hard-coded strings not localized.
+8. **Accessibility & UI:** deviations from the design doc, missing labels, fixed font sizes, color-only meaning, missing previews for empty/error states, hard-coded strings not localized.
 9. **Style (only if tools miss it):** naming, dead code, `print`, force unwraps, overly long views.
 
 ## How to report

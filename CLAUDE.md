@@ -7,7 +7,7 @@ This file is the operating manual for every Claude session in this repo. Read it
 ## Stack (defaults; change via an ADR in `docs/adr/`)
 
 - **Language:** Swift 6 with strict concurrency (Swift 6 language mode). No `@preconcurrency` or `nonisolated(unsafe)` without a comment explaining why.
-- **UI:** SwiftUI only. UIKit only behind a `UIViewRepresentable` when SwiftUI has no equivalent.
+- **UI:** SwiftUI only, following Apple's HIG and Liquid Glass (system components first, glass only on the control layer). Tokens and components come from `docs/design/design-system.md`. UIKit only behind a `UIViewRepresentable` when SwiftUI has no equivalent.
 - **State:** Observation (`@Observable`), not `ObservableObject`/Combine.
 - **Persistence:** SwiftData, behind a repository protocol so features never import SwiftData directly.
 - **Concurrency:** async/await and structured concurrency. No completion handlers in new code, no `DispatchQueue` except at framework boundaries.
@@ -32,6 +32,7 @@ Packages/KoelifeKit/         Local Swift package holding almost all code
 UITests/                     XCUITest flows for critical journeys
 fastlane/                    Fastfile, Appfile (no secrets)
 docs/specs/                  Feature specs (output of /feature-spec)
+docs/design/                 Design system + per-feature designs (output of /ui-design)
 docs/plans/                  Implementation plans (output of /feature-plan)
 docs/adr/                    Architecture decision records
 ```
@@ -66,18 +67,20 @@ bundle exec fastlane beta                           # TestFlight upload (ask fir
 | Station | Skill | Owner subagent | Output |
 | --- | --- | --- | --- |
 | 1. Spec | `/feature-spec` | `product-spec-writer` | `docs/specs/NNNN-<slug>.md` |
-| 2. Plan | `/feature-plan` | `ios-architect` | `docs/plans/NNNN-<slug>.md` |
-| 3. Build | `/swiftui-feature` | `swiftui-engineer` | Code in `Packages/KoelifeKit` |
-| 4. Test | `/ios-testing` | `ios-test-engineer` | Swift Testing + UI tests, green |
-| 5. Review | `/ios-code-review` | `ios-code-reviewer` | Findings fixed or justified |
-| 6. Accessibility | `/ios-accessibility` | `accessibility-auditor` | VoiceOver/Dynamic Type pass |
-| 7. Ship | `/testflight-release` | `release-engineer` | TestFlight build (with approval) |
+| 2. Design | `/ui-design` | `ui-designer` | `docs/design/NNNN-<slug>.md` (+ screenshots when on a Mac) |
+| 3. Plan | `/feature-plan` | `ios-architect` | `docs/plans/NNNN-<slug>.md` |
+| 4. Build | `/swiftui-feature` | `swiftui-engineer` | Code in `Packages/KoelifeKit` |
+| 5. Test | `/ios-testing` | `ios-test-engineer` | Swift Testing + UI tests, green |
+| 6. Review | `/ios-code-review` + design review | `ios-code-reviewer`, `ui-designer` | Findings fixed or justified |
+| 7. Accessibility | `/ios-accessibility` | `accessibility-auditor` | VoiceOver/Dynamic Type pass |
+| 8. Ship | `/testflight-release` | `release-engineer` | TestFlight build (with approval) |
 
-`/ship-feature <idea>` runs stations 1 to 6 end to end and opens a PR. Small fixes can skip the spec and plan, never the tests or review.
+`/ship-feature <idea>` runs stations 1 to 7 end to end and opens a PR. Small fixes can skip the spec and plan, never the tests or review.
 
 ## Definition of done
 
 - Spec acceptance criteria all met and each one covered by a test.
+- UI matches the design doc in `docs/design/`, or the doc is updated with the reason.
 - `swift test` and the `xcodebuild test` scheme pass; SwiftLint and SwiftFormat clean.
 - New UI has previews (`#Preview`) for loaded, empty, loading and error states, plus large Dynamic Type and dark mode.
 - Every interactive element has an accessibility label, and the flow works with VoiceOver.

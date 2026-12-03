@@ -10,7 +10,7 @@ Goal: a plan concrete enough that implementation is mostly typing, and small eno
 
 ## Steps
 
-1. Read the spec, `CLAUDE.md` (architecture rules), relevant ADRs in `docs/adr/`, and the code in the modules you will touch. Do not plan against code you have not opened.
+1. Read the spec, its design doc in `docs/design/` (screens, components, states), `CLAUDE.md` (architecture rules), relevant ADRs in `docs/adr/`, and the code in the modules you will touch. Do not plan against code you have not opened.
 2. Decide where each piece lives using the dependency rules in `CLAUDE.md`. If the feature needs a new module, a new dependency, or breaks a rule, write an ADR (`docs/adr/NNNN-<slug>.md`: Context, Decision, Consequences) and link it.
 3. Write `docs/plans/NNNN-<slug>.md` with the same number as the spec, using the template.
 4. Order tasks so each one compiles and has passing tests on its own (vertical slices, model and tests before view).
@@ -21,6 +21,7 @@ Goal: a plan concrete enough that implementation is mostly typing, and small eno
 # Plan NNNN: <Feature name>
 
 Spec: docs/specs/NNNN-<slug>.md
+Design: docs/design/NNNN-<slug>.md
 
 ## Approach
 3-6 sentences: the shape of the solution and why.
