@@ -203,6 +203,8 @@ public struct LifeState: Codable, Sendable, Equatable {
     /// The coach conversation, oldest first.
     public var thread: [ThreadMessage]
     public var coach: CoachMemory
+    /// The jumps from where you are to who you want to be. Nil until mapped.
+    public var path: PathMap?
 
     public init(
         version: Int = LifeState.currentVersion,
@@ -211,7 +213,8 @@ public struct LifeState: Codable, Sendable, Equatable {
         settings: Settings = Settings(),
         reset: ResetSession? = nil,
         thread: [ThreadMessage] = [],
-        coach: CoachMemory = CoachMemory()
+        coach: CoachMemory = CoachMemory(),
+        path: PathMap? = nil
     ) {
         self.version = version
         self.commitments = commitments
@@ -220,6 +223,7 @@ public struct LifeState: Codable, Sendable, Equatable {
         self.reset = reset
         self.thread = thread
         self.coach = coach
+        self.path = path
     }
 
     public var active: [Commitment] { commitments.filter { $0.status == .active } }

@@ -70,6 +70,9 @@ public enum CoachEngine {
             lines.append("• \(commitment.title) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
         }
         lines.append("Answer with Done, Tomorrow or Drop. You can also just tell me new things you'll do.")
+        if state.path == nil {
+            lines.append("When you're ready, open Two Futures and map your path: the jumps from where you are today to where you want to be.")
+        }
         state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
         if !created.isEmpty {
             state.thread.append(ThreadMessage(

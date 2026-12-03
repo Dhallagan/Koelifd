@@ -1,0 +1,125 @@
+import Foundation
+
+/// The Path: the ordered jumps from where you are today to where you want to be
+/// ("I want to be an investor"). The current jump feeds the coach as a commitment.
+public struct PathMap: Codable, Sendable, Equatable {
+    public struct Jump: Codable, Sendable, Equatable, Identifiable {
+        public var id: UUID
+        public var title: String
+        /// Why this jump matters, or how you'll know it's done.
+        public var detail: String
+        /// The first concrete action for this jump; becomes a commitment when the jump is current.
+        public var firstStep: String
+        public var doneAt: Date?
+        /// The coach commitment created for this jump's first step, if any.
+        public var commitmentID: UUID?
+
+        public init(id: UUID = UUID(), title: String, detail: String = "", firstStep: String = "", doneAt: Date? = nil, commitmentID: UUID? = nil) {
+            self.id = id
+            self.title = title
+            self.detail = detail
+            self.firstStep = firstStep
+            self.doneAt = doneAt
+            self.commitmentID = commitmentID
+        }
+
+        public var isDone: Bool { doneAt != nil }
+    }
+
+    /// Where you want to be, in your words. "An angel investor writing $25k checks."
+    public var destination: String
+    /// Where you are today. "Product manager, $40k saved, no deal flow."
+    public var startingPoint: String
+    public var jumps: [Jump]
+    public var createdAt: Date
+
+    public init(destination: String, startingPoint: String = "", jumps: [Jump] = [], createdAt: Date) {
+        self.destination = destination
+        self.startingPoint = startingPoint
+        self.jumps = jumps
+        self.createdAt = createdAt
+    }
+
+    public static let maxJumps = 8
+
+    /// The first jump not done yet.
+    public var current: Jump? { jumps.first { !$0.isDone } }
+    public var doneCount: Int { jumps.filter(\.isDone).count }
+    /// 0…1 progress along the path.
+    public var progress: Double { jumps.isEmpty ? 0 : Double(doneCount) / Double(jumps.count) }
+    public var isComplete: Bool { !jumps.isEmpty && jumps.allSatisfy(\.isDone) }
+}
+
+/// Pure operations on the path. Keeps the coach in sync: the current jump's first step
+/// is always an active commitment, so the coach checks in on it.
+public enum PathPlanner {
+    /// Saves a (new or edited) path and makes sure the current jump is being followed up.
+    public static func set(_ path: PathMap, in state: inout LifeState, at now: Date, calendar: Calendar = .current) {
+        var path = path
+        path.jumps = Array(path.jumps.filter { !$0.title.isBlank }.prefix(PathMap.maxJumps))
+        state.path = path
+        followCurrent(in: &state, at: now, calendar: calendar)
+    }
+
+    /// Marks a jump done, finishes its commitment, and starts following the next one.
+    public static func complete(_ jumpID: UUID, in state: inout LifeState, at now: Date, calendar: Calendar = .current) {
+        guard var path = state.path, let index = path.jumps.firstIndex(where: { $0.id == jumpID }) else { return }
+        path.jumps[index].doneAt = now
+        if let commitmentID = path.jumps[index].commitmentID, state.commitment(commitmentID)?.status == .active {
+            Agenda.record(.done, for: commitmentID, on: DayKey(now, calendar: calendar), at: now, in: &state)
+            state.update(commitmentID) { $0.status = .done }
+        }
+        state.path = path
+        let next = path.current
+        let message = next.map { "Jump done: \(path.jumps[index].title). Next up: \($0.title)." }
+            ?? "That was the last jump. You're there: \(path.destination). Time to map the next one?"
+        state.thread.append(ThreadMessage(at: now, author: .coach, text: message))
+        followCurrent(in: &state, at: now, calendar: calendar)
+    }
+
+    /// Undoes "done" on a jump (a mis-tap). Later jumps keep their state.
+    public static func reopen(_ jumpID: UUID, in state: inout LifeState) {
+        guard let index = state.path?.jumps.firstIndex(where: { $0.id == jumpID }) else { return }
+        state.path?.jumps[index].doneAt = nil
+    }
+
+    /// Ensures the current jump's first step exists as an active commitment.
+    static func followCurrent(in state: inout LifeState, at now: Date, calendar: Calendar) {
+        guard var path = state.path, let jump = path.current,
+              let index = path.jumps.firstIndex(where: { $0.id == jump.id }) else { return }
+        if let id = jump.commitmentID, state.commitment(id)?.status == .active { return }
+        let action = jump.firstStep.isBlank ? jump.title : jump.firstStep
+        let today = DayKey(now, calendar: calendar)
+        var draft = CommitmentParser(calendar: calendar).parse(action, today: today).first
+            ?? CommitmentParser.Draft(title: action.trimmed, schedule: .once(due: nil), checkInTime: .evening)
+        if case .once(nil) = draft.schedule { draft.schedule = .once(due: today.adding(days: 7, calendar: calendar)) }
+        let commitment = Commitment(title: draft.title, notes: "Path: \(jump.title)", schedule: draft.schedule, checkInTime: draft.checkInTime, createdAt: now)
+        state.commitments.append(commitment)
+        path.jumps[index].commitmentID = commitment.id
+        state.path = path
+    }
+
+    /// A blank path to fill by hand when on-device AI isn't available.
+    public static func template(destination: String, startingPoint: String, at now: Date) -> PathMap {
+        PathMap(
+            destination: destination,
+            startingPoint: startingPoint,
+            jumps: [
+                .init(title: "Learn the game", detail: "What do people who are already there know that you don't?"),
+                .init(title: "Get the first proof", detail: "The smallest real version of the thing, done once."),
+                .init(title: "Build the base", detail: "Money, skills or network you need before the big move."),
+                .init(title: "Make the leap", detail: "The move that makes it your life, not your plan."),
+            ],
+            createdAt: now
+        )
+    }
+
+    /// Context for the path agent from what the user already wrote in the reset.
+    public static func context(from state: LifeState) -> String {
+        var lines: [String] = []
+        if !state.direction.vision.isBlank { lines.append("VISION: " + state.direction.vision) }
+        if !state.direction.identity.isBlank { lines.append("IDENTITY: " + state.direction.identity) }
+        if !state.direction.yearGoal.isBlank { lines.append("YEAR GOAL: " + state.direction.yearGoal) }
+        return lines.joined(separator: "\n")
+    }
+}

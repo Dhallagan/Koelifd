@@ -36,10 +36,13 @@ public func withTimeout<T: Sendable>(
 public actor ScriptedLanguageModel: LanguageModelProvider {
     private var replies: [String]
     private let available: Bool
+    /// Replies chosen by a marker in the instructions (e.g. "JUMP:" for the path agent). Not consumed.
+    private let keyed: [String: String]
     public private(set) var receivedPrompts: [String] = []
 
-    public init(replies: [String] = [], available: Bool = true) {
+    public init(replies: [String] = [], keyed: [String: String] = [:], available: Bool = true) {
         self.replies = replies
+        self.keyed = keyed
         self.available = available
     }
 
@@ -48,6 +51,7 @@ public actor ScriptedLanguageModel: LanguageModelProvider {
     public func complete(instructions: String, prompt: String) async throws -> String {
         guard available else { throw AgentError.unavailable }
         receivedPrompts.append(prompt)
+        if let match = keyed.first(where: { instructions.contains($0.key) }) { return match.value }
         return replies.isEmpty ? "" : replies.removeFirst()
     }
 }

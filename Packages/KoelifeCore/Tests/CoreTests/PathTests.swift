@@ -1,0 +1,83 @@
+import Core
+import Foundation
+import Testing
+
+@Suite("Path map")
+struct PathTests {
+    private func investorPath() -> PathMap {
+        PathMap(
+            destination: "Angel investor",
+            startingPoint: "PM with $40k saved",
+            jumps: [
+                .init(title: "Learn how angel deals work", firstStep: "Read 3 term sheets by Friday"),
+                .init(title: "Join a syndicate", firstStep: "Apply to 2 syndicates"),
+                .init(title: "First $5k check"),
+            ],
+            createdAt: at(2026, 12, 2)
+        )
+    }
+
+    @Test("Saving a path makes the current jump's first step a commitment")
+    func followsCurrent() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let jump = try #require(state.path?.current)
+        let id = try #require(jump.commitmentID)
+        #expect(state.commitment(id)?.title == "Read 3 term sheets")
+        #expect(state.commitment(id)?.notes == "Path: Learn how angel deals work")
+    }
+
+    @Test("Blank jumps are dropped and the path is capped")
+    func cleans() {
+        var path = investorPath()
+        path.jumps.append(.init(title: "   "))
+        path.jumps += (0..<10).map { .init(title: "Jump \($0)") }
+        var state = started()
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 2), calendar: utc)
+        #expect(state.path?.jumps.count == PathMap.maxJumps)
+        #expect(state.path?.jumps.contains { $0.title.trimmingCharacters(in: .whitespaces).isEmpty } == false)
+    }
+
+    @Test("Completing a jump finishes its commitment and follows the next")
+    func completes() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let first = try #require(state.path?.current)
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5), calendar: utc)
+        #expect(state.commitment(try #require(first.commitmentID))?.status == .done)
+        #expect(state.path?.current?.title == "Join a syndicate")
+        #expect(state.path?.current?.commitmentID != nil)
+        #expect(state.path?.doneCount == 1)
+        #expect(state.thread.last?.text.contains("Next up: Join a syndicate") == true)
+    }
+
+    @Test("A jump with no first step and no date gets a one-week check-in")
+    func defaultDue() throws {
+        var state = started()
+        var path = investorPath()
+        path.jumps = [.init(title: "First $5k check")]
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 2), calendar: utc)
+        let id = try #require(state.path?.current?.commitmentID)
+        #expect(state.commitment(id)?.schedule == .once(due: day(2026, 12, 9)))
+    }
+
+    @Test("Finishing the last jump completes the path")
+    func lastJump() throws {
+        var state = started()
+        var path = investorPath()
+        path.jumps = [.init(title: "Only jump")]
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 2), calendar: utc)
+        PathPlanner.complete(try #require(state.path?.current?.id), in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.path?.isComplete == true)
+        #expect(state.path?.progress == 1)
+    }
+
+    @Test("Old saved state without a path still decodes")
+    func decodesWithoutPath() throws {
+        let data = try JSONEncoder().encode(started())
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json.removeValue(forKey: "path")
+        let decoded = try JSONDecoder().decode(LifeState.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.path == nil)
+    }
+}
