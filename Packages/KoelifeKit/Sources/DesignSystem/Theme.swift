@@ -1,41 +1,37 @@
 import SwiftUI
 import UIKit
 
-/// Koelife design tokens ("Flight Plan"). See docs/design/design-system.md.
-/// Color is status, never decoration: signal = kept / toward, moved = Tomorrow, away = dropped / refused.
+/// Koelife design tokens, after Things 3. See docs/design/design-system.md.
+/// White space, one blue for "yours to do", checkboxes for commitments, pies for progress,
+/// blue headings with a hairline, notes in gray, and a Magic Plus to add.
 public enum Theme {
     public enum Colors {
         public static let ground = Color(uiColor: .systemBackground)
-        public static let groundGrouped = Color(uiColor: .systemGroupedBackground)
-        public static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-        public static let surfaceRaised = adaptive(light: 0xF2F2F7, dark: 0x2C2C2E)
+        public static let card = adaptive(light: 0xFFFFFF, dark: 0x1C1C1E)
+        public static let well = adaptive(light: 0xF4F4F6, dark: 0x1C1C1E)
 
-        /// Kept, toward the life you want, primary tint.
-        public static let signal = adaptive(light: 0x007A4D, dark: 0x2EE08A, lightHighContrast: 0x005C3A)
-        public static let onSignal = adaptive(light: 0xFFFFFF, dark: 0x0B0B0C)
-        public static let signalTint = adaptive(light: 0xE3F5EC, dark: 0x0F2A1D)
-        /// Tomorrow / moved.
-        public static let moved = adaptive(light: 0xA35C00, dark: 0xFFB340)
-        public static let movedTint = adaptive(light: 0xFFF3E0, dark: 0x2E2210)
-        /// Dropped, and votes for the life you refuse.
-        public static let away = adaptive(light: 0x6C6C70, dark: 0x8E8E93, lightHighContrast: 0x48484A)
-        public static let awayTint = Color(uiColor: .systemFill)
+        /// The one accent: checkboxes, headings, Magic Plus, progress pies, links.
+        public static let accent = adaptive(light: 0x1A7CF2, dark: 0x4A9BFF)
+        public static let onAccent = Color.white
+        /// "Today" star and the vision.
+        public static let star = adaptive(light: 0xF2B705, dark: 0xFFCC1A)
+        /// Deadlines and due-today flags (never used for failure).
+        public static let deadline = adaptive(light: 0xE5484D, dark: 0xFF6369)
+        /// Logbook / kept history.
+        public static let logbook = adaptive(light: 0x3FA84E, dark: 0x5BD06B)
+        /// Moved to tomorrow, someday.
+        public static let someday = adaptive(light: 0xA08C5B, dark: 0xC9B57F)
+        /// Evening / anti-vision moon.
+        public static let evening = adaptive(light: 0x5B6BD8, dark: 0x8A97FF)
 
-        public static let userBubble = adaptive(light: 0x1C1C1E, dark: 0xE5E5EA)
-        public static let onUserBubble = adaptive(light: 0xFFFFFF, dark: 0x0B0B0C)
-        public static let coachBubble = adaptive(light: 0xF2F2F7, dark: 0x1C1C1E)
-        public static let onCoachBubble = Color(uiColor: .label)
+        public static let checkboxStroke = adaptive(light: 0xC7C7CC, dark: 0x5A5A5E)
+        public static let separator = Color(uiColor: .separator)
 
-        /// Share card only: fixed in both appearances.
-        public static let shareGround = Color(hex: 0x2EE08A)
-        public static let shareInk = Color(hex: 0x0B0B0C)
+        public static let userBubble = adaptive(light: 0x1A7CF2, dark: 0x3A8BF5)
+        public static let coachBubble = adaptive(light: 0xF4F4F6, dark: 0x1C1C1E)
 
-        static func adaptive(light: UInt32, dark: UInt32, lightHighContrast: UInt32? = nil) -> Color {
-            Color(uiColor: UIColor { traits in
-                if traits.userInterfaceStyle == .dark { return UIColor(hex: dark) }
-                if traits.accessibilityContrast == .high, let lightHighContrast { return UIColor(hex: lightHighContrast) }
-                return UIColor(hex: light)
-            })
+        static func adaptive(light: UInt32, dark: UInt32) -> Color {
+            Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
         }
     }
 
@@ -46,51 +42,251 @@ public enum Theme {
         public static let l: CGFloat = 16
         public static let xl: CGFloat = 24
         public static let xxl: CGFloat = 32
-        public static let xxxl: CGFloat = 48
     }
 
     public enum Radius {
-        public static let bubble: CGFloat = 20
-        public static let bubbleTail: CGFloat = 6
-        public static let card: CGFloat = 22
-        public static let field: CGFloat = 12
-        public static let dayCell: CGFloat = 6
-        public static let shareCard: CGFloat = 32
+        public static let checkbox: CGFloat = 5
+        public static let bubble: CGFloat = 18
+        public static let card: CGFloat = 12
+        public static let tag: CGFloat = 6
     }
 }
 
 public extension Font {
-    /// Reset and interrupt questions, empty-state headlines.
-    static let question = Font.title.bold()
-    /// The user's own words shown back (vision, anti-vision, identity).
-    static let userWords = Font.title3
-    /// Sentence-case section label. Replaces uppercase tracked eyebrows.
-    static let label = Font.subheadline.weight(.semibold)
-    /// Counts like "3 of 4".
-    static let figure = Font.title2.bold().monospacedDigit()
-    /// Jump numbers, times and dates.
-    static let index = Font.system(.footnote, design: .monospaced).weight(.medium)
-}
-
-extension Color {
-    init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
+    /// Screen title next to its colored icon ("★ Today").
+    static let listTitle = Font.system(.title, weight: .bold)
+    /// A to-do / commitment row.
+    static let row = Font.body
+    /// Notes under a title, the user's own words.
+    static let notes = Font.callout
+    /// Heading inside a list (blue, with a hairline).
+    static let heading = Font.subheadline.weight(.semibold)
+    /// Metadata: when, tags, counts.
+    static let meta = Font.footnote
+    /// Big questions in the reset.
+    static let question = Font.title2.bold()
 }
 
 extension UIColor {
     convenience init(hex: UInt32) {
-        self.init(
-            red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-            blue: CGFloat(hex & 0xFF) / 255, alpha: 1
-        )
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
 }
 
-/// Sentence-case section label (subheadline semibold, secondary).
-public struct SectionLabel: View {
-    private let text: LocalizedStringKey
-    public init(_ text: LocalizedStringKey) { self.text = text }
+// MARK: Components
+
+/// The state of a commitment's box.
+public enum CheckState: Sendable, Equatable {
+    case open, done, cancelled
+}
+
+/// Things-style checkbox: a small rounded square. Blue fill + check when done, × when dropped.
+public struct Checkbox: View {
+    private let state: CheckState
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 20
+
+    public init(_ state: CheckState) { self.state = state }
+
     public var body: some View {
-        Text(text).font(.label).foregroundStyle(.secondary)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.checkbox, style: .continuous)
+        ZStack {
+            switch state {
+            case .open:
+                shape.strokeBorder(Theme.Colors.checkboxStroke, lineWidth: 1.5)
+            case .done:
+                shape.fill(Theme.Colors.accent)
+                Image(systemName: "checkmark").font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(Theme.Colors.onAccent)
+            case .cancelled:
+                shape.strokeBorder(Theme.Colors.checkboxStroke, lineWidth: 1.5)
+                Image(systemName: "xmark").font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Things-style project progress: an outlined circle that fills like a pie.
+public struct ProgressPie: View {
+    private let progress: Double
+    private let color: Color
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 18
+
+    public init(_ progress: Double, color: Color = Theme.Colors.accent, size: CGFloat? = nil) {
+        self.progress = min(max(progress, 0), 1)
+        self.color = color
+        if let size { _size = ScaledMetric(wrappedValue: size, relativeTo: .body) }
+    }
+
+    public var body: some View {
+        ZStack {
+            Circle().strokeBorder(color, lineWidth: max(1.5, size / 12))
+            Pie(progress: progress).fill(color).padding(max(3, size / 6))
+        }
+        .frame(width: size, height: size)
+        .animation(.smooth, value: progress)
+        .accessibilityHidden(true)
+    }
+
+    private struct Pie: Shape {
+        var progress: Double
+        var animatableData: Double {
+            get { progress }
+            set { progress = newValue }
+        }
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            guard progress > 0 else { return path }
+            let center = CGPoint(x: rect.midX, y: rect.midY)
+            path.move(to: center)
+            path.addArc(center: center, radius: rect.width / 2, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * progress), clockwise: false)
+            path.closeSubpath()
+            return path
+        }
+    }
+}
+
+/// A big list title with its colored icon: "★ Today".
+public struct ListTitle: View {
+    private let title: LocalizedStringKey
+    private let symbol: String
+    private let color: Color
+
+    public init(_ title: LocalizedStringKey, symbol: String, color: Color) {
+        self.title = title
+        self.symbol = symbol
+        self.color = color
+    }
+
+    public var body: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Image(systemName: symbol).foregroundStyle(color).font(.title2.weight(.semibold)).accessibilityHidden(true)
+            Text(title).font(.listTitle)
+        }
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A heading inside a list: blue text with a hairline beneath, like Things headings.
+public struct ListHeading<Trailing: View>: View {
+    private let title: LocalizedStringKey
+    private let trailing: Trailing
+
+    public init(_ title: LocalizedStringKey, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.title = title
+        self.trailing = trailing()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title).font(.heading).foregroundStyle(Theme.Colors.accent)
+                Spacer()
+                trailing
+            }
+            Rectangle().fill(Theme.Colors.separator).frame(height: 0.5)
+        }
+        .padding(.top, Theme.Spacing.xl)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A commitment as a to-do row: checkbox, title, and gray meta underneath.
+public struct TodoRow<Meta: View>: View {
+    private let title: String
+    private let state: CheckState
+    private let meta: Meta
+    private let toggle: (() -> Void)?
+
+    public init(_ title: String, state: CheckState, toggle: (() -> Void)? = nil, @ViewBuilder meta: () -> Meta = { EmptyView() }) {
+        self.title = title
+        self.state = state
+        self.toggle = toggle
+        self.meta = meta()
+    }
+
+    public var body: some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.xs) {
+            Button { toggle?() } label: {
+                Checkbox(state).frame(width: 36, height: 36, alignment: .leading).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(toggle == nil)
+            .padding(.top, -6)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.row)
+                    .foregroundStyle(state == .open ? .primary : .secondary)
+                    .strikethrough(state == .cancelled)
+                meta
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(state == .done ? "Done" : state == .cancelled ? "Dropped" : "Open")
+        .accessibilityAction(named: "Mark done") { toggle?() }
+    }
+}
+
+/// Small gray tag capsule ("Every day", "9:00 AM").
+public struct Tag: View {
+    private let text: String
+    private let symbol: String?
+    private let color: Color
+
+    public init(_ text: String, symbol: String? = nil, color: Color = .secondary) {
+        self.text = text
+        self.symbol = symbol
+        self.color = color
+    }
+
+    public var body: some View {
+        HStack(spacing: 3) {
+            if let symbol { Image(systemName: symbol).imageScale(.small) }
+            Text(text)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(color)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(Theme.Colors.well, in: .rect(cornerRadius: Theme.Radius.tag, style: .continuous))
+    }
+}
+
+/// The floating blue "+" in the bottom trailing corner (Magic Plus).
+public struct MagicPlus: View {
+    private let label: LocalizedStringKey
+    private let action: () -> Void
+
+    public init(_ label: LocalizedStringKey = "Add", action: @escaping () -> Void) {
+        self.label = label
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 56, height: 56)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .tint(Theme.Colors.accent)
+        .accessibilityLabel(Text(label))
+    }
+}
+
+/// An open to-do, Things style: a raised white card with a subtle shadow.
+public struct OpenCard<Content: View>: View {
+    private let content: Content
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) { content }
+            .padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
+            .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.Colors.separator.opacity(0.5), lineWidth: 0.5)
+            }
     }
 }
 
@@ -108,126 +304,13 @@ public struct InlineBanner: View {
 
     public var body: some View {
         HStack(spacing: Theme.Spacing.m) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.Colors.moved).accessibilityHidden(true)
+            Image(systemName: "exclamationmark.circle").foregroundStyle(Theme.Colors.deadline).accessibilityHidden(true)
             Text(message).font(.subheadline)
             Spacer(minLength: 0)
             Button(actionTitle, action: action).font(.subheadline.weight(.semibold))
         }
         .padding(Theme.Spacing.m)
-        .background(Theme.Colors.movedTint, in: .rect(cornerRadius: Theme.Radius.field))
+        .background(Theme.Colors.well, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// A commitment's status, always a glyph plus a word so color is never the only signal.
-public enum StatusKind: Sendable {
-    case kept, moved, dropped, open
-
-    public var symbol: String {
-        switch self {
-        case .kept: "checkmark.circle.fill"
-        case .moved: "arrow.uturn.forward.circle"
-        case .dropped: "minus.circle"
-        case .open: "circle"
-        }
-    }
-
-    public var color: Color {
-        switch self {
-        case .kept: Theme.Colors.signal
-        case .moved: Theme.Colors.moved
-        case .dropped: Theme.Colors.away
-        case .open: Color(uiColor: .tertiaryLabel)
-        }
-    }
-
-    public var tint: Color {
-        switch self {
-        case .kept: Theme.Colors.signalTint
-        case .moved: Theme.Colors.movedTint
-        case .dropped, .open: Theme.Colors.awayTint
-        }
-    }
-}
-
-/// Trailing status pill: "✓ Kept · 12 days".
-public struct StatusPill: View {
-    private let kind: StatusKind
-    private let text: String
-    public init(_ kind: StatusKind, _ text: String) {
-        self.kind = kind
-        self.text = text
-    }
-    public var body: some View {
-        Label(text, systemImage: kind.symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(kind.color)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(kind.tint, in: .capsule)
-    }
-}
-
-/// One day in the week strip: toward, away, mixed, or not yet.
-public enum DayVote: Sendable, Equatable {
-    case toward, away, mixed, empty
-}
-
-/// Seven 28-pt cells, M–S: the week at a glance (Two Futures and the share card).
-public struct WeekStrip: View {
-    private let days: [(label: String, vote: DayVote)]
-    private let ink: Color?
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 32
-
-    /// `ink` draws a single-color version (share card): filled = toward, outlined = anything else.
-    public init(days: [(label: String, vote: DayVote)], ink: Color? = nil) {
-        self.days = days
-        self.ink = ink
-    }
-
-    public var body: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                VStack(spacing: Theme.Spacing.xs) {
-                    cell(day.vote).frame(width: size, height: size)
-                    if ink == nil {
-                        Text(day.label).font(.index).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement()
-                .accessibilityLabel(day.label)
-                .accessibilityValue(description(day.vote))
-            }
-        }
-    }
-
-    @ViewBuilder private func cell(_ vote: DayVote) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.dayCell, style: .continuous)
-        if let ink {
-            if vote == .toward || vote == .mixed { shape.fill(ink) } else { shape.strokeBorder(ink, lineWidth: 2) }
-        } else {
-            switch vote {
-            case .toward:
-                shape.fill(Theme.Colors.signal).overlay {
-                    Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(Theme.Colors.onSignal)
-                }
-            case .away: shape.fill(Theme.Colors.away)
-            case .mixed:
-                shape.fill(Theme.Colors.away).overlay(alignment: .leading) {
-                    GeometryReader { proxy in Rectangle().fill(Theme.Colors.signal).frame(width: proxy.size.width / 2) }
-                }
-                .clipShape(shape)
-            case .empty: shape.strokeBorder(Color(uiColor: .separator), lineWidth: 1.5)
-            }
-        }
-    }
-
-    private func description(_ vote: DayVote) -> String {
-        switch vote {
-        case .toward: String(localized: "Toward")
-        case .away: String(localized: "Away")
-        case .mixed: String(localized: "Mixed")
-        case .empty: String(localized: "No votes")
-        }
     }
 }

@@ -3,8 +3,7 @@ import DesignSystem
 import LifeKit
 import SwiftUI
 
-/// Morning excavation: one question per screen, anti-vision first, then vision, then identity.
-/// Plain ground; the section change is carried by the label, not by color.
+/// Morning excavation: one question per screen. A progress pie and a blue heading carry where you are.
 struct MorningView: View {
     let store: LifeStore
 
@@ -21,20 +20,21 @@ struct MorningView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                ProgressView(value: Double(index + 1), total: Double(Prompts.morning.count))
-                    .accessibilityHidden(true)
-                Text("Morning · \(Text("\(index + 1) of \(Prompts.morning.count)").font(.index))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                SectionLabel(sectionTitle)
-                    .padding(.top, Theme.Spacing.s)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Theme.Spacing.s) {
+                    ProgressPie(Double(index + 1) / Double(Prompts.morning.count))
+                    Text("Morning · \(index + 1) of \(Prompts.morning.count)").font(.meta).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                ListHeading(sectionTitle)
                 Text(prompt.text)
                     .font(.question)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Theme.Spacing.l)
                     .accessibilityAddTraits(.isHeader)
                     .id(prompt.id)
                 AnswerField(placeholder: prompt.placeholder, text: answer)
+                    .padding(.top, Theme.Spacing.l)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.l)

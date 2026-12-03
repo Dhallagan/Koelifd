@@ -26,7 +26,7 @@ public struct ResetView: View {
             }
         }
         .animation(.snappy, value: store.state.reset?.phase)
-        .tint(Theme.Colors.signal)
+        .tint(Theme.Colors.accent)
         .safeAreaInset(edge: .top) {
             if let error = store.saveError {
                 InlineBanner(error) { store.retrySave() }.padding(.horizontal)
@@ -42,22 +42,27 @@ struct ResetIntroView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                Text("One honest day.")
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("A morning of hard questions, a few interruptions while you go about your day, and an evening where it becomes a plan. Then Koelife checks in every day after.")
+            VStack(alignment: .leading, spacing: 0) {
+                ListTitle("One honest day", symbol: "sun.horizon.fill", color: Theme.Colors.star)
+                Text("A morning of hard questions, a few interruptions while you go about your day, and an evening where it becomes a plan. Then Koe checks in every day after.")
+                    .font(.notes)
                     .foregroundStyle(.secondary)
-                VStack(spacing: 0) {
-                    StepRow(number: 1, title: "Morning", detail: "The life you refuse, then the one you want. About 45 minutes.")
-                    Divider()
-                    StepRow(number: 2, title: "Autopilot checks", detail: "A few surprise questions during the day.")
-                    Divider()
-                    StepRow(number: 3, title: "Evening plan", detail: "Who you're becoming, and what you'll do about it.")
+                    .padding(.top, Theme.Spacing.s)
+                ListHeading("Today")
+                TodoRow(String(localized: "Morning: the life you refuse, then the one you want"), state: .open) {
+                    Tag(String(localized: "About 45 min"), symbol: "sunrise")
+                }
+                TodoRow(String(localized: "Answer a few autopilot checks"), state: .open) {
+                    Tag(String(localized: "During the day"), symbol: "bell")
+                }
+                ListHeading("This evening")
+                TodoRow(String(localized: "Write your plan"), state: .open) {
+                    Tag(String(localized: "Then Koe follows up"), symbol: "moon.fill", color: Theme.Colors.evening)
                 }
                 Label("Everything stays on this iPhone.", systemImage: "lock")
-                    .font(.footnote)
+                    .font(.meta)
                     .foregroundStyle(.secondary)
+                    .padding(.top, Theme.Spacing.xl)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.xxl)
@@ -80,39 +85,17 @@ struct ResetIntroView: View {
     }
 }
 
-struct StepRow: View {
-    let number: Int
-    let title: LocalizedStringKey
-    let detail: LocalizedStringKey
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.l) {
-            Text(String(format: "%02d", number)).font(.index).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, Theme.Spacing.l)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A growing multi-line answer field.
+/// Answer area in the Things notes style: plain text, no box.
 struct AnswerField: View {
     let placeholder: String
     @Binding var text: String
-    var minHeight: CGFloat = 180
     var identifier: String = "reset.answer"
 
     var body: some View {
         TextField(placeholder, text: $text, axis: .vertical)
-            .lineLimit(6...)
-            .padding(14)
-            .frame(minHeight: minHeight, alignment: .topLeading)
-            .background(Theme.Colors.surfaceRaised, in: .rect(cornerRadius: Theme.Radius.field, style: .continuous))
+            .font(.body)
+            .lineLimit(4...)
+            .frame(minHeight: 120, alignment: .topLeading)
             .accessibilityIdentifier(identifier)
     }
 }

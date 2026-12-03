@@ -2,13 +2,12 @@ import Core
 import DesignSystem
 import SwiftUI
 
-/// The evening card worth posting: a green "day pass".
+/// The evening card worth posting: today as a checked-off list.
 struct ShareCard: View {
     let futures: TwoFutures
     let identity: String
     let dayNumber: Int
     let date: Date
-    let week: [(label: String, vote: DayVote)]
 
     /// "I am a writer who ships" / "a writer who ships" → "the writer". Falls back to "the life I want".
     var who: String {
@@ -30,54 +29,40 @@ struct ShareCard: View {
             : String(localized: "Today the old me won. Tomorrow's a new vote.")
     }
 
+    private var total: Int { futures.forVision + futures.forAntiVision + futures.open }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).uppercased())
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "star.fill").foregroundStyle(Theme.Colors.star)
+                Text("Day \(dayNumber)").font(.headline)
                 Spacer()
-                Text("DAY \(dayNumber)")
+                Text(date.formatted(.dateTime.weekday(.wide).month().day())).font(.meta).foregroundStyle(.secondary)
             }
-            .font(.system(.footnote, design: .monospaced).weight(.semibold))
             Text(title)
-                .font(.system(size: 34, weight: .bold))
+                .font(.system(size: 32, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Theme.Spacing.xl)
-            WeekStrip(days: week, ink: Theme.Colors.shareInk)
-                .padding(.top, Theme.Spacing.xl)
-            Text("\(futures.forVision) of \(futures.forVision + futures.forAntiVision + futures.open) kept")
-                .font(.system(.title2, design: .monospaced).bold())
-                .padding(.top, Theme.Spacing.m)
-            Spacer(minLength: Theme.Spacing.l)
-            TicketDivider()
-            Text("made with Koelife").font(.footnote).padding(.top, Theme.Spacing.m)
-        }
-        .foregroundStyle(Theme.Colors.shareInk)
-        .padding(Theme.Spacing.xl)
-        .frame(width: 360, height: 450, alignment: .topLeading)
-        .background(Theme.Colors.shareGround, in: .rect(cornerRadius: Theme.Radius.shareCard, style: .continuous))
-        .environment(\.dynamicTypeSize, .large)
-    }
-}
-
-/// Dashed line with two notches: the ticket cue.
-struct TicketDivider: View {
-    var body: some View {
-        ZStack {
-            Line().stroke(Theme.Colors.shareInk.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
-                .frame(height: 2)
-            HStack {
-                Circle().fill(Color(uiColor: .systemGroupedBackground)).frame(width: 24, height: 24).offset(x: -36)
-                Spacer()
-                Circle().fill(Color(uiColor: .systemGroupedBackground)).frame(width: 24, height: 24).offset(x: 36)
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach(0..<max(total, 1), id: \.self) { index in
+                    Checkbox(index < futures.forVision ? .done : .open)
+                }
             }
+            .padding(.top, Theme.Spacing.xl)
+            HStack(spacing: Theme.Spacing.s) {
+                ProgressPie(futures.needle, size: 22)
+                Text("\(futures.forVision) of \(total) kept").font(.title3.weight(.semibold))
+            }
+            .padding(.top, Theme.Spacing.l)
+            Spacer(minLength: Theme.Spacing.l)
+            Rectangle().fill(Theme.Colors.separator).frame(height: 0.5)
+            Text("made with Koelife").font(.meta).foregroundStyle(.secondary).padding(.top, Theme.Spacing.m)
         }
-        .accessibilityHidden(true)
-    }
-
-    private struct Line: Shape {
-        func path(in rect: CGRect) -> Path {
-            Path { $0.move(to: CGPoint(x: 0, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
-        }
+        .padding(28)
+        .frame(width: 360, height: 450, alignment: .topLeading)
+        .background(Color.white, in: .rect(cornerRadius: 20, style: .continuous))
+        .environment(\.colorScheme, .light)
+        .environment(\.dynamicTypeSize, .large)
     }
 }
 
@@ -90,7 +75,9 @@ struct ShareSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: Theme.Spacing.xl) {
-                card.accessibilityElement(children: .combine)
+                card
+                    .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
+                    .accessibilityElement(children: .combine)
                 if let image = rendered() {
                     ShareLink(item: image, preview: SharePreview(card.title, image: image)) {
                         Label("Share today", systemImage: "square.and.arrow.up").frame(maxWidth: 280)
@@ -103,8 +90,8 @@ struct ShareSheet: View {
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(uiColor: .systemGroupedBackground))
-            .tint(Theme.Colors.signal)
+            .background(Theme.Colors.well)
+            .tint(Theme.Colors.accent)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
@@ -122,7 +109,6 @@ struct ShareSheet: View {
 #Preview("Share card") {
     ShareCard(
         futures: TwoFutures(day: DayKey(.now), forVision: 3, forAntiVision: 1, open: 0),
-        identity: "I am a writer who ships", dayNumber: 12, date: .now,
-        week: [("M", .toward), ("T", .toward), ("W", .mixed), ("T", .toward), ("F", .empty), ("S", .empty), ("S", .empty)]
+        identity: "I am a writer who ships", dayNumber: 12, date: .now
     )
 }

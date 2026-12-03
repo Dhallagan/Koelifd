@@ -15,13 +15,13 @@ struct EveningView: View {
             switch step {
             case .blockers:
                 WritingStep(
-                    label: "Evening · 1 of 3", question: Prompts.blockers,
+                    progress: 1, question: Prompts.blockers,
                     text: Binding(get: { store.state.reset?.blockers ?? "" }, set: store.setBlockers),
                     next: { step = .compression }
                 )
             case .compression:
                 WritingStep(
-                    label: "Evening · 2 of 3", question: Prompts.compression,
+                    progress: 2, question: Prompts.compression,
                     text: Binding(get: { store.state.reset?.compression ?? "" }, set: store.setCompression),
                     next: { step = .plan }
                 )
@@ -34,17 +34,21 @@ struct EveningView: View {
 }
 
 struct WritingStep: View {
-    let label: LocalizedStringKey
+    let progress: Int
     let question: String
     @Binding var text: String
     let next: () -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                Text(label).font(.footnote).foregroundStyle(.secondary)
-                Text(question).font(.question).accessibilityAddTraits(.isHeader)
-                AnswerField(placeholder: String(localized: "Write freely. Only you will read this."), text: $text)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Theme.Spacing.s) {
+                    ProgressPie(Double(progress) / 3, color: Theme.Colors.evening)
+                    Text("Evening · \(progress) of 3").font(.meta).foregroundStyle(.secondary)
+                }
+                Text(question).font(.question).padding(.top, Theme.Spacing.xl).accessibilityAddTraits(.isHeader)
+                AnswerField(placeholder: String(localized: "Notes. Only you will read this."), text: $text)
+                    .padding(.top, Theme.Spacing.l)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.xxl)
@@ -64,12 +68,18 @@ struct WritingStep: View {
     }
 }
 
-/// "Your plan": a native inset-grouped form.
+/// "Your plan", laid out like a new Things project: title, notes, then the to-dos Koe will follow up.
 struct PlanFormView: View {
     let store: LifeStore
     @State private var notice: String?
 
     private var plan: PlanDraft { store.state.reset?.plan ?? PlanDraft() }
+
+    /// How much of the plan is written, for the title's pie.
+    private var completeness: Double {
+        let parts = [!plan.identity.isEmpty, !plan.yearGoal.isEmpty, !plan.monthFocus.isEmpty, !plan.filledCommitments.isEmpty]
+        return Double(parts.filter { $0 }.count) / Double(parts.count)
+    }
 
     private func field(_ keyPath: WritableKeyPath<PlanDraft, String>) -> Binding<String> {
         Binding(get: { plan[keyPath: keyPath] }, set: { value in store.updatePlan { $0[keyPath: keyPath] = value } })
@@ -83,70 +93,88 @@ struct PlanFormView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if let notice {
-                    Section { Text(notice).font(.footnote).foregroundStyle(.secondary) }
-                }
-                Section("I am…") {
-                    TextField("a writer who ships every week", text: field(\.identity), axis: .vertical)
-                        .font(.userWords)
-                        .accessibilityIdentifier("plan.identity")
-                }
-                Section("This year") {
-                    TextField("One goal for the year", text: field(\.yearGoal), axis: .vertical)
-                        .accessibilityIdentifier("plan.year")
-                }
-                Section("This month") {
-                    TextField("One project that moves you toward it", text: field(\.monthFocus), axis: .vertical)
-                        .accessibilityIdentifier("plan.month")
-                }
-                Section {
-                    ForEach(plan.commitments.indices, id: \.self) { index in
-                        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-                            Text("\(index + 1)").font(.index).foregroundStyle(.secondary).accessibilityHidden(true)
-                            TextField("e.g. Write 500 words every day at 9am", text: commitment(index))
-                                .accessibilityIdentifier("plan.commitment.\(index)")
-                        }
-                    }
-                    .onDelete { offsets in store.updatePlan { $0.commitments.remove(atOffsets: offsets) } }
-                    if plan.commitments.count < PlanDraft.maxCommitments {
-                        Button("Add another", systemImage: "plus") { store.updatePlan { $0.commitments.append("") } }
-                    }
-                } header: {
-                    Text("Koelife will check in on")
-                } footer: {
-                    Text(plan.isReady
-                        ? "Say when, like \"every weekday at 7am\" or \"by Friday\". Koe asks at that time."
-                        : "Still needed: \(plan.missing.formatted(.list(type: .and)))")
-                }
-            }
-            .navigationTitle("Your plan")
-            .toolbar {
-                if store.aiAvailable && store.state.settings.aiHelpEnabled {
-                    ToolbarItem(placement: .topBarTrailing) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Theme.Spacing.s) {
+                    ProgressPie(completeness, size: 24)
+                    Text("Your plan").font(.listTitle).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if store.aiAvailable && store.state.settings.aiHelpEnabled {
                         Button {
                             Task { notice = await store.suggestPlan() }
                         } label: {
-                            Label(store.isThinking ? "Reading your day…" : "Help me write it", systemImage: "sparkles")
-                                .labelStyle(.titleAndIcon)
+                            Label(store.isThinking ? "Reading…" : "Help me write it", systemImage: "sparkles").font(.subheadline)
                         }
                         .disabled(store.isThinking)
                         .accessibilityIdentifier("plan.suggest")
                     }
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button { store.finishReset() } label: {
-                    Text("Start following up").frame(maxWidth: .infinity)
+                if let notice { Text(notice).font(.meta).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s) }
+                PlanField(symbol: "star.fill", color: Theme.Colors.star, label: "I am…", placeholder: "a writer who ships every week", text: field(\.identity))
+                    .accessibilityIdentifier("plan.identity")
+                PlanField(symbol: "flag.fill", color: Theme.Colors.deadline, label: "This year", placeholder: "One goal for the year", text: field(\.yearGoal))
+                    .accessibilityIdentifier("plan.year")
+                PlanField(symbol: "calendar", color: Theme.Colors.accent, label: "This month", placeholder: "One project that moves you toward it", text: field(\.monthFocus))
+                    .accessibilityIdentifier("plan.month")
+                ListHeading("Koe will check in on")
+                ForEach(plan.commitments.indices, id: \.self) { index in
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+                        Checkbox(.open)
+                        TextField("e.g. Write 500 words every day at 9am", text: commitment(index), axis: .vertical)
+                            .accessibilityIdentifier("plan.commitment.\(index)")
+                    }
+                    .padding(.vertical, Theme.Spacing.s)
+                    .contextMenu {
+                        Button("Delete", systemImage: "trash", role: .destructive) { store.updatePlan { $0.commitments.remove(at: index) } }
+                    }
                 }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .disabled(!plan.isReady)
-                .padding()
-                .accessibilityIdentifier("plan.finish")
+                if plan.commitments.count < PlanDraft.maxCommitments {
+                    Button("New commitment", systemImage: "plus") { store.updatePlan { $0.commitments.append("") } }
+                        .font(.subheadline)
+                        .padding(.vertical, Theme.Spacing.s)
+                }
+                Text(plan.isReady
+                    ? "Say when, like \"every weekday at 7am\" or \"by Friday\". Koe asks at that time."
+                    : "Still needed: \(plan.missing.formatted(.list(type: .and)))")
+                    .font(.meta)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, Theme.Spacing.s)
             }
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, Theme.Spacing.xxl)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            Button { store.finishReset() } label: {
+                Text("Start following up").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .disabled(!plan.isReady)
+            .padding()
+            .accessibilityIdentifier("plan.finish")
+        }
+        .background(Theme.Colors.ground)
+    }
+}
+
+/// A labelled field with a colored icon, like Things' When / Deadline rows.
+struct PlanField: View {
+    let symbol: String
+    let color: Color
+    let label: LocalizedStringKey
+    let placeholder: LocalizedStringKey
+    @Binding var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            Label { Text(label) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+                .font(.meta.weight(.semibold))
+                .foregroundStyle(.secondary)
+            TextField(placeholder, text: $text, axis: .vertical)
+                .font(.body)
+        }
+        .padding(.top, Theme.Spacing.l)
     }
 }
 

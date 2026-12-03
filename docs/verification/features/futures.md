@@ -4,7 +4,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureFutures/FuturesView.swift`, `ShareCard
 
 | State | Seed | Must be true |
 | --- | --- | --- |
-| `futures.active` | `futures.active`, Two Futures tab | Vision row (signal bar), needle "NN%" + week strip (`futures.needle`), anti-vision row (gray bar), Your Path, Today with Kept / Not today |
-| `futures.voted` | `futures.active`, tap "Did it" | Row shows the "Voted toward" pill; needle and count update |
-| `futures.share` | `futures.active`, tap `futures.share` | Green day-pass card "Today I voted for the writer." with week strip, "N of M kept", ticket divider, "made with Koelife", `share.link` |
+| `futures.active` | `futures.active`, Two Futures tab | "★ Two Futures"; vision under its heading; "NN% toward" pie + day pies (`futures.needle`); refused life with ☾; Your Path project row (`path.open`); Today to-dos with checkboxes; Magic Plus (`futures.add`) |
+| `futures.voted` | `futures.active`, tap "Did it" | Tap a Today checkbox: it fills blue and the count goes up; needle and count update |
+| `futures.share` | `futures.active`, tap `futures.share` | White card "Today I voted for the writer." with one checkbox per commitment, pie + "N of M kept", "made with Koelife", `share.link` |
 | `futures.empty-direction` | `coach.empty`, Two Futures tab | Fallback lines ask to write the vision / anti-vision in a reset; "Nothing due today." |

@@ -79,11 +79,11 @@ struct RootView: View {
                     SwiftUI.Tab("Koe", systemImage: "bubble.left.and.bubble.right", value: .coach) {
                         CoachView(store: store, openFutures: { tab = .futures })
                     }
-                    SwiftUI.Tab("Two Futures", systemImage: "arrow.left.and.right", value: .futures) {
+                    SwiftUI.Tab("Two Futures", systemImage: "star", value: .futures) {
                         FuturesView(store: store)
                     }
                 }
-                .tint(Theme.Colors.signal)
+                .tint(Theme.Colors.accent)
             } else {
                 ResetView(store: store)
             }

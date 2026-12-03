@@ -37,10 +37,10 @@ struct MessageView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Bubble(text: message.text, author: .coach)
                 if store.state.commitment(commitmentID)?.status == .active {
-                    Button("Drop it", systemImage: StatusKind.dropped.symbol) { store.drop(commitmentID) }
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                        .tint(.secondary)
+                    Button("Drop it", systemImage: "xmark.square") { store.drop(commitmentID) }
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, Theme.Spacing.s)
                 }
             }
         case let .futures(day):
@@ -59,66 +59,64 @@ struct Bubble: View {
         Text(text)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .foregroundStyle(isUser ? Theme.Colors.onUserBubble : Theme.Colors.onCoachBubble)
-            .background(isUser ? Theme.Colors.userBubble : Theme.Colors.coachBubble, in: shape)
-            .containerRelativeFrame(.horizontal, alignment: isUser ? .trailing : .leading) { width, _ in width * 0.78 }
+            .foregroundStyle(isUser ? Color.white : Color.primary)
+            .background(isUser ? Theme.Colors.userBubble : Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous))
+            .containerRelativeFrame(.horizontal, alignment: isUser ? .trailing : .leading) { width, _ in width * 0.8 }
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             .textSelection(.enabled)
             .accessibilityLabel(Text(isUser ? "You: \(text)" : "Koe: \(text)"))
     }
-
-    /// 20-pt corners with a smaller 6-pt corner on the tail side.
-    private var shape: UnevenRoundedRectangle {
-        let big = Theme.Radius.bubble
-        let tail = Theme.Radius.bubbleTail
-        return UnevenRoundedRectangle(
-            topLeadingRadius: big, bottomLeadingRadius: isUser ? big : tail,
-            bottomTrailingRadius: isUser ? tail : big, topTrailingRadius: big, style: .continuous
-        )
-    }
 }
 
-/// A check-in as a card: the commitment, Koe's question, and Done / Tomorrow / Drop.
-/// After an answer the chips collapse into a status pill.
+/// A check-in as an open to-do: the checkbox and title, Koe's question as the note,
+/// and When-style buttons: Done, Tomorrow, Drop.
 struct CheckInCard: View {
     let commitment: Commitment
     let question: String
     let answer: Outcome?
     let streak: Int
     let respond: (Outcome) -> Void
-    @Namespace private var namespace
-    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var state: CheckState {
+        switch answer {
+        case .done?: .done
+        case .dropped?: .cancelled
+        default: .open
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(commitment.title).font(.headline)
-                    Text("\(commitment.schedule.label) · \(commitment.checkInTime.description)")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: Theme.Spacing.s)
-                if let answer, !typeSize.isAccessibilitySize {
-                    pill(for: answer).matchedGeometryEffect(id: "status", in: namespace)
-                }
-            }
+        Group {
             if let answer {
-                if typeSize.isAccessibilitySize { pill(for: answer) }
-            } else {
-                Text(question)
-                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s)) : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
-                layout {
-                    chip("Done", kind: .kept, outcome: .done, id: "checkin.done")
-                    chip("Tomorrow", kind: .moved, outcome: .notToday, id: "checkin.tomorrow")
-                    chip("Drop", kind: .dropped, outcome: .dropped, id: "checkin.drop")
+                TodoRow(commitment.title, state: state) {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        switch answer {
+                        case .done:
+                            Tag(streak > 1 ? String(localized: "\(streak) days in a row") : String(localized: "Done"), symbol: "checkmark", color: Theme.Colors.accent)
+                        case .notToday:
+                            Tag(String(localized: "Tomorrow"), symbol: "calendar", color: Theme.Colors.someday)
+                        case .dropped:
+                            Tag(String(localized: "Dropped"))
+                        }
+                    }
                 }
-                .matchedGeometryEffect(id: "status", in: namespace)
+                .padding(.horizontal, Theme.Spacing.s)
+            } else {
+                OpenCard {
+                    TodoRow(commitment.title, state: .open, toggle: { respond(.done) }) {
+                        Text(question).font(.notes).foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: Theme.Spacing.s) {
+                        Tag(commitment.schedule.label, symbol: commitment.schedule.isRecurring ? "repeat" : "flag", color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline)
+                        Tag(commitment.checkInTime.description, symbol: "bell")
+                    }
+                    Divider()
+                    ViewThatFits {
+                        HStack(spacing: Theme.Spacing.xl) { buttons }
+                        VStack(alignment: .leading, spacing: Theme.Spacing.m) { buttons }
+                    }
+                }
             }
-        }
-        .padding(Theme.Spacing.l)
-        .background(Theme.Colors.surface, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Color(uiColor: .separator), lineWidth: 0.5)
         }
         .animation(.snappy, value: answer)
         .sensoryFeedback(trigger: answer) { _, new in
@@ -128,59 +126,42 @@ struct CheckInCard: View {
             default: nil
             }
         }
-        .accessibilityElement(children: .contain)
     }
 
-    private func chip(_ title: LocalizedStringKey, kind: StatusKind, outcome: Outcome, id: String) -> some View {
-        Button { respond(outcome) } label: {
-            Label(title, systemImage: kind == .dropped ? "xmark" : kind.symbol)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(kind == .dropped ? Color.secondary : kind.color)
-        .background(kind.tint, in: .capsule)
-        .accessibilityIdentifier(id)
-    }
-
-    private func pill(for answer: Outcome) -> StatusPill {
-        switch answer {
-        case .done: StatusPill(.kept, streak > 1 ? String(localized: "Kept · \(streak) days") : String(localized: "Kept"))
-        case .notToday: StatusPill(.moved, String(localized: "Moved to tomorrow"))
-        case .dropped: StatusPill(.dropped, String(localized: "Dropped"))
-        }
+    @ViewBuilder private var buttons: some View {
+        Button("Done", systemImage: "checkmark.square.fill") { respond(.done) }
+            .foregroundStyle(Theme.Colors.accent)
+            .accessibilityIdentifier("checkin.done")
+        Button("Tomorrow", systemImage: "calendar") { respond(.notToday) }
+            .foregroundStyle(Theme.Colors.someday)
+            .accessibilityIdentifier("checkin.tomorrow")
+        Button("Drop", systemImage: "xmark.square") { respond(.dropped) }
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("checkin.drop")
     }
 }
 
-/// "Tracking" card shown when Koe adds commitments from what you said, with Undo.
+/// Koe added commitments from what you said: shown as fresh to-dos, with Undo.
 struct TrackingCard: View {
     let commitments: [Commitment]
     let undo: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        OpenCard {
             HStack {
-                SectionLabel("Tracking")
+                Text("Added").font(.heading).foregroundStyle(Theme.Colors.accent)
                 Spacer()
-                Button("Undo", action: undo).font(.subheadline.weight(.semibold))
+                Button("Undo", action: undo).font(.subheadline)
                     .accessibilityIdentifier("tracking.undo")
             }
-            .padding(.bottom, Theme.Spacing.s)
             ForEach(commitments) { commitment in
-                HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: StatusKind.open.symbol).foregroundStyle(StatusKind.open.color).accessibilityHidden(true)
-                    Text(commitment.title).font(.headline)
-                    Spacer()
-                    Text(commitment.checkInTime.description).font(.index).foregroundStyle(.secondary)
+                TodoRow(commitment.title, state: .open) {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Tag(commitment.schedule.label)
+                        Tag(commitment.checkInTime.description, symbol: "bell")
+                    }
                 }
-                .padding(.vertical, 6)
-                .accessibilityElement(children: .combine)
             }
-        }
-        .padding(Theme.Spacing.l)
-        .background(Theme.Colors.surface, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Color(uiColor: .separator), lineWidth: 0.5)
         }
     }
 }
@@ -191,19 +172,14 @@ struct FuturesBubble: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: Theme.Spacing.l) {
-                Text("\(futures.forVision)").font(.system(size: 40, weight: .bold).monospacedDigit())
-                    .foregroundStyle(Theme.Colors.signal)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(futures.headline).font(.headline).multilineTextAlignment(.leading)
-                    Text("See Two Futures").font(.footnote.weight(.semibold)).foregroundStyle(Theme.Colors.signal)
+            OpenCard {
+                HStack(spacing: Theme.Spacing.m) {
+                    ProgressPie(futures.needle, color: Theme.Colors.star, size: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                        Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
+                    }
                 }
-                Spacer(minLength: 0)
-            }
-            .padding(Theme.Spacing.l)
-            .background(Theme.Colors.surface, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Color(uiColor: .separator), lineWidth: 0.5)
             }
         }
         .buttonStyle(.plain)

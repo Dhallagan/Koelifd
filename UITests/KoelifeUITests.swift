@@ -49,6 +49,9 @@ final class KoelifeUITests: XCTestCase {
         let save = app.buttons["path.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
+        let open = app.buttons["path.open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 3))
+        open.tap()
         XCTAssertTrue(app.buttons["path.complete"].waitForExistence(timeout: 3))
     }
 

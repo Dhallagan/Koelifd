@@ -52,7 +52,7 @@ public struct CoachView: View {
                 }
             }
             .background(Theme.Colors.ground)
-            .tint(Theme.Colors.signal)
+            .tint(Theme.Colors.accent)
             .navigationTitle("Koe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -119,7 +119,7 @@ struct Timestamp: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(Calendar.current.isDateInToday(date) ? String(localized: "Today") : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-            Text(date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())).font(.index)
+            Text(date.formatted(date: .omitted, time: .shortened))
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -131,6 +131,7 @@ struct Timestamp: View {
 struct EmptyThread: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.m) {
+            Image(systemName: "bubble.left.and.bubble.right.fill").font(.largeTitle).foregroundStyle(Theme.Colors.accent.opacity(0.35))
             Text("Tell Koe what you're going to do.").font(.question)
             Text("\"Apply to Stripe by Friday, write every morning at 9.\" Koe will ask you about it at the right time.")
                 .font(.subheadline)

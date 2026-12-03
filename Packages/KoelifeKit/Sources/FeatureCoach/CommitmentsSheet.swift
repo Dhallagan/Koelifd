@@ -61,7 +61,7 @@ struct CommitmentsSheet: View {
                 }
             }
             .navigationTitle("Commitments")
-            .tint(Theme.Colors.signal)
+            .tint(Theme.Colors.accent)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -79,36 +79,14 @@ struct CommitmentRow: View {
     let answer: Outcome?
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.m) {
-            Image(systemName: status.symbol).foregroundStyle(status.color)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(commitment.title)
-                Text("\(commitment.schedule.label) · \(commitment.checkInTime.description)")
-                    .font(.footnote).foregroundStyle(.secondary)
+        TodoRow(commitment.title, state: answer == .done ? .done : answer == .dropped ? .cancelled : .open) {
+            HStack(spacing: Theme.Spacing.xs) {
+                Tag(commitment.schedule.label, symbol: commitment.schedule.isRecurring ? "repeat" : "flag",
+                    color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline)
+                Tag(commitment.checkInTime.description, symbol: "bell")
+                if answer == .notToday { Tag(String(localized: "Tomorrow"), symbol: "calendar", color: Theme.Colors.someday) }
+                if streak > 1 { Tag(String(localized: "\(streak) days"), symbol: "checkmark", color: Theme.Colors.accent) }
             }
-            Spacer()
-            Text(statusWord).font(.footnote.weight(.semibold)).foregroundStyle(status.color)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var status: StatusKind {
-        switch answer {
-        case .done?: .kept
-        case .notToday?: .moved
-        case .dropped?: .dropped
-        case nil: .open
-        }
-    }
-
-    /// Departures-board status word at the trailing edge.
-    private var statusWord: String {
-        switch answer {
-        case .done?: streak > 1 ? String(localized: "Kept · \(streak)d") : String(localized: "Kept")
-        case .notToday?: String(localized: "Moved")
-        case .dropped?: String(localized: "Dropped")
-        case nil: String(localized: "Due \(commitment.checkInTime.description)")
         }
     }
 }

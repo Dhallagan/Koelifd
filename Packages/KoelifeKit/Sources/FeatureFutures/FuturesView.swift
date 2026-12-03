@@ -3,12 +3,13 @@ import DesignSystem
 import LifeKit
 import SwiftUI
 
-/// Two Futures: the life you're building and the life you refuse, this week's share toward,
-/// today's commitments as votes, and Your Path.
+/// Two Futures, laid out like a Things list: the life you're building and the one you refuse as notes,
+/// this week as progress pies, Your Path as a project, and today's commitments as to-dos.
 public struct FuturesView: View {
     @Bindable private var store: LifeStore
     @State private var sharing = false
     @State private var editingPath = false
+    @State private var adding = false
 
     public init(store: LifeStore) {
         self.store = store
@@ -22,44 +23,65 @@ public struct FuturesView: View {
 
     public var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    PoleRow(
-                        label: "The life you're building", color: Theme.Colors.signal,
-                        text: headline(store.state.direction.vision, fallback: "Write the life you want in a reset."),
-                        detail: store.state.direction.identity
-                    )
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ListTitle("Two Futures", symbol: "star.fill", color: Theme.Colors.star)
+
+                    ListHeading("The life you're building")
+                    Text(headline(store.state.direction.vision, fallback: "Write the life you want in a reset."))
+                        .font(.notes)
+                        .padding(.top, Theme.Spacing.s)
+                    if !store.state.direction.identity.isEmpty {
+                        Label(store.state.direction.identity, systemImage: "star")
+                            .font(.meta)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, Theme.Spacing.xs)
+                    }
+
+                    ListHeading("This week")
+                    WeekView(week: week, days: WeekVotes.days(endingOn: store.today, in: store.state, calendar: store.calendar))
+                        .padding(.top, Theme.Spacing.m)
+
+                    ListHeading("The life you refuse")
+                    Label {
+                        Text(headline(store.state.direction.antiVision, fallback: "Write the life you refuse in a reset."))
+                    } icon: {
+                        Image(systemName: "moon.fill").foregroundStyle(Theme.Colors.evening)
+                    }
+                    .font(.notes)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, Theme.Spacing.s)
+
+                    ListHeading("Your Path")
+                    PathProjectRow(store: store, edit: { editingPath = true })
+
+                    TodayVotes(store: store, futures: today)
                 }
-                Section {
-                    NeedleView(week: week, days: WeekVotes.days(endingOn: store.today, in: store.state, calendar: store.calendar))
-                }
-                Section {
-                    PoleRow(
-                        label: "The life you refuse", color: Theme.Colors.away,
-                        text: headline(store.state.direction.antiVision, fallback: "Write the life you refuse in a reset."),
-                        detail: "", dimmed: true
-                    )
-                }
-                PathSection(store: store, edit: { editingPath = true })
-                TodayVotes(store: store, futures: today)
+                .padding(.horizontal, Theme.Spacing.xl)
+                .padding(.bottom, 96)
             }
-            .listStyle(.insetGrouped)
-            .navigationTitle("Two Futures")
-            .tint(Theme.Colors.signal)
+            .background(Theme.Colors.ground)
+            .tint(Theme.Colors.accent)
+            .overlay(alignment: .bottomTrailing) {
+                MagicPlus("New commitment") { adding = true }
+                    .padding(Theme.Spacing.xl)
+                    .accessibilityIdentifier("futures.add")
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Share today", systemImage: "square.and.arrow.up") { sharing = true }
                         .accessibilityIdentifier("futures.share")
                 }
             }
+            .navigationDestination(for: PathRoute.self) { _ in PathDetailView(store: store, edit: { editingPath = true }) }
             .sheet(isPresented: $sharing) {
-                ShareSheet(card: ShareCard(
-                    futures: today, identity: store.state.direction.identity, dayNumber: dayNumber, date: store.now,
-                    week: WeekVotes.days(endingOn: store.today, in: store.state, calendar: store.calendar)
-                ))
+                ShareSheet(card: ShareCard(futures: today, identity: store.state.direction.identity, dayNumber: dayNumber, date: store.now))
             }
             .sheet(isPresented: $editingPath) {
                 PathEditor(store: store, existing: store.state.path)
+            }
+            .sheet(isPresented: $adding) {
+                NewCommitmentSheet(store: store)
             }
         }
     }
@@ -75,98 +97,87 @@ public struct FuturesView: View {
     }
 }
 
-/// One pole: a 4-pt status bar, a sentence-case label, and the user's own words.
-struct PoleRow: View {
-    let label: LocalizedStringKey
-    let color: Color
-    let text: String
-    let detail: String
-    var dimmed = false
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 4).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                SectionLabel(label)
-                Text(text).font(.userWords).foregroundStyle(dimmed ? .secondary : .primary)
-                if !detail.isEmpty {
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .padding(.vertical, Theme.Spacing.xs)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// The big number and the week strip.
-struct NeedleView: View {
+/// "71% toward" with a big pie, then one small pie per day.
+struct WeekView: View {
     let week: TwoFutures
-    let days: [(label: String, vote: DayVote)]
-    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 56
+    let days: [(label: String, share: Double?)]
 
     private var percent: Int { Int((week.needle * 100).rounded()) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Text("\(percent)%")
-                    .font(.system(size: figureSize, weight: .bold).monospacedDigit())
-                    .foregroundStyle(Theme.Colors.signal)
-                    .contentTransition(.numericText(value: Double(percent)))
-                Text("toward this week").font(.label).foregroundStyle(.secondary)
+            HStack(spacing: Theme.Spacing.m) {
+                ProgressPie(week.needle, size: 40)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(percent)% toward").font(.title2.bold().monospacedDigit())
+                        .contentTransition(.numericText(value: Double(percent)))
+                    Text("\(week.forVision) kept · \(week.forAntiVision) moved").font(.meta).foregroundStyle(.secondary)
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("This week")
-            .accessibilityValue("\(percent) percent toward the life you want: \(week.forVision) kept, \(week.forAntiVision) not")
+            .accessibilityValue("\(percent) percent toward the life you want: \(week.forVision) kept, \(week.forAntiVision) moved")
             .accessibilityIdentifier("futures.needle")
-            WeekStrip(days: days)
+            HStack(spacing: 0) {
+                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                    VStack(spacing: Theme.Spacing.xs) {
+                        if let share = day.share {
+                            ProgressPie(share, size: 20)
+                        } else {
+                            Circle().strokeBorder(Theme.Colors.checkboxStroke, style: StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
+                                .frame(width: 20, height: 20)
+                        }
+                        Text(day.label).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement()
+                    .accessibilityLabel(day.label)
+                    .accessibilityValue(day.share.map { "\(Int(($0 * 100).rounded())) percent toward" } ?? String(localized: "No votes"))
+                }
+            }
         }
-        .padding(.vertical, Theme.Spacing.xs)
         .animation(.smooth(duration: 0.6), value: percent)
     }
 }
 
-/// Today's commitments as departures-board lines with Kept / Not today.
+/// Today's commitments as to-dos: tap the box to keep it, or move it to tomorrow.
 struct TodayVotes: View {
     let store: LifeStore
     let futures: TwoFutures
 
     var body: some View {
         let items = Agenda.items(for: store.today, in: store.state, calendar: store.calendar)
-        Section {
-            if items.isEmpty {
-                Text("Nothing due today. Tell Koe what you'll do.").foregroundStyle(.secondary)
-            }
-            ForEach(items) { item in
-                HStack(spacing: Theme.Spacing.m) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.commitment.title).font(.headline)
-                        Text(item.commitment.checkInTime.description).font(.index).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: Theme.Spacing.s)
-                    switch item.answeredToday {
-                    case .done?: StatusPill(.kept, String(localized: "Voted toward"))
-                    case .notToday?: StatusPill(.moved, String(localized: "Voted away"))
-                    case .dropped?: StatusPill(.dropped, String(localized: "Dropped"))
-                    case nil:
-                        Button("Kept") { store.answer(.done, commitmentID: item.id, day: store.today) }
-                            .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                        Button("Not today") { store.answer(.notToday, commitmentID: item.id, day: store.today) }
-                            .buttonStyle(.borderless).foregroundStyle(.secondary)
+        ListHeading("Today") {
+            Text("\(futures.forVision) of \(items.count)").font(.meta).foregroundStyle(.secondary)
+        }
+        if items.isEmpty {
+            Text("Nothing due today. Tap + to add what you'll do.").font(.notes).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s)
+        }
+        ForEach(items) { item in
+            let state: CheckState = item.answeredToday == .done ? .done : item.answeredToday == .dropped ? .cancelled : .open
+            HStack(alignment: .top) {
+                TodoRow(item.commitment.title, state: state, toggle: state == .open ? { store.answer(.done, commitmentID: item.id, day: store.today) } : nil) {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Tag(item.commitment.checkInTime.description, symbol: "bell")
+                        if item.isOverdue { Tag(String(localized: "Overdue"), symbol: "flag.fill", color: Theme.Colors.deadline) }
+                        if item.answeredToday == .notToday { Tag(String(localized: "Tomorrow"), symbol: "calendar", color: Theme.Colors.someday) }
                     }
                 }
-                .accessibilityElement(children: .contain)
+                if state == .open && item.answeredToday == nil {
+                    Button("Tomorrow", systemImage: "calendar") { store.answer(.notToday, commitmentID: item.id, day: store.today) }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(Theme.Colors.someday)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("Move \(item.commitment.title) to tomorrow")
+                }
             }
-        } header: {
-            Text("Today · \(Text("\(futures.forVision) of \(items.count)").font(.index)) kept")
         }
     }
 }
 
-/// Per-day votes for the current Monday-to-Sunday week.
+/// Per-day share of kept commitments for the current Monday-to-Sunday week (nil = nothing yet).
 enum WeekVotes {
-    static func days(endingOn today: DayKey, in state: LifeState, calendar: Calendar) -> [(label: String, vote: DayVote)] {
+    static func days(endingOn today: DayKey, in state: LifeState, calendar: Calendar) -> [(label: String, share: Double?)] {
         var mondayFirst = calendar
         mondayFirst.firstWeekday = 2
         let todayDate = today.date(calendar: calendar)
@@ -177,15 +188,56 @@ enum WeekVotes {
             let day = startKey.adding(days: offset, calendar: calendar)
             let weekday = calendar.component(.weekday, from: day.date(calendar: calendar))
             let label = symbols[(weekday - 1) % symbols.count]
-            guard day <= today else { return (label, .empty) }
+            guard day <= today else { return (label, nil) }
             let votes = TwoFutures.on(day, in: state, calendar: calendar)
-            switch (votes.forVision > 0, votes.forAntiVision > 0) {
-            case (true, false): return (label, .toward)
-            case (false, true): return (label, .away)
-            case (true, true): return (label, .mixed)
-            case (false, false): return (label, .empty)
-            }
+            let total = votes.forVision + votes.forAntiVision
+            return (label, total == 0 ? nil : Double(votes.forVision) / Double(total))
         }
+    }
+}
+
+/// Magic Plus: say a new commitment in plain words; Koe parses it.
+struct NewCommitmentSheet: View {
+    let store: LifeStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+                    Checkbox(.open)
+                    TextField("Apply to Stripe by Friday at 6pm", text: $text, axis: .vertical)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit(save)
+                        .accessibilityIdentifier("add.text")
+                }
+                Text("Say when, like \"every weekday at 7am\" or \"by Friday\". Koe will check in then.")
+                    .font(.meta).foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(Theme.Spacing.xl)
+            .navigationTitle("New commitment")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add", action: save).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear { focused = true }
+        }
+        .presentationDetents([.medium])
+        .tint(Theme.Colors.accent)
+    }
+
+    private func save() {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        Task { await store.say(value) }
+        dismiss()
     }
 }
 

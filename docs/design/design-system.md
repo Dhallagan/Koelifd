@@ -1,75 +1,73 @@
-# Koelife design system: "Flight Plan"
+# Koelife design system: after Things 3
 
-Lives in `Packages/KoelifeKit/Sources/DesignSystem/Theme.swift`. Feature code uses these tokens, never raw values. Change this doc and the code together.
+Lives in `Packages/KoelifeKit/Sources/DesignSystem/Theme.swift`. Feature code uses these tokens and components, never raw values. Change this doc and the code together.
 
-Chosen 2026-12-03 after Dylan said the first look (serif on cream, ink, gold accent, uppercase eyebrows) read as an AI trope. References, emulated in spirit only (no logos, names or artwork): [Flighty](https://apps.apple.com/us/app/flighty-live-flight-tracker/id1358823008) for information design and the route, [Things 3](https://apps.apple.com/us/app/things-3/id904237743) for calm native lists, [Gentler Streak](https://apps.apple.com/us/app/gentler-streak-workout-tracker/id1576857102) for the no-guilt tone, [iA Writer](https://apps.apple.com/us/app/ia-writer-markdown-editor/id775737172) for the writing screens. Runner-up: pure Things 3 (rejected: no ownable share card or path). Renders: `/mnt/project-files/ios-factory/screens/koelife-v2-flightplan.png` in the project library.
+Decided 2026-12-03 by Dylan: "Design it after Things 3." This replaces the earlier serif/cream/gold look (read as an AI trope) and the "Flight Plan" interim. We follow Things 3's design language in spirit: its conventions (checkboxes, blue headings, progress pies, notes, a floating plus). We don't copy its brand, icons, artwork or names. Reference: [Things 3 on the App Store](https://apps.apple.com/us/app/things-3/id904237743), [culturedcode.com/things](https://culturedcode.com/things/). Renders: `koelife-v3-things.png` in the project library.
 
 ## Principles
 
-1. **Native ground.** System backgrounds, SF Pro, follows Light/Dark. It should look like a well-built iPhone app, not a poster.
-2. **Color is status, never decoration.** Signal green = kept / toward. Amber = moved. Gray = dropped / the life you refuse. No red, no gradients.
-3. **Two kinds of hero.** Numbers carry progress (big, bold, monospaced digits). The user's own words carry meaning (large SF Pro, primary color, no serif, no italics, no quote marks).
-4. **Rows over cards.** Lists and inset-grouped sections. Cards only for a check-in and the current jump.
-5. **The route.** Your Path is a route with legs; today's commitments read like a departures board, one line each with a status at the trailing edge.
+1. **Calm white space.** System background, generous margins (24 pt), no cards except an open to-do.
+2. **Everything you said you'd do is a to-do.** Commitments, reset steps, path jumps and plan lines all render as checkbox rows. Kept = checked. Dropped = × with strikethrough (Things' "cancelled").
+3. **One blue.** Blue means "yours to act on": checkboxes, headings, links, Magic Plus, progress pies. Other colors are small icon accents with fixed meanings.
+4. **Headings, not panels.** Sections are blue headings with a hairline underneath. Notes (gray) hold the user's own words.
+5. **Progress as pies.** The week, each day, the path and the plan use the Things-style project pie.
 
-## Color (`Theme.Colors`, light / dark)
+## Color (`Theme.Colors`)
 
-| Token | Light | Dark | Use |
+| Token | Light | Dark | Meaning |
 |---|---|---|---|
-| `ground` | systemBackground | systemBackground | Thread, reset |
-| `groundGrouped` | systemGroupedBackground | same | Two Futures, forms |
-| `surface` | secondarySystemGroupedBackground | same | Rows, cards |
-| `surfaceRaised` | #F2F2F7 | #2C2C2E | Answer fields |
-| `signal` | #007A4D (5.4:1; #005C3A at high contrast) | #2EE08A | Kept, toward, tint, progress, primary action |
-| `onSignal` / `signalTint` | #FFFFFF / #E3F5EC | #0B0B0C / #0F2A1D | Text on signal; Done chip, Kept pill |
-| `moved` / `movedTint` | #A35C00 / #FFF3E0 | #FFB340 / #2E2210 | Tomorrow, Moved |
-| `away` / `awayTint` | #6C6C70 (#48484A HC) / systemFill | #8E8E93 / systemFill | Dropped, refused life |
-| `userBubble` / `onUserBubble` | #1C1C1E / white | #E5E5EA / #0B0B0C | Your messages (monochrome on purpose) |
-| `coachBubble` / `onCoachBubble` | #F2F2F7 / label | #1C1C1E / label | Koe's messages |
-| `shareGround` / `shareInk` | #2EE08A / #0B0B0C (fixed) | same | Share card only |
+| `ground` | systemBackground | systemBackground | Screens |
+| `card` | #FFFFFF | #1C1C1E | Open to-do card |
+| `well` | #F4F4F6 | #1C1C1E | Tags, coach bubbles, share sheet ground |
+| `accent` | #1A7CF2 | #4A9BFF | Checkboxes, headings, plus, pies, links, your messages |
+| `star` | #F2B705 | #FFCC1A | Today / the life you're building / identity |
+| `deadline` | #E5484D | #FF6369 | Due dates and overdue flags only (never "failure") |
+| `someday` | #A08C5B | #C9B57F | Moved to tomorrow |
+| `evening` | #5B6BD8 | #8A97FF | Evening, the life you refuse (moon) |
+| `logbook` | #3FA84E | #5BD06B | Reserved for history views |
+| `checkboxStroke` | #C7C7CC | #5A5A5E | Empty boxes, empty day pies |
 
-## Type (SF Pro only, Dynamic Type)
+## Type (SF Pro, Dynamic Type)
 
-| Token | SwiftUI | Use |
+| Token | Style | Use |
 |---|---|---|
-| screen title | `navigationTitle` large title | Tab roots |
-| `.question` | `.title.bold()` | Reset and interrupt questions, empty states |
-| `.userWords` | `.title3` | Vision, anti-vision, identity shown back |
-| row title | `.headline` | Commitments, jumps |
-| `.label` / `SectionLabel` | `.subheadline` semibold, secondary, sentence case | Replaces uppercase eyebrows |
-| big figure | 56 pt bold, `monospacedDigit`, `@ScaledMetric` | Needle % |
-| `.figure` | `.title2.bold().monospacedDigit()` | Counts |
-| `.index` | footnote, monospaced, medium | Jump numbers "01", times, dates only |
-
-Mono is only for numerals. Never tracked uppercase (except the share card's date row).
+| `.listTitle` | title, bold | Screen title, next to a colored icon (`ListTitle`) |
+| `.heading` | subheadline semibold, accent | `ListHeading` with a hairline |
+| `.row` | body | To-do titles |
+| `.notes` | callout, secondary | Notes and the user's words |
+| `.meta` | footnote, secondary | Counts, times |
+| `.question` | title2 bold | Reset and interrupt questions |
 
 ## Shape and space
 
-Spacing `xs 4, s 8, m 12, l 16, xl 24, xxl 32, xxxl 48`. Radius (continuous): chip capsule, bubble 20 with a 6-pt tail corner, card 22, field 12, day cell 6, share card 32. Hit targets ≥ 44 pt. No shadows on content; cards separate by tone and a 0.5-pt separator stroke.
+Spacing xs 4, s 8, m 12, l 16, xl 24, xxl 32. Radius: checkbox 5, tag 6, card 12, bubble 18. Open cards have a soft shadow (black 8%, radius 10, y 3) plus a 0.5 pt hairline. Hit targets ≥ 44 pt (the checkbox sits in a 36 × 36 tap area inside a 44 pt row).
 
-## Iconography
-
-SF Symbols, hierarchical. Tabs: `bubble.left.and.bubble.right` (Koe), `arrow.left.and.right` (Two Futures). Status glyphs always paired with a word (`StatusKind`): kept `checkmark.circle.fill`, moved `arrow.uturn.forward.circle`, dropped `minus.circle`, open `circle`. `sparkles` only marks AI help. No emoji, illustrations or mascot.
-
-## Motion
-
-`.snappy` for state changes, `.smooth(duration: 0.6)` for route progress and the needle. Check-in chips collapse into a status pill (`matchedGeometryEffect`); haptics Done = success, Tomorrow = selection, Drop = none. Numbers use `.contentTransition(.numericText())`. Reduce Motion falls back to cross-fades via the system. Nothing auto-advances.
-
-## Liquid Glass
-
-Only on system bars, the tab bar, sheets, the coach input bar (`GlassEffectContainer` with field and send button) and the one primary action per screen (`.buttonStyle(.glassProminent)`, tinted `signal` via `.tint`). Bubbles, cards, rows and the share card stay opaque.
-
-## Components (`DesignSystem`)
+## Components
 
 | Component | Notes |
 |---|---|
-| `SectionLabel` | Sentence-case section label |
-| `InlineBanner` | Save failed + Retry, amber tint |
-| `StatusKind`, `StatusPill` | Glyph + word + tint for kept / moved / dropped / open |
-| `WeekStrip` | 7 day cells M–S: toward (signal + check), away (gray), mixed (split), empty (outline); single-ink variant for the share card |
+| `Checkbox(.open / .done / .cancelled)` | Rounded square; blue fill + check; × for dropped |
+| `TodoRow(title, state, toggle:, meta:)` | The workhorse row; meta holds `Tag`s or notes |
+| `Tag(text, symbol:, color:)` | Small gray capsule: schedule, time, "Tomorrow", "Due Fri" |
+| `ProgressPie(progress, color:, size:)` | Outline circle filling clockwise |
+| `ListTitle(title, symbol:, color:)` | "★ Two Futures" |
+| `ListHeading(title) { trailing }` | Blue heading + hairline, optional trailing count |
+| `OpenCard { … }` | Raised white card for the current check-in or jump |
+| `MagicPlus(label) { … }` | Floating blue circle (glass prominent) bottom-trailing |
+| `InlineBanner` | Save failed + Retry |
 
-Feature components: `CheckInCard`, `Bubble`, `TrackingCard`, `FuturesBubble` (coach); `PoleRow`, `NeedleView`, `TodayVotes`, `RouteCard`, `RouteLine`, `JumpRow`, `ShareCard`, `TicketDivider` (futures).
+## Liquid Glass
 
-## Tropes we removed (don't bring them back)
+System bars, tab bar, sheets, the coach input bar, Magic Plus and the one primary button per screen (`.glassProminent`, accent tint). Content stays opaque.
 
-Serif display headlines · cream "paper" grounds · forced dark ink · muted gold accent · uppercase letter-spaced eyebrows · italics for emphasis · rounded white cards for everything · full-bleed colored panels · decorative glass on content · gradients, glows, blobs · iMessage-blue bubbles · red for failure.
+## Iconography
+
+SF Symbols. Tabs: Koe `bubble.left.and.bubble.right`, Two Futures `star`. Accents: `star.fill` (vision, Today), `moon.fill` (refused life, evening), `flag.fill` (due), `calendar` (tomorrow), `bell` (check-in time), `repeat` (habit), `sparkles` (AI help only).
+
+## Motion and haptics
+
+`.snappy` for state changes, `.smooth` for pies. Checking a box: success haptic; Tomorrow: selection; Drop: none. Nothing auto-advances.
+
+## Avoid
+
+Serif headlines, cream backgrounds, gold accents, uppercase tracked labels, full-bleed color panels, gradients, glass on content, red for failure.

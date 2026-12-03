@@ -4,7 +4,9 @@ An agentic life app for iOS, inspired by Dan Koe's "How to fix your entire life 
 
 - **The 1-Day Reset** (onboarding): a morning of anti-vision and vision questions, a few daytime autopilot interrupts, and an evening plan (identity, year goal, month focus, commitments).
 - **Koe, the coach** (daily engine): one chat thread that texts first. It turns what you say into commitments ("apply to Stripe by Friday"), asks "Did you apply for the Stripe job?" at the right time with Done / Tomorrow / Drop, and asks what's really in the way when something keeps slipping.
-- **Two Futures** (the share moment): your vision and anti-vision with a needle for the week, today's commitments as votes, and an evening share card.
+- **Two Futures** (the share moment): your vision and anti-vision, the week as progress pies, today's commitments as to-dos, and an evening share card.
+
+The look follows Things 3 (checkboxes, blue headings, progress pies, Magic Plus); see `docs/design/design-system.md`.
 - **Your Path**: the ordered jumps from where you are to where you want to be ("I want to be an investor"). The next jump's first step is always a commitment the coach follows up on.
 
 Product direction lives in `docs/product/roadmap.md`. Don't use Dan Koe's name or likeness in the app, its listing or share cards without permission.

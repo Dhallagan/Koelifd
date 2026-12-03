@@ -15,52 +15,67 @@ struct DayView: View {
     private var answered: Int { session?.interruptAnswers.values.filter { !$0.isEmpty }.count ?? 0 }
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    if session?.interruptTimes.isEmpty ?? true {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ListTitle("Autopilot checks", symbol: "bell.fill", color: Theme.Colors.accent)
+                Text(notificationsDenied
+                    ? "Notifications are off, so answer these yourself whenever you catch yourself drifting."
+                    : "Koe taps you on the shoulder with one question. Answer honestly, then get back to it.")
+                    .font(.notes)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, Theme.Spacing.s)
+                if session?.interruptTimes.isEmpty ?? true {
+                    ListHeading("When")
+                    VStack(spacing: Theme.Spacing.s) {
                         Stepper("\(count) checks", value: $count, in: 1...5)
                         DatePicker("From", selection: $start, displayedComponents: .hourAndMinute)
                         DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
                         Button("Schedule them") {
                             Task { notificationsDenied = !(await store.startDay(interrupts: count, from: start, to: end)) }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("day.schedule")
-                    } else {
+                    }
+                    .padding(.top, Theme.Spacing.s)
+                } else {
+                    HStack(spacing: Theme.Spacing.s) {
                         ForEach(session?.interruptTimes ?? [], id: \.self) { time in
-                            LabeledContent("Check") {
-                                Text(time.formatted(date: .omitted, time: .shortened)).font(.index)
+                            Tag(time.formatted(date: .omitted, time: .shortened), symbol: "bell")
+                        }
+                    }
+                    .padding(.top, Theme.Spacing.m)
+                }
+                ListHeading("Questions") {
+                    Text("\(answered) of \(Prompts.interrupts.count)").font(.meta).foregroundStyle(.secondary)
+                }
+                ForEach(Prompts.interrupts) { prompt in
+                    let answer = session?.interruptAnswers[prompt.id] ?? ""
+                    Button { store.pendingInterruptID = prompt.id } label: {
+                        TodoRow(prompt.text, state: answer.isEmpty ? .open : .done) {
+                            if !answer.isEmpty {
+                                Text(answer).font(.meta).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
                     }
-                } header: {
-                    Text("Autopilot checks")
-                } footer: {
-                    Text(notificationsDenied
-                        ? "Notifications are off, so answer these yourself whenever you catch yourself drifting."
-                        : "Koelife taps you on the shoulder with one question. Answer honestly, then get back to it.")
-                }
-                Section("Questions · \(answered) of \(Prompts.interrupts.count)") {
-                    ForEach(Prompts.interrupts) { prompt in
-                        InterruptRow(prompt: prompt, answer: session?.interruptAnswers[prompt.id] ?? "") {
-                            store.pendingInterruptID = prompt.id
-                        }
-                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(answer.isEmpty ? "Answer this question" : "Answered. Double tap to edit.")
                 }
             }
-            .navigationTitle("Catch your autopilot")
-            .safeAreaInset(edge: .bottom) {
-                Button { store.startEvening() } label: {
-                    Text(answered == 0 ? "Skip to the evening" : "I'm ready for the evening").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .padding()
-                .accessibilityIdentifier("day.evening")
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, Theme.Spacing.xxl)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button { store.startEvening() } label: {
+                Text(answered == 0 ? "Skip to the evening" : "I'm ready for the evening").frame(maxWidth: .infinity)
             }
-            .sheet(item: interruptBinding) { prompt in
-                InterruptSheet(prompt: prompt, store: store)
-            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .padding()
+            .accessibilityIdentifier("day.evening")
+        }
+        .background(Theme.Colors.ground)
+        .sheet(item: interruptBinding) { prompt in
+            InterruptSheet(prompt: prompt, store: store)
         }
     }
 
@@ -72,30 +87,7 @@ struct DayView: View {
     }
 }
 
-struct InterruptRow: View {
-    let prompt: Prompt
-    let answer: String
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-                Image(systemName: answer.isEmpty ? StatusKind.open.symbol : StatusKind.kept.symbol)
-                    .foregroundStyle(answer.isEmpty ? StatusKind.open.color : StatusKind.kept.color)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(prompt.text).font(.headline).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                    if !answer.isEmpty {
-                        Text(answer).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                }
-            }
-        }
-        .accessibilityHint(answer.isEmpty ? "Answer this question" : "Answered. Double tap to edit.")
-    }
-}
-
-/// A plain system sheet: the time, the question, an answer.
+/// The interrupt, like an open to-do: the time, the question, a notes field.
 struct InterruptSheet: View {
     let prompt: Prompt
     let store: LifeStore
@@ -104,16 +96,16 @@ struct InterruptSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Text(store.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute()))
-                    .font(.system(.title, design: .monospaced).bold())
-                Text("Autopilot check").font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "bell.fill").foregroundStyle(Theme.Colors.accent)
+                Text("Autopilot check · \(store.now.formatted(date: .omitted, time: .shortened))")
+                    .font(.meta).foregroundStyle(.secondary)
             }
             Text(prompt.text)
                 .font(.question)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            AnswerField(placeholder: String(localized: "Your answer"), text: $text, minHeight: 140, identifier: "interrupt.answer")
+            AnswerField(placeholder: String(localized: "Notes"), text: $text, identifier: "interrupt.answer")
             Spacer()
             Button {
                 store.setInterruptAnswer(text, for: prompt.id)
@@ -126,7 +118,7 @@ struct InterruptSheet: View {
             .accessibilityIdentifier("interrupt.save")
         }
         .padding(Theme.Spacing.xl)
-        .tint(Theme.Colors.signal)
+        .tint(Theme.Colors.accent)
         .presentationDetents([.medium, .large])
         .onAppear { text = store.state.reset?.interruptAnswers[prompt.id] ?? "" }
         .onDisappear {
