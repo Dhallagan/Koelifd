@@ -13,7 +13,7 @@ platform :ios do
   desc "Run package and app tests (safe to run any time)"
   lane :tests do
     sh("cd .. && xcodegen generate")
-    sh("cd .. && swift test --package-path Packages/KoelifeKit")
+    sh("cd .. && swift test --package-path Packages/KoelifeCore")
     run_tests(scheme: "Koelife", devices: [ENV.fetch("SIM", "iPhone 17")], result_bundle: true)
   end
 
