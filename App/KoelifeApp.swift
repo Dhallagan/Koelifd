@@ -1,5 +1,6 @@
 import AgentKit
 import Core
+import DesignSystem
 import FeatureCoach
 import FeatureFutures
 import FeatureReset
@@ -63,7 +64,7 @@ struct RootView: View {
     var body: some View {
         switch store.loadState {
         case .loading:
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black)
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.Colors.ground)
         case let .failed(message):
             ContentUnavailableView {
                 Label("Couldn't open Koelife", systemImage: "exclamationmark.triangle")
@@ -75,14 +76,14 @@ struct RootView: View {
         case .ready:
             if store.state.hasStarted {
                 TabView(selection: $tab) {
-                    SwiftUI.Tab("Koe", systemImage: "bubble.left.and.text.bubble.right", value: .coach) {
+                    SwiftUI.Tab("Koe", systemImage: "bubble.left.and.bubble.right", value: .coach) {
                         CoachView(store: store, openFutures: { tab = .futures })
                     }
-                    SwiftUI.Tab("Two Futures", systemImage: "circle.lefthalf.filled", value: .futures) {
+                    SwiftUI.Tab("Two Futures", systemImage: "arrow.left.and.right", value: .futures) {
                         FuturesView(store: store)
                     }
                 }
-                .tint(Color(red: 0.91, green: 0.761, blue: 0.478))
+                .tint(Theme.Colors.signal)
             } else {
                 ResetView(store: store)
             }

@@ -1,6 +1,6 @@
 # 0001 · Koelife v1 design
 
-Spec: [0001-koelife-v1](../specs/0001-koelife-v1.md) · Concept screens: https://claude.ai/artifact/5165KV6xYCYkhZ3v69hP7f (boards A, B, C are the visual reference)
+Spec: [0001-koelife-v1](../specs/0001-koelife-v1.md) · Concept screens (flows only; visual style superseded by Flight Plan): https://claude.ai/artifact/5165KV6xYCYkhZ3v69hP7f
 
 ## Structure
 
@@ -12,25 +12,25 @@ Not started ──▶ ResetView (intro → morning ×11 → day → evening ×3 
 
 Skipping the reset goes straight to the TabView with an empty thread.
 
-## Screens
+## Screens (Flight Plan style, see design-system.md; renders in the project library: koelife-v2-flightplan.png)
 
-**Reset intro (ink).** Eyebrow "Your reset · Wednesday", serif "One honest day.", three `StepRow`s, "Everything stays on this iPhone." Primary glass button "Start my reset" (gold), text button "Skip, I already know my plan".
+**Reset intro.** Plain ground. Large title "One honest day.", secondary body, three numbered rows (`01` Morning, `02` Autopilot checks, `03` Evening plan), "Everything stays on this iPhone." with a lock. Glass primary "Start my reset" (signal), text button "Skip, I already know my plan".
 
-**Morning (ink → warmer ink for vision).** Progress bar (gold), eyebrow with the section ("The life you refuse" / "The life you want" / "Who you're becoming"), the question in serif title, `AnswerField`. Bottom: Back, and Next / "Finish the morning" as the glass primary.
+**Morning.** Plain ground, left-aligned. Thin signal progress bar, footnote "Morning · 3 of 11" (mono numbers), `SectionLabel` with the section ("The life you refuse" / "The life you want" / "Who you're becoming"), the question in `.question`, a growing field on `surfaceRaised`. Back, and Next / "Finish the morning" as the glass primary. No background color changes between sections.
 
-**Day (ink).** "Catch your autopilot." Scheduling card (stepper 1–5, From, Until, "Schedule them"), then the five interrupt questions as rows (circle / check). Tapping one, or a notification, opens the **interrupt sheet**: full gold background, time eyebrow, serif question, translucent white answer field, "Save and get back to it". Bottom primary: "I'm ready for the evening" (or "Skip to the evening" with no answers).
+**Day.** Inset-grouped list titled "Catch your autopilot": a section to schedule 1–5 checks (stepper, From, Until, Schedule them) or, once scheduled, the check times in mono; then the five questions as rows with an open / kept glyph. Tapping one, or a notification, opens the **interrupt sheet**: a plain system sheet (medium and large detents) with the time in large mono ("14:20"), "Autopilot check", the question, an answer field and "Save and get back to it". Swiping it away keeps a draft.
 
-**Evening (ink, then paper).** Blockers, then compression, as `WritingStep`s. Then **Your plan** on paper: a Form with "I am…" (serif italic), This year, This month, and up to 5 commitment lines ("Koelife will check in on"), with "Help me write it" (sparkles) when AI is available. "Start following up" is disabled with "Still needed: …" until ready.
+**Evening.** Blockers and compression as plain writing steps, then **Your plan**: a native Form with "I am…" (userWords size), This year, This month, and "Koelife will check in on" with numbered rows (up to 5) and "Add another". "Help me write it" (sparkles) is a toolbar button when AI is available. The footer names what's still needed; "Start following up" is the glass primary.
 
-**Koe (ink).** Inline title "Koe", Commitments toolbar button. Thread: coach bubbles left (`coachBubble`), user bubbles right (blue), timestamps after an hour gap, check-in chips Done (green) / Tomorrow / Drop under unanswered questions, a "Tracking" card with Undo after capture, nudges with "Drop it", and the Two Futures mini card that switches tabs. Input: glass capsule field "Tell Koe what you'll do…" (or "What got in the way?" when Koe asked), blue circular send button. Empty: centered serif "Tell Koe what you're going to do."
+**Koe.** Inline title "Koe", Commitments toolbar button. Koe bubbles left in `coachBubble`, yours right in monochrome `userBubble`, both with a 6-pt tail corner and 78% max width. Timestamps "Today 18:00" after an hour gap. Check-ins are **cards**: title, schedule and time, Koe's question, and three 44-pt capsule chips: Done (signal tint), Tomorrow (amber tint), Drop (gray). After a tap they collapse into a status pill ("Kept · 12 days", "Moved to tomorrow", "Dropped"). At accessibility sizes the chips stack. "Tracking" card with Undo after capture; nudges with "Drop it"; a Two Futures summary card that switches tabs. Glass input capsule and send button.
 
-**Commitments sheet.** Today (with streak), Later, and Practices to add. Swipe to Drop.
+**Commitments sheet.** Departures board: Today rows with a status glyph and a trailing status word ("Kept · 12d", "Moved", "Due 6:00 PM"), Later, and Practices with Add. Swipe to Drop.
 
-**Two Futures.** Top: paper panel "The life you're building" (vision headline, identity in italic). Middle: dark band with the week needle and "71% toward". Below: ink panel "The life you refuse" (anti-vision headline, italic). Then on paper: **Your Path** and **Today** (white cards with Did it / Not today, or the vote result). Toolbar: Share today.
+**Two Futures.** Inset-grouped list. "The life you're building": signal pole bar, vision in userWords, identity below. Needle section: "71%" in big signal mono digits, "toward this week", and the week strip. "The life you refuse": gray pole bar, anti-vision in secondary. Then **Your Path** and **Today** ("Today · 1 of 4 kept"): rows with Kept / Not today, then a status pill ("Voted toward" / "Voted away"). Toolbar: Share today.
 
-**Your Path.** Empty: white card with the question, an example ("I want to be an investor") and "Map my path". Filled: a timeline from "Today" (starting point) through numbered jumps to the flag (destination). Done jumps have a gold filled dot and strikethrough; the current jump sits on a white card with its first step ("Next: …") and "I made this jump"; later jumps are dimmed. Long-press a done jump to reopen. **Path editor** (sheet, Form): where you want to be (prefilled with the year goal), where you are today, "Map my jumps" (AI or template), then editable jumps (title, how you'll know, first step) with reorder and delete, Save.
+**Your Path.** Route card (Now → Destination, 2-pt line in signal up to the current dot, "Jump 2 of 5"), then the legs: mono number, title, "Made" in signal for done legs (secondary title), the current leg expanded with "You'll know when: …", "**Next step:** …" and the glass primary "I made this jump", later legs in tertiary, and the destination with a checkered flag. Long-press a made leg to reopen. Empty: `ContentUnavailableView` "Where do you want to be?" with "Map my path". **Path editor**: native Form (where you want to be, where you are today, Map my jumps, editable legs with reorder and delete, Save).
 
-**Share sheet.** The `ShareCard` preview (ink, serif "Today I voted for the writer.", vote bar, counts, "made with Koelife"), a gold glass "Share today" ShareLink, and "Only the card is shared."
+**Share card ("day pass").** 360 × 450, signal-green ground with ink text in both appearances: mono date row and "DAY 12", "Today I voted for the writer." in 34-pt bold, the week strip in ink (filled = toward), "3 of 4 kept" in mono, a dashed ticket divider with two notches, "made with Koelife". Sheet: the card, glass "Share today", "Only the card is shared."
 
 ## Accessibility
 

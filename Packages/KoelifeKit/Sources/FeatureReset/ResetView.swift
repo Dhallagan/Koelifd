@@ -25,7 +25,8 @@ public struct ResetView: View {
                 EveningView(store: store)
             }
         }
-        .animation(.smooth, value: store.state.reset?.phase)
+        .animation(.snappy, value: store.state.reset?.phase)
+        .tint(Theme.Colors.signal)
         .safeAreaInset(edge: .top) {
             if let error = store.saveError {
                 InlineBanner(error) { store.retrySave() }.padding(.horizontal)
@@ -42,42 +43,40 @@ struct ResetIntroView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                Eyebrow("Your reset · \(store.now.formatted(.dateTime.weekday(.wide)))")
                 Text("One honest day.")
-                    .font(.display(.largeTitle))
+                    .font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
                 Text("A morning of hard questions, a few interruptions while you go about your day, and an evening where it becomes a plan. Then Koelife checks in every day after.")
-                    .font(.body)
-                    .foregroundStyle(Theme.Colors.mutedOnInk)
+                    .foregroundStyle(.secondary)
                 VStack(spacing: 0) {
-                    StepRow(number: 1, title: "Morning excavation", detail: "The life you refuse, then the one you want. About 45 minutes.")
-                    Divider().overlay(Theme.Colors.inkRaised)
-                    StepRow(number: 2, title: "Autopilot interrupts", detail: "A few surprise questions during the day.")
-                    Divider().overlay(Theme.Colors.inkRaised)
-                    StepRow(number: 3, title: "Evening: build your plan", detail: "Who you're becoming, and what you'll do about it.")
+                    StepRow(number: 1, title: "Morning", detail: "The life you refuse, then the one you want. About 45 minutes.")
+                    Divider()
+                    StepRow(number: 2, title: "Autopilot checks", detail: "A few surprise questions during the day.")
+                    Divider()
+                    StepRow(number: 3, title: "Evening plan", detail: "Who you're becoming, and what you'll do about it.")
                 }
-                Text("Everything stays on this iPhone.")
+                Label("Everything stays on this iPhone.", systemImage: "lock")
                     .font(.footnote)
-                    .foregroundStyle(Theme.Colors.mutedOnInk)
+                    .foregroundStyle(.secondary)
             }
-            .padding(Theme.Spacing.xl)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, Theme.Spacing.xxl)
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: Theme.Spacing.m) {
-                Button("Start my reset") { store.startReset() }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.Colors.gold)
-                    .controlSize(.large)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("reset.start")
+                Button { store.startReset() } label: {
+                    Text("Start my reset").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("reset.start")
                 Button("Skip, I already know my plan") { store.skipReset() }
                     .font(.subheadline)
                     .accessibilityIdentifier("reset.skip")
             }
             .padding()
         }
-        .background(Theme.Colors.ink)
-        .foregroundStyle(Theme.Colors.textOnInk)
+        .background(Theme.Colors.ground)
     }
 }
 
@@ -85,31 +84,23 @@ struct StepRow: View {
     let number: Int
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
-    var state: StepState = .upcoming
-
-    enum StepState { case done, current, upcoming }
 
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.l) {
-            ZStack {
-                Circle().fill(state == .done ? Theme.Colors.gold : .clear)
-                Circle().strokeBorder(state == .upcoming ? Theme.Colors.mutedOnInk : Theme.Colors.gold, lineWidth: 2)
-                Text("\(number)").font(.footnote.bold())
-                    .foregroundStyle(state == .done ? Theme.Colors.ink : Theme.Colors.gold)
-            }
-            .frame(width: 28, height: 28)
-            .accessibilityHidden(true)
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.l) {
+            Text(String(format: "%02d", number)).font(.index).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
-                Text(detail).font(.footnote).foregroundStyle(Theme.Colors.mutedOnInk)
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Theme.Spacing.l)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A multi-line answer field on ink.
+/// A growing multi-line answer field.
 struct AnswerField: View {
     let placeholder: String
     @Binding var text: String
@@ -119,14 +110,19 @@ struct AnswerField: View {
     var body: some View {
         TextField(placeholder, text: $text, axis: .vertical)
             .lineLimit(6...)
-            .font(.body)
-            .padding(Theme.Spacing.l)
+            .padding(14)
             .frame(minHeight: minHeight, alignment: .topLeading)
-            .background(Theme.Colors.inkRaised, in: .rect(cornerRadius: 16))
+            .background(Theme.Colors.surfaceRaised, in: .rect(cornerRadius: Theme.Radius.field, style: .continuous))
             .accessibilityIdentifier(identifier)
     }
 }
 
 #Preview("Intro") {
-    ResetView(store: .preview())
+    ResetView(store: .seeded(LifeState()))
+}
+
+#Preview("Intro, dark, large text") {
+    ResetView(store: .seeded(LifeState()))
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility2)
 }

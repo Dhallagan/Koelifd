@@ -4,9 +4,9 @@ import LifeKit
 import SwiftUI
 
 /// Morning excavation: one question per screen, anti-vision first, then vision, then identity.
+/// Plain ground; the section change is carried by the label, not by color.
 struct MorningView: View {
     let store: LifeStore
-    @FocusState private var focused: Bool
 
     private var index: Int { store.state.reset?.morningIndex ?? 0 }
     private var prompt: Prompt { Prompts.morning[index] }
@@ -21,20 +21,23 @@ struct MorningView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 ProgressView(value: Double(index + 1), total: Double(Prompts.morning.count))
-                    .tint(Theme.Colors.gold)
-                    .accessibilityLabel("Question \(index + 1) of \(Prompts.morning.count)")
-                Eyebrow(sectionTitle)
+                    .accessibilityHidden(true)
+                Text("Morning · \(Text("\(index + 1) of \(Prompts.morning.count)").font(.index))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                SectionLabel(sectionTitle)
+                    .padding(.top, Theme.Spacing.s)
                 Text(prompt.text)
-                    .font(.display(.title))
+                    .font(.question)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .id(prompt.id)
                 AnswerField(placeholder: prompt.placeholder, text: answer)
-                    .focused($focused)
             }
-            .padding(Theme.Spacing.xl)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, Theme.Spacing.l)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
@@ -47,13 +50,12 @@ struct MorningView: View {
                     if isLast { store.finishMorning() } else { store.moveMorning(by: 1) }
                 }
                 .buttonStyle(.glassProminent)
-                .tint(Theme.Colors.gold)
+                .controlSize(.large)
                 .accessibilityIdentifier("morning.next")
             }
             .padding()
         }
-        .background(background)
-        .foregroundStyle(Theme.Colors.textOnInk)
+        .background(Theme.Colors.ground)
         .sensoryFeedback(.selection, trigger: index)
     }
 
@@ -62,13 +64,8 @@ struct MorningView: View {
         case .antiVision: "The life you refuse"
         case .vision: "The life you want"
         case .identity: "Who you're becoming"
-        case .interrupt: "Interrupt"
+        case .interrupt: "Autopilot check"
         }
-    }
-
-    /// The ground shifts from ink to a warmer ink as you move from anti-vision to vision.
-    private var background: Color {
-        prompt.section == .antiVision ? Theme.Colors.ink : Color(red: 0.11, green: 0.1, blue: 0.09)
     }
 }
 

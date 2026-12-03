@@ -3,7 +3,7 @@ import DesignSystem
 import LifeKit
 import SwiftUI
 
-/// The day: schedule a few surprise interrupts, answer them as they arrive, then move to the evening.
+/// The day: schedule a few surprise autopilot checks, answer them as they arrive, then move to the evening.
 struct DayView: View {
     @Bindable var store: LifeStore
     @State private var count = 4
@@ -15,24 +15,32 @@ struct DayView: View {
     private var answered: Int { session?.interruptAnswers.values.filter { !$0.isEmpty }.count ?? 0 }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                Eyebrow("Step 2 of 3")
-                Text("Catch your autopilot.")
-                    .font(.display(.largeTitle))
-                    .accessibilityAddTraits(.isHeader)
-                if session?.interruptTimes.isEmpty ?? true {
-                    schedule
-                } else {
-                    Text("Koelife will tap you on the shoulder \(session?.interruptTimes.count ?? 0) times today. Answer honestly, then get back to it.")
-                        .foregroundStyle(Theme.Colors.mutedOnInk)
+        NavigationStack {
+            List {
+                Section {
+                    if session?.interruptTimes.isEmpty ?? true {
+                        Stepper("\(count) checks", value: $count, in: 1...5)
+                        DatePicker("From", selection: $start, displayedComponents: .hourAndMinute)
+                        DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
+                        Button("Schedule them") {
+                            Task { notificationsDenied = !(await store.startDay(interrupts: count, from: start, to: end)) }
+                        }
+                        .accessibilityIdentifier("day.schedule")
+                    } else {
+                        ForEach(session?.interruptTimes ?? [], id: \.self) { time in
+                            LabeledContent("Check") {
+                                Text(time.formatted(date: .omitted, time: .shortened)).font(.index)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Autopilot checks")
+                } footer: {
+                    Text(notificationsDenied
+                        ? "Notifications are off, so answer these yourself whenever you catch yourself drifting."
+                        : "Koelife taps you on the shoulder with one question. Answer honestly, then get back to it.")
                 }
-                if notificationsDenied {
-                    Text("Notifications are off, so come back and answer these yourself whenever you catch yourself drifting.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.Colors.gold)
-                }
-                VStack(spacing: Theme.Spacing.m) {
+                Section("Questions · \(answered) of \(Prompts.interrupts.count)") {
                     ForEach(Prompts.interrupts) { prompt in
                         InterruptRow(prompt: prompt, answer: session?.interruptAnswers[prompt.id] ?? "") {
                             store.pendingInterruptID = prompt.id
@@ -40,36 +48,20 @@ struct DayView: View {
                     }
                 }
             }
-            .padding(Theme.Spacing.xl)
-        }
-        .safeAreaInset(edge: .bottom) {
-            Button(answered == 0 ? "Skip to the evening" : "I'm ready for the evening") { store.startEvening() }
+            .navigationTitle("Catch your autopilot")
+            .safeAreaInset(edge: .bottom) {
+                Button { store.startEvening() } label: {
+                    Text(answered == 0 ? "Skip to the evening" : "I'm ready for the evening").frame(maxWidth: .infinity)
+                }
                 .buttonStyle(.glassProminent)
-                .tint(Theme.Colors.gold)
                 .controlSize(.large)
                 .padding()
                 .accessibilityIdentifier("day.evening")
-        }
-        .background(Theme.Colors.ink)
-        .foregroundStyle(Theme.Colors.textOnInk)
-        .sheet(item: interruptBinding) { prompt in
-            InterruptSheet(prompt: prompt, store: store)
-        }
-    }
-
-    private var schedule: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            Stepper("\(count) interrupts", value: $count, in: 1...5)
-            DatePicker("From", selection: $start, displayedComponents: .hourAndMinute)
-            DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
-            Button("Schedule them") {
-                Task { notificationsDenied = !(await store.startDay(interrupts: count, from: start, to: end)) }
             }
-            .buttonStyle(.glass)
-            .accessibilityIdentifier("day.schedule")
+            .sheet(item: interruptBinding) { prompt in
+                InterruptSheet(prompt: prompt, store: store)
+            }
         }
-        .padding(Theme.Spacing.l)
-        .background(Theme.Colors.inkRaised, in: .rect(cornerRadius: Theme.Radius.card))
     }
 
     private var interruptBinding: Binding<Prompt?> {
@@ -87,27 +79,23 @@ struct InterruptRow: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                Image(systemName: answer.isEmpty ? "circle" : "checkmark.circle.fill")
-                    .foregroundStyle(Theme.Colors.gold)
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+                Image(systemName: answer.isEmpty ? StatusKind.open.symbol : StatusKind.kept.symbol)
+                    .foregroundStyle(answer.isEmpty ? StatusKind.open.color : StatusKind.kept.color)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(prompt.text).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                    Text(prompt.text).font(.headline).foregroundStyle(.primary).multilineTextAlignment(.leading)
                     if !answer.isEmpty {
-                        Text(answer).font(.footnote).foregroundStyle(Theme.Colors.mutedOnInk).lineLimit(2)
+                        Text(answer).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }
-                Spacer(minLength: 0)
             }
-            .padding(Theme.Spacing.l)
-            .background(Theme.Colors.inkRaised, in: .rect(cornerRadius: 16))
         }
-        .buttonStyle(.plain)
         .accessibilityHint(answer.isEmpty ? "Answer this question" : "Answered. Double tap to edit.")
     }
 }
 
-/// The gold full-screen question that breaks the scroll.
+/// A plain system sheet: the time, the question, an answer.
 struct InterruptSheet: View {
     let prompt: Prompt
     let store: LifeStore
@@ -115,20 +103,17 @@ struct InterruptSheet: View {
     @State private var text = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-            Text("\(store.now.formatted(date: .omitted, time: .shortened)) · Interrupt")
-                .font(.footnote.weight(.semibold))
-                .tracking(1)
-                .textCase(.uppercase)
+        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                Text(store.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute()))
+                    .font(.system(.title, design: .monospaced).bold())
+                Text("Autopilot check").font(.footnote).foregroundStyle(.secondary)
+            }
             Text(prompt.text)
-                .font(.display(.largeTitle))
+                .font(.question)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            TextField("Your answer", text: $text, axis: .vertical)
-                .lineLimit(5...)
-                .padding(Theme.Spacing.l)
-                .background(.white.opacity(0.55), in: .rect(cornerRadius: 16))
-                .accessibilityIdentifier("interrupt.answer")
+            AnswerField(placeholder: String(localized: "Your answer"), text: $text, minHeight: 140, identifier: "interrupt.answer")
             Spacer()
             Button {
                 store.setInterruptAnswer(text, for: prompt.id)
@@ -137,14 +122,17 @@ struct InterruptSheet: View {
                 Text("Save and get back to it").frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
-            .tint(Theme.Colors.paperInk)
             .controlSize(.large)
             .accessibilityIdentifier("interrupt.save")
         }
         .padding(Theme.Spacing.xl)
-        .foregroundStyle(Theme.Colors.paperInk)
-        .presentationBackground(Theme.Colors.gold)
+        .tint(Theme.Colors.signal)
+        .presentationDetents([.medium, .large])
         .onAppear { text = store.state.reset?.interruptAnswers[prompt.id] ?? "" }
+        .onDisappear {
+            // Dismissing by swipe keeps a draft.
+            if !text.isEmpty { store.setInterruptAnswer(text, for: prompt.id) }
+        }
     }
 }
 

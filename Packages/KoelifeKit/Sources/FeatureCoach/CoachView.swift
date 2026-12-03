@@ -27,11 +27,7 @@ public struct CoachView: View {
                         }
                         ForEach(Array(store.state.thread.enumerated()), id: \.element.id) { index, message in
                             if showsTimestamp(at: index) {
-                                Text(message.at.formatted(.relative(presentation: .named)) + " · " + message.at.formatted(date: .omitted, time: .shortened))
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.Colors.mutedOnInk)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.top, Theme.Spacing.m)
+                                Timestamp(date: message.at)
                             }
                             MessageView(message: message, store: store, openFutures: openFutures)
                                 .id(message.id)
@@ -55,8 +51,8 @@ public struct CoachView: View {
                     InlineBanner(error) { store.retrySave() }.padding(.horizontal)
                 }
             }
-            .background(Theme.Colors.ink)
-            .foregroundStyle(Theme.Colors.textOnInk)
+            .background(Theme.Colors.ground)
+            .tint(Theme.Colors.signal)
             .navigationTitle("Koe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -72,23 +68,24 @@ public struct CoachView: View {
     }
 
     private var inputBar: some View {
-        HStack(alignment: .bottom, spacing: Theme.Spacing.s) {
-            TextField(placeholder, text: $draft, axis: .vertical)
-                .lineLimit(1...5)
-                .focused($inputFocused)
-                .padding(.horizontal, Theme.Spacing.l)
-                .padding(.vertical, 10)
-                .glassEffect(.regular, in: .rect(cornerRadius: 22))
-                .submitLabel(.send)
-                .onSubmit(send)
-                .accessibilityIdentifier("coach.input")
-            Button("Send", systemImage: "arrow.up", action: send)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .tint(Theme.Colors.userBubble)
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isThinking)
-                .accessibilityIdentifier("coach.send")
+        GlassEffectContainer {
+            HStack(alignment: .bottom, spacing: Theme.Spacing.s) {
+                TextField(placeholder, text: $draft, axis: .vertical)
+                    .lineLimit(1...5)
+                    .focused($inputFocused)
+                    .padding(.horizontal, Theme.Spacing.l)
+                    .padding(.vertical, 10)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 22))
+                    .submitLabel(.send)
+                    .onSubmit(send)
+                    .accessibilityIdentifier("coach.input")
+                Button("Send", systemImage: "arrow.up", action: send)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isThinking)
+                    .accessibilityIdentifier("coach.send")
+            }
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)
@@ -115,13 +112,29 @@ public struct CoachView: View {
     }
 }
 
+/// "Today 18:00": centered, with the time in mono.
+struct Timestamp: View {
+    let date: Date
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(Calendar.current.isDateInToday(date) ? String(localized: "Today") : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+            Text(date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())).font(.index)
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.top, Theme.Spacing.m)
+    }
+}
+
 struct EmptyThread: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.m) {
-            Text("Tell Koe what you're going to do.").font(.display(.title2))
+            Text("Tell Koe what you're going to do.").font(.question)
             Text("\"Apply to Stripe by Friday, write every morning at 9.\" Koe will ask you about it at the right time.")
                 .font(.subheadline)
-                .foregroundStyle(Theme.Colors.mutedOnInk)
+                .foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
         .padding(Theme.Spacing.xxl)
@@ -134,7 +147,7 @@ struct TypingIndicator: View {
         HStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { _ in Circle().frame(width: 7, height: 7) }
         }
-        .foregroundStyle(Theme.Colors.mutedOnInk)
+        .foregroundStyle(.secondary)
         .padding(.horizontal, 14).padding(.vertical, 12)
         .background(Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble))
         .accessibilityLabel("Koe is thinking")

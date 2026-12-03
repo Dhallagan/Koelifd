@@ -15,13 +15,13 @@ struct EveningView: View {
             switch step {
             case .blockers:
                 WritingStep(
-                    eyebrow: "Evening · 1 of 3", question: Prompts.blockers,
+                    label: "Evening · 1 of 3", question: Prompts.blockers,
                     text: Binding(get: { store.state.reset?.blockers ?? "" }, set: store.setBlockers),
                     next: { step = .compression }
                 )
             case .compression:
                 WritingStep(
-                    eyebrow: "Evening · 2 of 3", question: Prompts.compression,
+                    label: "Evening · 2 of 3", question: Prompts.compression,
                     text: Binding(get: { store.state.reset?.compression ?? "" }, set: store.setCompression),
                     next: { step = .plan }
                 )
@@ -29,40 +29,42 @@ struct EveningView: View {
                 PlanFormView(store: store)
             }
         }
-        .animation(.smooth, value: step)
+        .animation(.snappy, value: step)
     }
 }
 
 struct WritingStep: View {
-    let eyebrow: LocalizedStringKey
+    let label: LocalizedStringKey
     let question: String
     @Binding var text: String
     let next: () -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                Eyebrow(eyebrow)
-                Text(question).font(.display(.title)).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                Text(label).font(.footnote).foregroundStyle(.secondary)
+                Text(question).font(.question).accessibilityAddTraits(.isHeader)
                 AnswerField(placeholder: String(localized: "Write freely. Only you will read this."), text: $text)
             }
-            .padding(Theme.Spacing.xl)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, Theme.Spacing.xxl)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            Button("Next", action: next)
-                .buttonStyle(.glassProminent)
-                .tint(Theme.Colors.gold)
-                .controlSize(.large)
-                .padding()
-                .accessibilityIdentifier("evening.next")
+            HStack {
+                Spacer()
+                Button("Next", action: next)
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("evening.next")
+            }
+            .padding()
         }
-        .background(Theme.Colors.ink)
-        .foregroundStyle(Theme.Colors.textOnInk)
+        .background(Theme.Colors.ground)
     }
 }
 
-/// "Your plan" on paper: identity, year goal, month focus, and up to five commitments.
+/// "Your plan": a native inset-grouped form.
 struct PlanFormView: View {
     let store: LifeStore
     @State private var notice: String?
@@ -81,67 +83,69 @@ struct PlanFormView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                Text("Your plan").font(.display(.largeTitle)).accessibilityAddTraits(.isHeader)
-                    .listRowBackground(Color.clear)
-                if store.aiAvailable && store.state.settings.aiHelpEnabled {
-                    Button {
-                        Task { notice = await store.suggestPlan() }
-                    } label: {
-                        Label(store.isThinking ? "Reading your day…" : "Help me write it", systemImage: "sparkles")
+        NavigationStack {
+            Form {
+                if let notice {
+                    Section { Text(notice).font(.footnote).foregroundStyle(.secondary) }
+                }
+                Section("I am…") {
+                    TextField("a writer who ships every week", text: field(\.identity), axis: .vertical)
+                        .font(.userWords)
+                        .accessibilityIdentifier("plan.identity")
+                }
+                Section("This year") {
+                    TextField("One goal for the year", text: field(\.yearGoal), axis: .vertical)
+                        .accessibilityIdentifier("plan.year")
+                }
+                Section("This month") {
+                    TextField("One project that moves you toward it", text: field(\.monthFocus), axis: .vertical)
+                        .accessibilityIdentifier("plan.month")
+                }
+                Section {
+                    ForEach(plan.commitments.indices, id: \.self) { index in
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+                            Text("\(index + 1)").font(.index).foregroundStyle(.secondary).accessibilityHidden(true)
+                            TextField("e.g. Write 500 words every day at 9am", text: commitment(index))
+                                .accessibilityIdentifier("plan.commitment.\(index)")
+                        }
                     }
-                    .disabled(store.isThinking)
-                    .accessibilityIdentifier("plan.suggest")
+                    .onDelete { offsets in store.updatePlan { $0.commitments.remove(atOffsets: offsets) } }
+                    if plan.commitments.count < PlanDraft.maxCommitments {
+                        Button("Add another", systemImage: "plus") { store.updatePlan { $0.commitments.append("") } }
+                    }
+                } header: {
+                    Text("Koelife will check in on")
+                } footer: {
+                    Text(plan.isReady
+                        ? "Say when, like \"every weekday at 7am\" or \"by Friday\". Koe asks at that time."
+                        : "Still needed: \(plan.missing.formatted(.list(type: .and)))")
                 }
-                if let notice { Text(notice).font(.footnote).foregroundStyle(Theme.Colors.paperMuted) }
             }
-            Section("I am…") {
-                TextField("I am a writer who ships", text: field(\.identity), axis: .vertical)
-                    .font(.display(.title3).italic())
-                    .accessibilityIdentifier("plan.identity")
-            }
-            Section("This year") {
-                TextField("One goal for the year", text: field(\.yearGoal), axis: .vertical)
-                    .accessibilityIdentifier("plan.year")
-            }
-            Section("This month") {
-                TextField("One project that moves you toward it", text: field(\.monthFocus), axis: .vertical)
-                    .accessibilityIdentifier("plan.month")
-            }
-            Section {
-                ForEach(plan.commitments.indices, id: \.self) { index in
-                    TextField("e.g. Write 500 words every day at 9am", text: commitment(index))
-                        .accessibilityIdentifier("plan.commitment.\(index)")
+            .navigationTitle("Your plan")
+            .toolbar {
+                if store.aiAvailable && store.state.settings.aiHelpEnabled {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            Task { notice = await store.suggestPlan() }
+                        } label: {
+                            Label(store.isThinking ? "Reading your day…" : "Help me write it", systemImage: "sparkles")
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .disabled(store.isThinking)
+                        .accessibilityIdentifier("plan.suggest")
+                    }
                 }
-                .onDelete { offsets in store.updatePlan { $0.commitments.remove(atOffsets: offsets) } }
-                if plan.commitments.count < PlanDraft.maxCommitments {
-                    Button("Add another") { store.updatePlan { $0.commitments.append("") } }
-                }
-            } header: {
-                Text("Koelife will check in on")
-            } footer: {
-                Text("Say when, like \"every weekday at 7am\" or \"by Friday\". It asks at that time.")
             }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.Colors.paper)
-        .foregroundStyle(Theme.Colors.paperInk)
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: Theme.Spacing.s) {
-                if !plan.isReady {
-                    Text("Still needed: \(plan.missing.formatted(.list(type: .and)))")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.Colors.paperMuted)
+            .safeAreaInset(edge: .bottom) {
+                Button { store.finishReset() } label: {
+                    Text("Start following up").frame(maxWidth: .infinity)
                 }
-                Button("Start following up") { store.finishReset() }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.Colors.paperInk)
-                    .controlSize(.large)
-                    .disabled(!plan.isReady)
-                    .accessibilityIdentifier("plan.finish")
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .disabled(!plan.isReady)
+                .padding()
+                .accessibilityIdentifier("plan.finish")
             }
-            .padding()
         }
     }
 }

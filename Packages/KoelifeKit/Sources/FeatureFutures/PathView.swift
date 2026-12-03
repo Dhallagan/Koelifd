@@ -3,71 +3,121 @@ import DesignSystem
 import LifeKit
 import SwiftUI
 
-/// Your Path on the Two Futures screen: the jumps from where you are to the life you're building.
+/// Your Path on the Two Futures screen: a route from where you are to where you're going.
 struct PathSection: View {
     let store: LifeStore
     let edit: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Your Path").font(.display(.largeTitle)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                if store.state.path != nil {
-                    Button("Edit", action: edit).accessibilityIdentifier("path.edit")
-                }
-            }
+        Section {
             if let path = store.state.path {
-                PathTimeline(path: path, complete: store.completeJump, reopen: store.reopenJump)
+                RouteCard(path: path)
+                PathLegs(path: path, complete: store.completeJump, reopen: store.reopenJump)
             } else {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    Text("Where do you want to be, and what are the jumps to get there from today?")
-                        .foregroundStyle(Theme.Colors.paperMuted)
-                    Text("\"I want to be an investor.\" Koe maps the milestones and hoops in order, then checks in on the next one.")
-                        .font(.footnote).foregroundStyle(Theme.Colors.paperMuted)
+                ContentUnavailableView {
+                    Label("Where do you want to be?", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                } description: {
+                    Text("Like \"I want to be an investor.\" Koe maps the jumps from where you are, then checks in on the next one.")
+                } actions: {
                     Button("Map my path", action: edit)
                         .buttonStyle(.glassProminent)
-                        .tint(Theme.Colors.paperInk)
                         .accessibilityIdentifier("path.map")
                 }
-                .padding(Theme.Spacing.l)
-                .background(.white, in: .rect(cornerRadius: 16))
+            }
+        } header: {
+            HStack {
+                Text("Your Path")
+                Spacer()
+                if store.state.path != nil {
+                    Button("Edit", action: edit).font(.subheadline).textCase(nil).accessibilityIdentifier("path.edit")
+                }
             }
         }
     }
 }
 
-/// A vertical line of jumps: done ones filled gold, the current one outlined, later ones dim.
-struct PathTimeline: View {
+/// Now → Destination with a progress line, like a flight card.
+struct RouteCard: View {
+    let path: PathMap
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Now").font(.footnote).foregroundStyle(.secondary)
+                    Text(path.startingPoint.isEmpty ? String(localized: "Today") : path.startingPoint).font(.headline).lineLimit(2)
+                }
+                Spacer(minLength: Theme.Spacing.l)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Destination").font(.footnote).foregroundStyle(.secondary)
+                    Text(path.destination).font(.headline).multilineTextAlignment(.trailing).lineLimit(2)
+                }
+            }
+            RouteLine(progress: progress)
+                .frame(height: 16)
+            if let index = currentIndex {
+                Text("Jump \(Text("\(index + 1) of \(path.jumps.count)").font(.index))").font(.footnote).foregroundStyle(.secondary)
+            } else if path.isComplete {
+                StatusPill(.kept, String(localized: "Arrived"))
+            }
+        }
+        .padding(.vertical, Theme.Spacing.xs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Path from \(path.startingPoint) to \(path.destination)")
+        .accessibilityValue("\(path.doneCount) of \(path.jumps.count) jumps made")
+    }
+
+    private var currentIndex: Int? { path.jumps.firstIndex { !$0.isDone } }
+
+    /// Position of the current dot: halfway into the current leg.
+    private var progress: Double {
+        guard !path.jumps.isEmpty else { return 0 }
+        if path.isComplete { return 1 }
+        return (Double(path.doneCount) + 0.5) / Double(path.jumps.count)
+    }
+}
+
+struct RouteLine: View {
+    let progress: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let mid = proxy.size.height / 2
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color(uiColor: .separator)).frame(height: 2).offset(y: 0)
+                Capsule().fill(Theme.Colors.signal).frame(width: width * progress, height: 2)
+                Circle().fill(Theme.Colors.signal).frame(width: 10, height: 10)
+                Circle().strokeBorder(Color(uiColor: .separator), lineWidth: 2).frame(width: 10, height: 10)
+                    .offset(x: width - 10)
+                Circle().fill(Theme.Colors.signal).frame(width: 12, height: 12)
+                    .overlay { Circle().stroke(Theme.Colors.signalTint, lineWidth: 4) }
+                    .offset(x: max(0, width * progress - 6))
+            }
+            .frame(height: proxy.size.height)
+            .position(x: width / 2, y: mid)
+        }
+        .animation(.smooth(duration: 0.6), value: progress)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The legs: numbered rows on a leading route line. The current leg expands into a card.
+struct PathLegs: View {
     let path: PathMap
     let complete: (UUID) -> Void
     let reopen: (UUID) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            endpoint(label: "Today", text: path.startingPoint)
-            ForEach(Array(path.jumps.enumerated()), id: \.element.id) { index, jump in
-                JumpRow(number: index + 1, jump: jump, isCurrent: jump.id == path.current?.id,
-                        complete: { complete(jump.id) }, reopen: { reopen(jump.id) })
-            }
-            endpoint(label: "Where you're going", text: path.destination, isGoal: true)
+        ForEach(Array(path.jumps.enumerated()), id: \.element.id) { index, jump in
+            JumpRow(number: index + 1, jump: jump, isCurrent: jump.id == path.current?.id,
+                    complete: { complete(jump.id) }, reopen: { reopen(jump.id) })
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Path to \(path.destination), \(path.doneCount) of \(path.jumps.count) jumps done")
-    }
-
-    private func endpoint(label: LocalizedStringKey, text: String, isGoal: Bool = false) -> some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            Image(systemName: isGoal ? (path.isComplete ? "flag.checkered" : "flag") : "smallcircle.filled.circle")
-                .frame(width: 28)
-                .foregroundStyle(isGoal ? Theme.Colors.gold : Theme.Colors.paperMuted)
+        HStack(spacing: Theme.Spacing.m) {
+            Image(systemName: "flag.checkered").frame(width: 20).foregroundStyle(path.isComplete ? Theme.Colors.signal : .secondary)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(.caption.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.Colors.paperMuted)
-                Text(text.isEmpty ? "—" : text).font(isGoal ? .display(.title3) : .subheadline)
-            }
+            Text(path.destination).font(.headline)
         }
-        .padding(.vertical, Theme.Spacing.s)
     }
 }
 
@@ -80,50 +130,46 @@ struct JumpRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            ZStack {
-                Rectangle().fill(Theme.Colors.paperMuted.opacity(0.3)).frame(width: 2)
-                Circle()
-                    .fill(jump.isDone ? Theme.Colors.gold : Theme.Colors.paper)
-                    .overlay {
-                        Circle().strokeBorder(jump.isDone || isCurrent ? Theme.Colors.gold : Theme.Colors.paperMuted.opacity(0.5), lineWidth: 2)
-                    }
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        if jump.isDone { Image(systemName: "checkmark").font(.caption2.bold()).foregroundStyle(Theme.Colors.paperInk) }
-                    }
-            }
-            .frame(width: 28)
-            .accessibilityHidden(true)
+            Image(systemName: jump.isDone ? "circle.fill" : isCurrent ? "smallcircle.filled.circle.fill" : "circle")
+                .font(.footnote)
+                .foregroundStyle(jump.isDone || isCurrent ? Theme.Colors.signal : Color(uiColor: .tertiaryLabel))
+                .frame(width: 20)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text("Jump \(number)").font(.caption).foregroundStyle(Theme.Colors.paperMuted)
-                Text(jump.title).font(.headline).strikethrough(jump.isDone, color: Theme.Colors.paperMuted)
-                if !jump.detail.isEmpty && !jump.isDone {
-                    Text(jump.detail).font(.footnote).foregroundStyle(Theme.Colors.paperMuted)
-                }
-                if isCurrent {
-                    if !jump.firstStep.isEmpty {
-                        Label("Next: \(jump.firstStep)", systemImage: "arrow.turn.down.right")
-                            .font(.footnote.weight(.semibold))
+                HStack(spacing: Theme.Spacing.s) {
+                    Text(String(format: "%02d", number)).font(.index).foregroundStyle(.secondary)
+                    if jump.isDone {
+                        Text("Made").font(.footnote.weight(.semibold)).foregroundStyle(Theme.Colors.signal)
+                    } else if isCurrent {
+                        Text("Current").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                     }
-                    Button("I made this jump", action: complete)
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.Colors.paperInk)
-                        .controlSize(.small)
-                        .padding(.top, Theme.Spacing.xs)
-                        .accessibilityIdentifier("path.complete")
+                }
+                Text(jump.title).font(.headline)
+                    .foregroundStyle(jump.isDone ? .secondary : isCurrent ? .primary : .tertiary)
+                if isCurrent {
+                    if !jump.detail.isEmpty {
+                        Text("You'll know when: \(jump.detail)").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if !jump.firstStep.isEmpty {
+                        Text("**Next step:** \(jump.firstStep)").font(.subheadline).padding(.top, Theme.Spacing.xs)
+                    }
+                    Button(action: complete) {
+                        Text("I made this jump").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .padding(.top, Theme.Spacing.s)
+                    .accessibilityIdentifier("path.complete")
                 }
             }
-            .padding(.vertical, Theme.Spacing.s)
-            .padding(isCurrent ? Theme.Spacing.m : 0)
-            .background(isCurrent ? AnyShapeStyle(.white) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 14))
-            .opacity(!jump.isDone && !isCurrent ? 0.7 : 1)
         }
+        .padding(.vertical, isCurrent ? Theme.Spacing.s : 0)
         .contextMenu {
-            if jump.isDone { Button("Not done yet", systemImage: "arrow.uturn.backward", action: reopen) }
+            if jump.isDone { Button("Not made yet", systemImage: "arrow.uturn.backward", action: reopen) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(jump.isDone ? "Done" : isCurrent ? "Current jump" : "Later")
-        .accessibilityAction(named: jump.isDone ? "Not done yet" : "Mark done") { jump.isDone ? reopen() : complete() }
+        .accessibilityValue(jump.isDone ? "Made" : isCurrent ? "Current jump" : "Later")
+        .accessibilityAction(named: jump.isDone ? "Not made yet" : "Mark made") { jump.isDone ? reopen() : complete() }
     }
 }
 
@@ -175,6 +221,7 @@ struct PathEditor: View {
                 }
             }
             .navigationTitle("Your Path")
+            .tint(Theme.Colors.signal)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -194,7 +241,7 @@ struct PathEditor: View {
                     TextField("Jump", text: $jump.title, axis: .vertical).font(.headline)
                     TextField("How you'll know it's done", text: $jump.detail, axis: .vertical).font(.footnote)
                     TextField("First step, with a when", text: $jump.firstStep, axis: .vertical).font(.footnote)
-                        .foregroundStyle(Theme.Colors.paperMuted)
+                        .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, Theme.Spacing.xs)
             }

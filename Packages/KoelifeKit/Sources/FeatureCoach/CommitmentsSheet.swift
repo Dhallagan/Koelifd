@@ -61,6 +61,7 @@ struct CommitmentsSheet: View {
                 }
             }
             .navigationTitle("Commitments")
+            .tint(Theme.Colors.signal)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -79,26 +80,35 @@ struct CommitmentRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
-            Image(systemName: icon).foregroundStyle(answer == .done ? Theme.Colors.done : .secondary)
+            Image(systemName: status.symbol).foregroundStyle(status.color)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(commitment.title)
                 Text("\(commitment.schedule.label) · \(commitment.checkInTime.description)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             Spacer()
-            if streak > 1 {
-                Text("\(streak) days").font(.caption.weight(.semibold)).foregroundStyle(Theme.Colors.gold)
-            }
+            Text(statusWord).font(.footnote.weight(.semibold)).foregroundStyle(status.color)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private var icon: String {
+    private var status: StatusKind {
         switch answer {
-        case .done?: "checkmark.circle.fill"
-        case .notToday?: "arrow.uturn.forward.circle"
-        default: "circle"
+        case .done?: .kept
+        case .notToday?: .moved
+        case .dropped?: .dropped
+        case nil: .open
+        }
+    }
+
+    /// Departures-board status word at the trailing edge.
+    private var statusWord: String {
+        switch answer {
+        case .done?: streak > 1 ? String(localized: "Kept · \(streak)d") : String(localized: "Kept")
+        case .notToday?: String(localized: "Moved")
+        case .dropped?: String(localized: "Dropped")
+        case nil: String(localized: "Due \(commitment.checkInTime.description)")
         }
     }
 }
