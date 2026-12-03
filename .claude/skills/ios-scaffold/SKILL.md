@@ -21,6 +21,7 @@ Run this once on a fresh repo. It creates the foundation described in `CLAUDE.md
 3. **Create the app target** in `App/`:
    - `KoelifeApp.swift`: `@main` app that builds the composition root (`AppDependencies`) and shows a `RootView` with a `TabView`. Reads `-ui-testing` from `ProcessInfo` to swap in in-memory storage and a scripted language model.
    - `Assets.xcassets` (AppIcon, AccentColor), `Localizable.xcstrings`, `PrivacyInfo.xcprivacy`.
+   - `Debug/StateSeeder.swift` (compiled only in Debug): reads `-seed-state <id>` and loads fixtures plus a navigation path for each state ID in `docs/verification/`.
 4. **Create package sources**, each with one placeholder type and one Swift Testing test so every target builds:
    - `Core`: `DateProviding` protocol + `SystemClock`; a first domain type (e.g. `Goal`). No Apple-only imports.
    - `Persistence`: `ModelContainer` factory (`inMemory:` flag), first repository.
@@ -28,9 +29,10 @@ Run this once on a fresh repo. It creates the foundation described in `CLAUDE.md
    - `DesignSystem`: spacing/typography tokens and semantic colors.
    - `Tests/TestSupport`: `FixedClock` and fakes.
 5. **UI tests:** `UITests/LaunchTests.swift` that launches with `-ui-testing` and runs `performAccessibilityAudit()`.
-6. **Docs:** `docs/adr/0001-architecture.md` recording the stack choices in `CLAUDE.md`.
-7. **Verify (macOS):** `xcodegen generate`, then build and test per `/ios-build`. On Linux, run `swift build --target Core` if a Swift toolchain exists and state that the rest needs CI or a Mac.
-8. Commit as `chore: scaffold iOS project` and open a PR.
+6. **Verification:** make `scripts/sim` executable, add `brew install cameroncooke/axe/axe` to the setup notes, create `docs/verification/state-map.md` if missing.
+7. **Docs:** `docs/adr/0001-architecture.md` recording the stack choices in `CLAUDE.md`.
+8. **Verify (macOS):** `xcodegen generate`, then build and test per `/ios-build`. On Linux, run `swift build --target Core` if a Swift toolchain exists and state that the rest needs CI or a Mac.
+9. Commit as `chore: scaffold iOS project` and open a PR.
 
 ## Notes
 

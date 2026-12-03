@@ -20,7 +20,9 @@
       "Bash(swiftlint*)",
       "Bash(swiftformat*)",
       "Bash(xcbeautify*)",
-      "Bash(bundle exec fastlane tests*)"
+      "Bash(bundle exec fastlane tests*)",
+      "Bash(scripts/sim *)",
+      "Bash(axe *)"
     ],
     "ask": [
       "Bash(bundle exec fastlane beta*)",

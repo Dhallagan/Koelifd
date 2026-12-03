@@ -35,6 +35,8 @@ docs/specs/                  Feature specs (output of /feature-spec)
 docs/design/                 Design system + per-feature designs (output of /ui-design)
 docs/plans/                  Implementation plans (output of /feature-plan)
 docs/adr/                    Architecture decision records
+docs/verification/           State map, personas (verification memory)
+scripts/sim                  Drive the app in the simulator (doctor, launch <state>, snapshot, tap, screenshot)
 ```
 
 If the app has not been scaffolded yet (no `project.yml`), run `/ios-scaffold` before any feature work.
@@ -71,17 +73,26 @@ bundle exec fastlane beta                           # TestFlight upload (ask fir
 | 3. Plan | `/feature-plan` | `ios-architect` | `docs/plans/NNNN-<slug>.md` |
 | 4. Build | `/swiftui-feature` | `swiftui-engineer` | Code in `Packages/KoelifeKit` |
 | 5. Test | `/ios-testing` | `ios-test-engineer` | Swift Testing + UI tests, green |
-| 6. Review | `/ios-code-review` + design review | `ios-code-reviewer`, `ui-designer` | Findings fixed or justified |
-| 7. Accessibility | `/ios-accessibility` | `accessibility-auditor` | VoiceOver/Dynamic Type pass |
-| 8. Ship | `/testflight-release` | `release-engineer` | TestFlight build (with approval) |
+| 6. Verify | `/verify-app` | `qa-verifier` | States driven in the simulator with evidence; state map updated |
+| 7. Review | `/ios-code-review` + design review | `ios-code-reviewer`, `ui-designer` | Findings fixed or justified |
+| 8. Accessibility | `/ios-accessibility` | `accessibility-auditor` | VoiceOver/Dynamic Type pass |
+| 9. Ship | `/testflight-release` | `release-engineer` | TestFlight build (with approval) |
 
-`/ship-feature <idea>` runs stations 1 to 7 end to end and opens a PR. Small fixes can skip the spec and plan, never the tests or review.
+`/ship-feature <idea>` runs stations 1 to 8 end to end and opens a PR. Optional stations: `/ui-arena` (competing UI variants judged side by side) during Design for new or contested screens, and `/sim-testers` (persona agents using the app) before releases.
+
+### Verification and the state map
+
+`docs/verification/` holds the **state map**: every feature, every state it can be in, how to reach it (`-seed-state <id>`), and what must be true there. It is how agents verify work and the app's memory of itself.
+- Every PR that changes a screen, state or transition updates the feature file and `App/Debug/StateSeeder.swift` in the same PR.
+- `/verify-app` drives the real app with `scripts/sim` (AXe + simctl): launch into a seeded state, act, snapshot, screenshot, check. No evidence, no pass.
+- `/maintain-state-map` audits the map against code and the running app weekly and before each release. Small fixes can skip the spec and plan, never the tests or review.
 
 ## Definition of done
 
 - Spec acceptance criteria all met and each one covered by a test.
 - UI matches the design doc in `docs/design/`, or the doc is updated with the reason.
 - `swift test` and the `xcodebuild test` scheme pass; SwiftLint and SwiftFormat clean.
+- Affected states driven with `/verify-app`, evidence in the PR, and the state map updated.
 - New UI has previews (`#Preview`) for loaded, empty, loading and error states, plus large Dynamic Type and dark mode.
 - Every interactive element has an accessibility label, and the flow works with VoiceOver.
 - No new warnings. No `print` (use `Logger` from `os`). No force unwraps outside tests.
