@@ -16,13 +16,13 @@ struct EveningView: View {
             case .blockers:
                 WritingStep(
                     progress: 1, question: Prompts.blockers,
-                    text: Binding(get: { store.state.reset?.blockers ?? "" }, set: store.setBlockers),
+                    text: Binding(get: { store.state.reset?.blockers ?? "" }, set: { store.setBlockers($0) }),
                     next: { step = .compression }
                 )
             case .compression:
                 WritingStep(
                     progress: 2, question: Prompts.compression,
-                    text: Binding(get: { store.state.reset?.compression ?? "" }, set: store.setCompression),
+                    text: Binding(get: { store.state.reset?.compression ?? "" }, set: { store.setCompression($0) }),
                     next: { step = .plan }
                 )
             case .plan:

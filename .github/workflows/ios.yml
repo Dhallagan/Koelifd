@@ -41,10 +41,14 @@ jobs:
         run: |
           SIM=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+( Pro)?' | sort -V | tail -1)
           set -o pipefail
+          mkdir -p build
           xcodebuild test -scheme Koelife \
             -destination "platform=iOS Simulator,name=$SIM" \
             -resultBundlePath build/Test.xcresult \
-            -skipMacroValidation | xcbeautify --renderer github-actions
+            -skipMacroValidation 2>&1 | tee build/xcodebuild.log | xcbeautify --renderer github-actions
+      - name: Show compiler errors
+        if: failure()
+        run: grep -E -A3 "error:" build/xcodebuild.log | head -100 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
