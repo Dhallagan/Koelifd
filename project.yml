@@ -44,12 +44,6 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
-    postBuildScripts:
-      - name: SwiftLint
-        script: |
-          export PATH="$PATH:/opt/homebrew/bin"
-          if command -v swiftlint >/dev/null; then swiftlint; else echo "warning: SwiftLint not installed"; fi
-        basedOnDependencyAnalysis: false
   KoelifeUITests:
     type: bundle.ui-testing
     platform: iOS
