@@ -10,8 +10,8 @@ public struct TimeOfDay: Codable, Sendable, Hashable, Comparable, CustomStringCo
         self.minute = min(max(minute, 0), 59)
     }
 
-    public static let morning = TimeOfDay(hour: 9)
-    public static let evening = TimeOfDay(hour: 18)
+    public static let morning = Self(hour: 9)
+    public static let evening = Self(hour: 18)
 
     public func on(_ day: DayKey, calendar: Calendar = .current) -> Date {
         calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day.date(calendar: calendar))
@@ -24,7 +24,7 @@ public struct TimeOfDay: Codable, Sendable, Hashable, Comparable, CustomStringCo
         return "\(displayHour):\(m) \(hour < 12 ? "AM" : "PM")"
     }
 
-    public static func < (lhs: TimeOfDay, rhs: TimeOfDay) -> Bool {
+    public static func < (lhs: Self, rhs: Self) -> Bool {
         (lhs.hour, lhs.minute) < (rhs.hour, rhs.minute)
     }
 }

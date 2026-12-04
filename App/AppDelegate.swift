@@ -12,7 +12,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     /// Done / Tomorrow / Drop taps that came in before the store was set or loaded (cold launch).
-    private var pending: [(category: String, reference: String, action: String, delivered: Date)] = []
+    private var pending: [PendingResponse] = []
+
+    private struct PendingResponse {
+        let category: String
+        let reference: String
+        let action: String
+        let delivered: Date
+    }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -55,7 +62,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     private func route(category: String, reference: String, action: String, delivered: Date) async {
         guard let store else {
-            pending.append((category, reference, action, delivered))
+            pending.append(PendingResponse(category: category, reference: reference, action: action, delivered: delivered))
             return
         }
         // A cold launch from a notification action can land before the saved state is read.
@@ -63,14 +70,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         guard store.loadState == .ready else { return }
         switch category {
         case PlannedNotification.Category.checkIn.rawValue:
-            guard let id = UUID(uuidString: reference) else { break }
-            let day = DayKey(delivered, calendar: store.calendar)
-            switch action {
-            case UserNotificationScheduler.doneAction: store.answer(.done, commitmentID: id, day: day)
-            case UserNotificationScheduler.tomorrowAction: store.answer(.notToday, commitmentID: id, day: day)
-            case UserNotificationScheduler.dropAction: store.answer(.dropped, commitmentID: id, day: day)
-            default: store.refresh()
-            }
+            answerCheckIn(reference: reference, action: action, delivered: delivered, in: store)
         case PlannedNotification.Category.interrupt.rawValue:
             store.pendingInterruptID = reference
         default:
@@ -78,5 +78,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
         // Background actions can be the last thing that runs before suspension.
         await store.flush()
+    }
+
+    private func answerCheckIn(reference: String, action: String, delivered: Date, in store: LifeStore) {
+        guard let id = UUID(uuidString: reference) else { return }
+        let day = DayKey(delivered, calendar: store.calendar)
+        switch action {
+        case UserNotificationScheduler.doneAction: store.answer(.done, commitmentID: id, day: day)
+        case UserNotificationScheduler.tomorrowAction: store.answer(.notToday, commitmentID: id, day: day)
+        case UserNotificationScheduler.dropAction: store.answer(.dropped, commitmentID: id, day: day)
+        default: store.refresh()
+        }
     }
 }

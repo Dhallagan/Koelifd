@@ -136,8 +136,7 @@ public final class Dictation {
 
 public extension EnvironmentValues {
     /// Nil hides every voice control (for example in previews that don't care).
-    // swiftlint:disable:next implicit_optional_initialization
-    @Entry var dictation: Dictation? = nil
+    @Entry var dictation: Dictation? = nil // swiftlint:disable:this implicit_optional_initialization
 }
 
 /// Speaks a fixed script word by word: previews, UI tests and the simulator without a mic.

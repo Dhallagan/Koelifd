@@ -30,12 +30,12 @@ public struct DayKey: Codable, Sendable, Hashable, Comparable, Identifiable, Cus
         calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? Date(timeIntervalSince1970: 0)
     }
 
-    public func adding(days: Int, calendar: Calendar = .current) -> DayKey {
+    public func adding(days: Int, calendar: Calendar = .current) -> Self {
         let shifted = calendar.date(byAdding: .day, value: days, to: date(calendar: calendar)) ?? date(calendar: calendar)
-        return DayKey(shifted, calendar: calendar)
+        return Self(shifted, calendar: calendar)
     }
 
-    public static func < (lhs: DayKey, rhs: DayKey) -> Bool {
+    public static func < (lhs: Self, rhs: Self) -> Bool {
         (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }
 }

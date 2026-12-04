@@ -138,7 +138,7 @@ public enum CoachEngine {
         // Mark every open check-in bubble for this commitment and day as answered.
         for index in state.thread.indices {
             if case .checkIn(let id, let askedDay, .none) = state.thread[index].kind, id == commitmentID, askedDay == day {
-                state.thread[index].kind = .checkIn(commitmentID: id, day: d, answer: outcome)
+                state.thread[index].kind = .checkIn(commitmentID: id, day: askedDay, answer: outcome)
             }
         }
         state.coach.askedCheckIns.insert("\(commitmentID)|\(day.id)")
@@ -161,9 +161,9 @@ public enum CoachEngine {
         if let id = state.coach.awaitingReasonFor, let commitment = state.commitment(id) {
             state.coach.awaitingReasonFor = nil
             let today = DayKey(now, calendar: calendar)
-            state.update(id) { c in
-                if let index = c.history.lastIndex(where: { $0.day <= today && $0.outcome == .notToday }) {
-                    c.history[index].note = text
+            state.update(id) { entry in
+                if let index = entry.history.lastIndex(where: { $0.day <= today && $0.outcome == .notToday }) {
+                    entry.history[index].note = text
                 }
             }
             state.thread.append(ThreadMessage(at: now, author: .coach, text: reasonReply(text, commitment: commitment)))
@@ -264,7 +264,7 @@ public struct TwoFutures: Sendable, Equatable {
         self.open = open
     }
 
-    public static func on(_ day: DayKey, in state: LifeState, calendar: Calendar = .current) -> TwoFutures {
+    public static func on(_ day: DayKey, in state: LifeState, calendar: Calendar = .current) -> Self {
         let items = Agenda.items(for: day, in: state, calendar: calendar)
         // Finished or dropped commitments aren't in the agenda any more, but their answers that day still count.
         let inactive = state.commitments.filter { $0.status != .active }
@@ -280,7 +280,7 @@ public struct TwoFutures: Sendable, Equatable {
             case nil: open += 1
             }
         }
-        return TwoFutures(day: day, forVision: yes, forAntiVision: against, open: open)
+        return Self(day: day, forVision: yes, forAntiVision: against, open: open)
     }
 
     /// Votes over the last `days` days, for the needle.
