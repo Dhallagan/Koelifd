@@ -60,7 +60,7 @@ struct ShareCard: View {
         }
         .padding(28)
         .frame(width: 360, height: 450, alignment: .topLeading)
-        .background(Color.white, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(Theme.Colors.card, in: .rect(cornerRadius: 20, style: .continuous))
         .environment(\.colorScheme, .light)
         .environment(\.dynamicTypeSize, .large)
     }

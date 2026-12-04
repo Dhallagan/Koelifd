@@ -33,11 +33,14 @@ public struct CoachView: View {
                                 .id(message.id)
                         }
                         if store.isThinking {
-                            TypingIndicator().id("typing")
+                            StatusRow(.reading).id("status").padding(.top, Theme.Spacing.s)
+                        } else if let next = nextCheckIn {
+                            StatusRow(.waiting(until: next)).id("status").padding(.top, Theme.Spacing.s)
                         }
                     }
                     .padding(.horizontal, Theme.Spacing.m)
                     .padding(.bottom, Theme.Spacing.m)
+                    .animation(.snappy, value: store.isThinking)
                 }
                 .defaultScrollAnchor(.bottom)
                 .scrollDismissesKeyboard(.interactively)
@@ -104,6 +107,15 @@ public struct CoachView: View {
         Task { await store.say(text) }
     }
 
+    /// When Koe will next speak up today, if anything is still waiting for its check-in time.
+    private var nextCheckIn: Date? {
+        let day = store.today
+        return Agenda.open(for: day, in: store.state, calendar: store.calendar)
+            .map { $0.commitment.checkInTime.on(day, calendar: store.calendar) }
+            .filter { $0 > store.now }
+            .min()
+    }
+
     /// A timestamp when more than an hour passed since the previous message.
     private func showsTimestamp(at index: Int) -> Bool {
         let thread = store.state.thread
@@ -140,18 +152,6 @@ struct EmptyThread: View {
         .multilineTextAlignment(.center)
         .padding(Theme.Spacing.xxl)
         .frame(maxWidth: .infinity)
-    }
-}
-
-struct TypingIndicator: View {
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<3, id: \.self) { _ in Circle().frame(width: 7, height: 7) }
-        }
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble))
-        .accessibilityLabel("Koe is thinking")
     }
 }
 

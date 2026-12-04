@@ -59,7 +59,7 @@ struct Bubble: View {
         Text(text)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .foregroundStyle(isUser ? Color.white : Color.primary)
+            .foregroundStyle(isUser ? Theme.Colors.onUserBubble : Color.primary)
             .background(isUser ? Theme.Colors.userBubble : Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous))
             .containerRelativeFrame(.horizontal, alignment: isUser ? .trailing : .leading) { width, _ in width * 0.8 }
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
@@ -70,12 +70,23 @@ struct Bubble: View {
 
 /// A check-in as an open to-do: the checkbox and title, Koe's question as the note,
 /// and When-style buttons: Done, Tomorrow, Drop.
+///
+/// The signature gesture: swipe right to check it off, swipe left and the card moves itself
+/// to tomorrow, landing as a row that shows the new time. The buttons do the same for VoiceOver.
 struct CheckInCard: View {
     let commitment: Commitment
     let question: String
     let answer: Outcome?
     let streak: Int
     let respond: (Outcome) -> Void
+
+    @State private var drag: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let threshold: CGFloat = 96
+
+    private var tomorrowLabel: String {
+        String(localized: "Tomorrow, \(commitment.checkInTime.description)")
+    }
 
     private var state: CheckState {
         switch answer {
@@ -94,31 +105,21 @@ struct CheckInCard: View {
                         case .done:
                             Tag(streak > 1 ? String(localized: "\(streak) days in a row") : String(localized: "Done"), symbol: "checkmark", color: Theme.Colors.accent)
                         case .notToday:
-                            Tag(String(localized: "Tomorrow"), symbol: "calendar", color: Theme.Colors.someday)
+                            Tag(tomorrowLabel, symbol: "arrow.turn.down.right", color: Theme.Colors.someday)
+                                .transition(.push(from: .trailing))
                         case .dropped:
                             Tag(String(localized: "Dropped"))
                         }
                     }
                 }
                 .padding(.horizontal, Theme.Spacing.s)
+                .transition(.asymmetric(insertion: .push(from: .trailing), removal: .opacity))
             } else {
-                OpenCard {
-                    TodoRow(commitment.title, state: .open, toggle: { respond(.done) }) {
-                        Text(question).font(.notes).foregroundStyle(.secondary)
-                    }
-                    HStack(spacing: Theme.Spacing.s) {
-                        Tag(commitment.schedule.label, symbol: commitment.schedule.isRecurring ? "repeat" : "flag", color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline)
-                        Tag(commitment.checkInTime.description, symbol: "bell")
-                    }
-                    Divider()
-                    ViewThatFits {
-                        HStack(spacing: Theme.Spacing.xl) { buttons }
-                        VStack(alignment: .leading, spacing: Theme.Spacing.m) { buttons }
-                    }
-                }
+                card
+                    .transition(.asymmetric(insertion: .opacity, removal: .move(edge: drag > 0 ? .trailing : .leading).combined(with: .opacity)))
             }
         }
-        .animation(.snappy, value: answer)
+        .animation(reduceMotion ? .default : .spring(duration: 0.45, bounce: 0.2), value: answer)
         .sensoryFeedback(trigger: answer) { _, new in
             switch new {
             case .done?: .success
@@ -126,6 +127,67 @@ struct CheckInCard: View {
             default: nil
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: abs(drag) > threshold)
+    }
+
+    /// The open card on top of what a swipe reveals.
+    private var card: some View {
+        ZStack {
+            swipeReveal
+            OpenCard {
+                TodoRow(commitment.title, state: .open, toggle: { respond(.done) }) {
+                    Text(question).font(.notes).foregroundStyle(.secondary)
+                }
+                HStack(spacing: Theme.Spacing.s) {
+                    Tag(commitment.schedule.label, symbol: commitment.schedule.isRecurring ? "repeat" : "flag", color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline)
+                    Tag(commitment.checkInTime.description, symbol: "bell")
+                }
+                Divider()
+                ViewThatFits {
+                    HStack(spacing: Theme.Spacing.xl) { buttons }
+                    VStack(alignment: .leading, spacing: Theme.Spacing.m) { buttons }
+                }
+            }
+            .offset(x: drag)
+            .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag) / 60), anchor: .bottom)
+            .gesture(swipe)
+        }
+    }
+
+    /// Under the card: "Done" on the left, the new time on the right, ink once past the threshold.
+    private var swipeReveal: some View {
+        HStack {
+            Label("Done", systemImage: "checkmark.square.fill")
+                .opacity(drag > 0 ? 1 : 0)
+                .foregroundStyle(drag > threshold ? Theme.Colors.accent : .secondary)
+            Spacer()
+            Label(tomorrowLabel, systemImage: "arrow.turn.down.right")
+                .labelStyle(.titleAndIcon)
+                .opacity(drag < 0 ? 1 : 0)
+                .foregroundStyle(-drag > threshold ? Theme.Colors.accent : .secondary)
+        }
+        .font(.subheadline.weight(.semibold))
+        .padding(.horizontal, Theme.Spacing.l)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.Colors.well, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
+        .accessibilityHidden(true)
+    }
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                drag = value.translation.width
+            }
+            .onEnded { _ in
+                if drag > threshold {
+                    respond(.done)
+                } else if drag < -threshold {
+                    respond(.notToday)
+                } else {
+                    withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = 0 }
+                }
+            }
     }
 
     @ViewBuilder private var buttons: some View {
@@ -174,11 +236,11 @@ struct FuturesBubble: View {
         Button(action: open) {
             OpenCard {
                 HStack(spacing: Theme.Spacing.m) {
-                    ProgressPie(futures.needle, color: Theme.Colors.star, size: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
-                        Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
-                    }
+                ProgressPie(futures.needle, color: Theme.Colors.star, size: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                    Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
+                }
                 }
             }
         }

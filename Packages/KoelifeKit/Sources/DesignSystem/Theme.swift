@@ -1,34 +1,42 @@
 import SwiftUI
 import UIKit
 
-/// Koelife design tokens, after Things 3. See docs/design/design-system.md.
-/// White space, one blue for "yours to do", checkboxes for commitments, pies for progress,
-/// blue headings with a hairline, notes in gray, and a Magic Plus to add.
+/// Koelife design tokens: Things 3 structure on stone paper and ink. See docs/design/design-system.md.
+/// Stone ground, ink for "yours to do", checkboxes for commitments, pies for progress,
+/// ink headings with a hairline, notes in gray, dark squircle tiles for what Koe is doing.
 public enum Theme {
     public enum Colors {
-        public static let ground = Color(uiColor: .systemBackground)
-        public static let card = adaptive(light: 0xFFFFFF, dark: 0x1C1C1E)
-        public static let well = adaptive(light: 0xF4F4F6, dark: 0x1C1C1E)
+        /// Stone paper: a warm gray, never cream.
+        public static let ground = adaptive(light: 0xECEAE6, dark: 0x0E0E0F)
+        public static let card = adaptive(light: 0xFBFAF8, dark: 0x1C1C1E)
+        public static let well = adaptive(light: 0xE2DFDA, dark: 0x242426)
 
-        /// The one accent: checkboxes, headings, Magic Plus, progress pies, links.
-        public static let accent = adaptive(light: 0x1A7CF2, dark: 0x4A9BFF)
-        public static let onAccent = Color.white
-        /// "Today" star and the vision.
-        public static let star = adaptive(light: 0xF2B705, dark: 0xFFCC1A)
-        /// Deadlines and due-today flags (never used for failure).
-        public static let deadline = adaptive(light: 0xE5484D, dark: 0xFF6369)
+        /// The one accent is ink: checkboxes, headings, Magic Plus, progress pies, links.
+        public static let accent = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
+        public static let onAccent = adaptive(light: 0xFBFAF8, dark: 0x1B1B1D)
+        /// "Today" star and the vision: ink too, so color only ever means a deadline.
+        public static let star = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
+        /// Deadlines and due-today flags (never used for failure). The only color in the app.
+        public static let deadline = adaptive(light: 0xD8433B, dark: 0xFF6A5F)
         /// Logbook / kept history.
-        public static let logbook = adaptive(light: 0x3FA84E, dark: 0x5BD06B)
+        public static let logbook = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
         /// Moved to tomorrow, someday.
-        public static let someday = adaptive(light: 0xA08C5B, dark: 0xC9B57F)
+        public static let someday = adaptive(light: 0x76716A, dark: 0xA19C95)
         /// Evening / anti-vision moon.
-        public static let evening = adaptive(light: 0x5B6BD8, dark: 0x8A97FF)
+        public static let evening = adaptive(light: 0x76716A, dark: 0xA19C95)
 
-        public static let checkboxStroke = adaptive(light: 0xC7C7CC, dark: 0x5A5A5E)
+        /// Koe's status tiles: always dark, in both appearances.
+        public static let tile = adaptive(light: 0x1C1C1E, dark: 0x2A2A2D)
+        public static let tileInk = Color.white
+        public static let tileDim = Color.white.opacity(0.32)
+        public static let tileLabel = Color.white.opacity(0.55)
+
+        public static let checkboxStroke = adaptive(light: 0xB9B5AE, dark: 0x5A5A5E)
         public static let separator = Color(uiColor: .separator)
 
-        public static let userBubble = adaptive(light: 0x1A7CF2, dark: 0x3A8BF5)
-        public static let coachBubble = adaptive(light: 0xF4F4F6, dark: 0x1C1C1E)
+        public static let userBubble = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
+        public static let onUserBubble = adaptive(light: 0xFBFAF8, dark: 0x1B1B1D)
+        public static let coachBubble = adaptive(light: 0xFBFAF8, dark: 0x1C1C1E)
 
         static func adaptive(light: UInt32, dark: UInt32) -> Color {
             Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
@@ -49,6 +57,8 @@ public enum Theme {
         public static let bubble: CGFloat = 18
         public static let card: CGFloat = 12
         public static let tag: CGFloat = 6
+        /// Koe's status tile (continuous squircle).
+        public static let tile: CGFloat = 22
     }
 }
 
@@ -80,7 +90,7 @@ public enum CheckState: Sendable, Equatable {
     case open, done, cancelled
 }
 
-/// Things-style checkbox: a small rounded square. Blue fill + check when done, × when dropped.
+/// Things-style checkbox: a small rounded square. Ink fill + check when done, × when dropped.
 public struct Checkbox: View {
     private let state: CheckState
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 20
@@ -167,7 +177,7 @@ public struct ListTitle: View {
     }
 }
 
-/// A heading inside a list: blue text with a hairline beneath, like Things headings.
+/// A heading inside a list: ink text with a hairline beneath, like Things headings.
 public struct ListHeading<Trailing: View>: View {
     private let title: LocalizedStringKey
     private let trailing: Trailing
@@ -253,7 +263,7 @@ public struct Tag: View {
     }
 }
 
-/// The floating blue "+" in the bottom trailing corner (Magic Plus).
+/// The floating ink "+" in the bottom trailing corner (Magic Plus).
 public struct MagicPlus: View {
     private let label: LocalizedStringKey
     private let action: () -> Void

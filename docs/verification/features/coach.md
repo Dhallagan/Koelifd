@@ -10,6 +10,9 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 | `coach.captured` | `coach.active`, type "call mom tomorrow" + `coach.send` | Tracking card "Call mom · By Thu Dec 3 · 6:00 PM" with `tracking.undo` |
 | `coach.empty` | `coach.empty` | "Tell Koe what you're going to do." centered; input enabled |
 | `coach.no-ai` | `coach.no-ai` | Same as active; capture still works through the parser |
+| `coach.thinking` | `coach.active`, send any message | "Reading" status tile (dark squircle, animating) with "Reading what you said" under the last message until Koe replies |
+| `coach.waiting` | `coach.active`, answer every open card | "Waiting · Back at <next check-in>" tile under the thread when a check-in is still due later today; none when nothing is left |
+| `coach.checkin.swiped` | `coach.active`, swipe a card left past 96 pt | Card slides out; row tagged "Tomorrow, <time>"; same outcome as `checkin.tomorrow`. Swipe right = `checkin.done` |
 | `coach.commitments` | `coach.active`, tap `coach.commitments` | Today with streaks, Later, Practices with Add buttons |
 
 Note: evening review default is 8:30 PM, so at the seed clock (6:30 PM) the futures card isn't posted yet. To check it, change the seed clock or the review time.

@@ -3,7 +3,7 @@ import DesignSystem
 import LifeKit
 import SwiftUI
 
-/// Morning excavation: one question per screen. A progress pie and a blue heading carry where you are.
+/// Morning excavation: one question per screen. A dot pager and an ink heading carry where you are.
 struct MorningView: View {
     let store: LifeStore
 
@@ -21,11 +21,10 @@ struct MorningView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: Theme.Spacing.s) {
-                    ProgressPie(Double(index + 1) / Double(Prompts.morning.count))
-                    Text("Morning · \(index + 1) of \(Prompts.morning.count)").font(.meta).foregroundStyle(.secondary)
+                HStack(spacing: Theme.Spacing.m) {
+                    Text("Morning").font(.meta.weight(.semibold))
+                    DotPager(index: index, count: Prompts.morning.count)
                 }
-                .accessibilityElement(children: .combine)
                 ListHeading(sectionTitle)
                 Text(prompt.text)
                     .font(.question)

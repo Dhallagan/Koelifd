@@ -1,38 +1,40 @@
-# Koelife design system: after Things 3
+# Koelife design system: Things 3 structure, stone and ink
 
 Lives in `Packages/KoelifeKit/Sources/DesignSystem/Theme.swift`. Feature code uses these tokens and components, never raw values. Change this doc and the code together.
 
 Decided 2026-12-03 by Dylan: "Design it after Things 3." This replaces the earlier serif/cream/gold look (read as an AI trope) and the "Flight Plan" interim. We follow Things 3's design language in spirit: its conventions (checkboxes, blue headings, progress pies, notes, a floating plus). We don't copy its brand, icons, artwork or names. Reference: [Things 3 on the App Store](https://apps.apple.com/us/app/things-3/id904237743), [culturedcode.com/things](https://culturedcode.com/things/). Renders: `koelife-v3-things.png` in the project library.
 
+Updated 2026-12-04 by Dylan ("Ok do it", after a review of Ben Louis's UI posts): keep the Things structure, but move from system blue on white to stone paper and ink, give Koe animated status tiles instead of typing dots, and make the check-in card swipeable (right: done, left: it moves itself to tomorrow). Renders: `koelife-v4-stone-ink.png`.
+
 ## Principles
 
-1. **Calm white space.** System background, generous margins (24 pt), no cards except an open to-do.
+1. **Stone paper.** A warm gray ground (#ECEAE6), not white and not cream, generous margins (24 pt), no cards except an open to-do.
 2. **Everything you said you'd do is a to-do.** Commitments, reset steps, path jumps and plan lines all render as checkbox rows. Kept = checked. Dropped = × with strikethrough (Things' "cancelled").
-3. **One blue.** Blue means "yours to act on": checkboxes, headings, links, Magic Plus, progress pies. Other colors are small icon accents with fixed meanings.
-4. **Headings, not panels.** Sections are blue headings with a hairline underneath. Notes (gray) hold the user's own words.
+3. **Ink, and one color.** Ink means "yours to act on": checkboxes, headings, links, Magic Plus, progress pies, your messages. The only color is red for deadlines.
+4. **Headings, not panels.** Sections are ink headings with a hairline underneath. Notes (gray) hold the user's own words.
+6. **Koe shows what it is doing.** A dark squircle tile with its own small animation (Reading, Planning, Writing, Checking, Waiting) replaces typing dots and sparkles.
 5. **Progress as pies.** The week, each day, the path and the plan use the Things-style project pie.
 
 ## Color (`Theme.Colors`)
 
 | Token | Light | Dark | Meaning |
 |---|---|---|---|
-| `ground` | systemBackground | systemBackground | Screens |
-| `card` | #FFFFFF | #1C1C1E | Open to-do card |
-| `well` | #F4F4F6 | #1C1C1E | Tags, coach bubbles, share sheet ground |
-| `accent` | #1A7CF2 | #4A9BFF | Checkboxes, headings, plus, pies, links, your messages |
-| `star` | #F2B705 | #FFCC1A | Today / the life you're building / identity |
-| `deadline` | #E5484D | #FF6369 | Due dates and overdue flags only (never "failure") |
-| `someday` | #A08C5B | #C9B57F | Moved to tomorrow |
-| `evening` | #5B6BD8 | #8A97FF | Evening, the life you refuse (moon) |
-| `logbook` | #3FA84E | #5BD06B | Reserved for history views |
-| `checkboxStroke` | #C7C7CC | #5A5A5E | Empty boxes, empty day pies |
+| `ground` | #ECEAE6 | #0E0E0F | Screens (stone paper) |
+| `card` | #FBFAF8 | #1C1C1E | Open to-do card, coach bubbles, share card |
+| `well` | #E2DFDA | #242426 | Tags, swipe reveal |
+| `accent` | #1B1B1D | #F2F0EC | Ink: checkboxes, headings, plus, pies, links, your messages |
+| `star` | ink | ink | Today / the life you're building / identity |
+| `deadline` | #D8433B | #FF6A5F | Due dates and overdue flags only (never "failure"); the only color |
+| `someday` / `evening` | #76716A | #A19C95 | Moved to tomorrow; the life you refuse |
+| `tile` | #1C1C1E | #2A2A2D | Koe's status tiles, dark in both modes |
+| `checkboxStroke` | #B9B5AE | #5A5A5E | Empty boxes, empty day pies, future pager dots |
 
 ## Type (SF Pro, Dynamic Type)
 
 | Token | Style | Use |
 |---|---|---|
 | `.listTitle` | title, bold | Screen title, next to a colored icon (`ListTitle`) |
-| `.heading` | subheadline semibold, accent | `ListHeading` with a hairline |
+| `.heading` | subheadline semibold, ink | `ListHeading` with a hairline |
 | `.row` | body | To-do titles |
 | `.notes` | callout, secondary | Notes and the user's words |
 | `.meta` | footnote, secondary | Counts, times |
@@ -40,20 +42,22 @@ Decided 2026-12-03 by Dylan: "Design it after Things 3." This replaces the earli
 
 ## Shape and space
 
-Spacing xs 4, s 8, m 12, l 16, xl 24, xxl 32. Radius: checkbox 5, tag 6, card 12, bubble 18. Open cards have a soft shadow (black 8%, radius 10, y 3) plus a 0.5 pt hairline. Hit targets ≥ 44 pt (the checkbox sits in a 36 × 36 tap area inside a 44 pt row).
+Spacing xs 4, s 8, m 12, l 16, xl 24, xxl 32. Radius: checkbox 5, tag 6, card 12, bubble 18, status tile 30% of its size (continuous). Open cards have a soft shadow (black 8%, radius 10, y 3) plus a 0.5 pt hairline. Hit targets ≥ 44 pt (the checkbox sits in a 36 × 36 tap area inside a 44 pt row).
 
 ## Components
 
 | Component | Notes |
 |---|---|
-| `Checkbox(.open / .done / .cancelled)` | Rounded square; blue fill + check; × for dropped |
+| `Checkbox(.open / .done / .cancelled)` | Rounded square; ink fill + check; × for dropped |
 | `TodoRow(title, state, toggle:, meta:)` | The workhorse row; meta holds `Tag`s or notes |
 | `Tag(text, symbol:, color:)` | Small gray capsule: schedule, time, "Tomorrow", "Due Fri" |
 | `ProgressPie(progress, color:, size:)` | Outline circle filling clockwise |
 | `ListTitle(title, symbol:, color:)` | "★ Two Futures" |
-| `ListHeading(title) { trailing }` | Blue heading + hairline, optional trailing count |
-| `OpenCard { … }` | Raised white card for the current check-in or jump |
-| `MagicPlus(label) { … }` | Floating blue circle (glass prominent) bottom-trailing |
+| `ListHeading(title) { trailing }` | Ink heading + hairline, optional trailing count |
+| `OpenCard { … }` | Raised card for the current check-in or jump |
+| `StatusTile(activity)` / `StatusRow(activity)` | Dark squircle with a Canvas micro-animation; the row adds label + caption ("Waiting · Back at 6:00 PM"). Still frame under Reduce Motion |
+| `DotPager(index, count)` | Where you are in the morning questions |
+| `MagicPlus(label) { … }` | Floating ink circle (glass prominent) bottom-trailing |
 | `InlineBanner` | Save failed + Retry |
 
 ## Liquid Glass
@@ -66,8 +70,8 @@ SF Symbols. Tabs: Koe `bubble.left.and.bubble.right`, Two Futures `star`. Accent
 
 ## Motion and haptics
 
-`.snappy` for state changes, `.smooth` for pies. Checking a box: success haptic; Tomorrow: selection; Drop: none. Nothing auto-advances.
+`.snappy` for state changes, `.smooth` for pies. Status tiles loop at 30 fps via `TimelineView` and hold still under Reduce Motion. Check-in card: drag tilts it slightly; past 96 pt the reveal turns ink with a light impact; release right = Done, left = the card slides out and lands as a row tagged "Tomorrow, 9:05 AM". Checking a box: success haptic; Tomorrow: selection; Drop: none. Nothing auto-advances.
 
 ## Avoid
 
-Serif headlines, cream backgrounds, gold accents, uppercase tracked labels, full-bleed color panels, gradients, glass on content, red for failure.
+Serif headlines, cream or beige backgrounds, gold accents, system blue, typing dots, sparkle icons for "AI", uppercase tracked labels, full-bleed color panels, gradients, glass on content, red for failure.
