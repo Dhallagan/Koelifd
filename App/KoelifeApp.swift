@@ -8,12 +8,14 @@ import LifeKit
 import Persistence
 import SwiftUI
 import UserNotifications
+import VoiceInput
 
 /// Composition root: the only place that wires concrete implementations together.
 @main
 struct KoelifeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store: LifeStore
+    @State private var dictation: Dictation
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -35,11 +37,15 @@ struct KoelifeApp: App {
             )
         }
         _store = State(initialValue: store)
+        // UI tests and the simulator speak a fixed script; a real device uses on-device transcription.
+        let engine: any SpeechEngine = arguments.contains("-ui-testing") ? ScriptedSpeechEngine(wordDelay: .milliseconds(30)) : AppleSpeechEngine()
+        _dictation = State(initialValue: Dictation(engine: engine))
     }
 
     var body: some Scene {
         WindowGroup {
             RootView(store: store)
+                .environment(\.dictation, dictation)
                 .task {
                     appDelegate.store = store
                     if store.loadState == .loading { await store.load() }

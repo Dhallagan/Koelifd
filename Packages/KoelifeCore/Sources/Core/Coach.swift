@@ -14,6 +14,8 @@ public struct ThreadMessage: Codable, Sendable, Equatable, Identifiable {
         case nudge(commitmentID: UUID)
         /// Evening Two Futures summary card.
         case futures(day: DayKey)
+        /// A spoken brain dump from the user; `text` holds the transcript.
+        case voiceNote(seconds: Int)
     }
 
     public var id: UUID
@@ -187,6 +189,16 @@ public enum CoachEngine {
         let intro = created.count == 1 ? "Got it. I'll hold you to this:" : "Got it. I'll hold you to these:"
         state.thread.append(ThreadMessage(at: now, author: .coach, text: ([intro] + summary).joined(separator: "\n")))
         state.thread.append(ThreadMessage(at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)))
+    }
+
+    /// After a brain dump: what you said that isn't a to-do, echoed back so nothing feels lost.
+    public static func keepThoughts(_ thoughts: [String], in state: inout LifeState, at now: Date) {
+        guard !thoughts.isEmpty else { return }
+        let lines = thoughts.prefix(6).map { "• \($0)" }
+        state.thread.append(ThreadMessage(
+            at: now, author: .coach,
+            text: (["Also on your mind, not to-dos:"] + lines).joined(separator: "\n")
+        ))
     }
 
     /// Undo for an `.added` message: removes those commitments if they have no history yet.

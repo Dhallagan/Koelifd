@@ -2,6 +2,7 @@ import Core
 import DesignSystem
 import LifeKit
 import SwiftUI
+import VoiceInput
 
 /// The coach: one conversation that texts first, remembers what you said you'd do,
 /// and asks "Did you…?" with Done / Tomorrow / Drop.
@@ -10,6 +11,8 @@ public struct CoachView: View {
     private let openFutures: () -> Void
     @State private var draft = ""
     @State private var showingCommitments = false
+    @State private var showingBrainDump = false
+    @Environment(\.dictation) private var dictation
     @FocusState private var inputFocused: Bool
 
     public init(store: LifeStore, openFutures: @escaping () -> Void = {}) {
@@ -67,6 +70,9 @@ public struct CoachView: View {
             .sheet(isPresented: $showingCommitments) {
                 CommitmentsSheet(store: store)
             }
+            .fullScreenCover(isPresented: $showingBrainDump) {
+                if let dictation { BrainDumpView(store: store, dictation: dictation) }
+            }
         }
     }
 
@@ -82,21 +88,35 @@ public struct CoachView: View {
                     .submitLabel(.send)
                     .onSubmit(send)
                     .accessibilityIdentifier("coach.input")
-                Button("Send", systemImage: "arrow.up", action: send)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.circle)
-                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isThinking)
-                    .accessibilityIdentifier("coach.send")
+                if draftIsEmpty && dictation != nil {
+                    // Voice is the default way in: an empty field shows the mic, not a dead send button.
+                    Button("Brain dump", systemImage: "mic.fill") { showingBrainDump = true }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glassProminent)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
+                        .disabled(store.isThinking)
+                        .accessibilityIdentifier("coach.braindump")
+                } else {
+                    Button("Send", systemImage: "arrow.up", action: send)
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glassProminent)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
+                        .disabled(draftIsEmpty || store.isThinking)
+                        .accessibilityIdentifier("coach.send")
+                }
             }
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)
     }
 
+    private var draftIsEmpty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
     private var placeholder: String {
         store.state.coach.awaitingReasonFor == nil
-            ? String(localized: "Tell Koe what you'll do…")
+            ? (dictation == nil ? String(localized: "Tell Koe what you'll do…") : String(localized: "Type, or tap the mic and talk…"))
             : String(localized: "What got in the way?")
     }
 
@@ -143,8 +163,8 @@ struct Timestamp: View {
 struct EmptyThread: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.m) {
-            Image(systemName: "bubble.left.and.bubble.right.fill").font(.largeTitle).foregroundStyle(Theme.Colors.accent.opacity(0.35))
-            Text("Tell Koe what you're going to do.").font(.question)
+            StatusTile(.listening, size: 64)
+            Text("Brain dump to Koe.").font(.question)
             Text("\"Apply to Stripe by Friday, write every morning at 9.\" Koe will ask you about it at the right time.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

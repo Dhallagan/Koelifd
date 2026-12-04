@@ -56,6 +56,7 @@ Spacing xs 4, s 8, m 12, l 16, xl 24, xxl 32. Radius: checkbox 5, tag 6, card 12
 | `ListHeading(title) { trailing }` | Ink heading + hairline, optional trailing count |
 | `OpenCard { … }` | Raised card for the current check-in or jump |
 | `StatusTile(activity)` / `StatusRow(activity)` | Dark squircle with a Canvas micro-animation; the row adds label + caption ("Waiting · Back at 6:00 PM"). Still frame under Reduce Motion |
+| `DictateButton(text:, id:)` / `LevelBars(level)` | VoiceInput: talk into any field; five bars following the mic |
 | `DotPager(index, count)` | Where you are in the morning questions |
 | `MagicPlus(label) { … }` | Floating ink circle (glass prominent) bottom-trailing |
 | `InlineBanner` | Save failed + Retry |
@@ -63,6 +64,10 @@ Spacing xs 4, s 8, m 12, l 16, xl 24, xxl 32. Radius: checkbox 5, tag 6, card 12
 ## Liquid Glass
 
 System bars, tab bar, sheets, the coach input bar, Magic Plus and the one primary button per screen (`.glassProminent`, accent tint). Content stays opaque.
+
+## Voice
+
+Voice is a first-class way in (spec 0002). The coach input shows an ink mic whenever the field is empty; typing swaps it for Send. The brain dump is a full-screen stone page: Listening tile + timer, the transcript in title3 (settled ink, forming gray), "If you're stuck" prompts, and a 76 pt ink stop button whose halo follows the mic level. In the thread a dump is an ink "Brain dump · m:ss" block folded to four lines. Fields that take writing get a `DictateButton` ("Talk instead" capsule in `well`; ink with live `LevelBars` while listening).
 
 ## Icon and art
 

@@ -45,6 +45,8 @@ struct MessageView: View {
             }
         case let .futures(day):
             FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openFutures)
+        case let .voiceNote(seconds):
+            VoiceNoteBubble(text: message.text, seconds: seconds)
         }
     }
 }
@@ -246,5 +248,39 @@ struct FuturesBubble: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("coach.futures")
+    }
+}
+
+/// Your brain dump in the thread: an ink block with its length, the transcript folded to four lines.
+struct VoiceNoteBubble: View {
+    let text: String
+    let seconds: Int
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            HStack(spacing: 6) {
+                Image(systemName: "waveform")
+                Text("Brain dump")
+                if seconds > 0 { Text("· \(seconds / 60):\(String(format: "%02d", seconds % 60))").monospacedDigit() }
+            }
+            .font(.caption.weight(.semibold))
+            .opacity(0.7)
+            Text(text)
+                .lineLimit(expanded ? nil : 4)
+            if !expanded && text.count > 160 {
+                Button("Show all") { withAnimation(.snappy) { expanded = true } }
+                    .font(.caption.weight(.semibold))
+                    .opacity(0.7)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .foregroundStyle(Theme.Colors.onUserBubble)
+        .background(Theme.Colors.userBubble, in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous))
+        .containerRelativeFrame(.horizontal, alignment: .trailing) { width, _ in width * 0.85 }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Your brain dump: \(text)"))
     }
 }

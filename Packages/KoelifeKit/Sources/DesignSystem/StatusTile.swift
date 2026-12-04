@@ -13,6 +13,8 @@ public enum KoeActivity: Sendable, Equatable {
     case checking
     /// Quiet until the next check-in.
     case waiting(until: Date)
+    /// Hearing a brain dump.
+    case listening
 
     public var label: String {
         switch self {
@@ -21,6 +23,7 @@ public enum KoeActivity: Sendable, Equatable {
         case .writing: String(localized: "Writing")
         case .checking: String(localized: "Checking")
         case .waiting: String(localized: "Waiting")
+        case .listening: String(localized: "Listening")
         }
     }
 
@@ -33,6 +36,7 @@ public enum KoeActivity: Sendable, Equatable {
         case .checking: String(localized: "Checking what's due")
         case let .waiting(date):
             String(localized: "Back at \(date.formatted(date: .omitted, time: .shortened))")
+        case .listening: String(localized: "Say it all. Koe sorts it.")
         }
     }
 }
@@ -95,6 +99,7 @@ enum Glyph {
         case .writing: writing(time, &canvas, unit)
         case .checking: checking(time, &canvas, unit)
         case .waiting: waiting(time, &canvas, unit)
+        case .listening: listening(time, &canvas, unit)
         }
     }
 
@@ -179,6 +184,18 @@ enum Glyph {
         }
     }
 
+    /// Five bars breathing like a voice, the middle one tallest.
+    private static func listening(_ time: TimeInterval, _ canvas: inout GraphicsContext, _ unit: CGFloat) {
+        let base: [Double] = [0.35, 0.6, 1, 0.6, 0.35]
+        let width = unit * 0.1
+        for (index, scale) in base.enumerated() {
+            let wave = 0.55 + 0.45 * sin(time * 5.2 + Double(index) * 1.3) * sin(time * 2.1 + Double(index))
+            let height = unit * 0.9 * scale * wave + width
+            let x = unit * (0.1 + CGFloat(index) * 0.2) - width / 2
+            canvas.fill(capsule(CGRect(x: x, y: (unit - height) / 2, width: width, height: height)), with: ink)
+        }
+    }
+
     /// A bead dropping slowly down a dotted line into a ring: time passing until the check-in.
     private static func waiting(_ time: TimeInterval, _ canvas: inout GraphicsContext, _ unit: CGFloat) {
         let progress = phase(time, period: 3.2)
@@ -209,6 +226,7 @@ enum Glyph {
         HStack(spacing: 24) {
             StatusTile(.checking)
             StatusTile(.waiting(until: .now.addingTimeInterval(3_600)))
+            StatusTile(.listening)
         }
         StatusRow(.waiting(until: .now.addingTimeInterval(3_600)))
     }

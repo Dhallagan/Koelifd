@@ -8,7 +8,9 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 | `coach.checkin.answered` | `coach.active`, tap `checkin.done` | Card collapses to a checked row with "N days in a row"; "You: Done" bubble and a coach reply |
 | `coach.awaiting-reason` | `coach.active`, tap `checkin.tomorrow` | Coach asks "What got in the way?"; input placeholder changes; the next message is saved as a reason, no Tracking card |
 | `coach.captured` | `coach.active`, type "call mom tomorrow" + `coach.send` | Tracking card "Call mom · By Thu Dec 3 · 6:00 PM" with `tracking.undo` |
-| `coach.empty` | `coach.empty` | "Tell Koe what you're going to do." centered; input enabled |
+| `coach.empty` | `coach.empty` | Listening tile + "Brain dump to Koe." centered; input enabled; mic (`coach.braindump`) shown while the field is empty |
+| `coach.braindump` | `coach.empty`, tap `coach.braindump` | Full screen: Listening tile, timer, words streaming into `braindump.transcript`; `braindump.done` and `braindump.cancel` |
+| `coach.braindump.sorted` | `coach.braindump`, tap `braindump.done` | "Brain dump · m:ss" block, Reading tile, then Added card with `tracking.undo` and an "Also on your mind" message |
 | `coach.no-ai` | `coach.no-ai` | Same as active; capture still works through the parser |
 | `coach.thinking` | `coach.active`, send any message | "Reading" status tile (dark squircle, animating) with "Reading what you said" under the last message until Koe replies |
 | `coach.waiting` | `coach.active`, answer every open card | "Waiting · Back at <next check-in>" tile under the thread when a check-in is still due later today; none when nothing is left |

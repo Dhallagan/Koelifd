@@ -196,6 +196,26 @@ public final class LifeStore {
         mutate { CoachEngine.add(final, in: &$0, at: self.now) }
     }
 
+    /// A spoken brain dump: sorted into commitments (refined by the capture agent when available)
+    /// and thoughts that are echoed back. While waiting for a reason, it's treated as the reason.
+    public func brainDump(_ text: String, seconds: Int = 0) async {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        guard state.coach.awaitingReasonFor == nil else { return await say(text) }
+        var sorted = BrainDump.sort(text, today: today, calendar: calendar)
+        mutate { $0.thread.append(ThreadMessage(at: self.now, author: .user, text: text, kind: .voiceNote(seconds: seconds))) }
+        if aiAvailable && state.settings.aiHelpEnabled {
+            isThinking = true
+            sorted.commitments = await captureAgent.extract(text, today: today, fallback: sorted.commitments)
+            isThinking = false
+        }
+        let final = sorted
+        mutate {
+            CoachEngine.add(final.commitments, in: &$0, at: self.now)
+            CoachEngine.keepThoughts(final.thoughts, in: &$0, at: self.now)
+        }
+    }
+
     public func answer(_ outcome: Outcome, commitmentID: UUID, day: DayKey) {
         mutate { CoachEngine.answer(outcome, commitmentID: commitmentID, day: day, in: &$0, at: self.now, calendar: self.calendar) }
     }

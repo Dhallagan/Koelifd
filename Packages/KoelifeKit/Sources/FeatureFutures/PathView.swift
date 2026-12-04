@@ -2,6 +2,7 @@ import Core
 import DesignSystem
 import LifeKit
 import SwiftUI
+import VoiceInput
 
 struct PathRoute: Hashable {}
 
@@ -155,10 +156,12 @@ struct PathEditor: View {
                 Section("Where do you want to be?") {
                     TextField("An angel investor writing my own checks", text: $destination, axis: .vertical)
                         .accessibilityIdentifier("path.destination")
+                    DictateButton(text: $destination, id: "path.destination")
                 }
                 Section("Where are you today?") {
                     TextField("Product manager, $40k saved, no deal flow", text: $startingPoint, axis: .vertical)
                         .accessibilityIdentifier("path.start")
+                    DictateButton(text: $startingPoint, id: "path.start")
                 }
                 Section {
                     Button {

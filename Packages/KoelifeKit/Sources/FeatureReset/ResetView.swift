@@ -2,6 +2,7 @@ import Core
 import DesignSystem
 import LifeKit
 import SwiftUI
+import VoiceInput
 
 /// The 1-Day Reset: morning excavation, daytime interrupts, evening plan.
 /// Shown until the reset is finished (or skipped); then the app switches to the coach.
@@ -101,11 +102,15 @@ struct AnswerField: View {
     var identifier: String = "reset.answer"
 
     var body: some View {
-        TextField(placeholder, text: $text, axis: .vertical)
-            .font(.body)
-            .lineLimit(4...)
-            .frame(minHeight: 120, alignment: .topLeading)
-            .accessibilityIdentifier(identifier)
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            // Talking is the easy way to answer hard questions: the words stream into the note.
+            DictateButton(text: $text, id: identifier)
+            TextField(placeholder, text: $text, axis: .vertical)
+                .font(.body)
+                .lineLimit(4...)
+                .frame(minHeight: 120, alignment: .topLeading)
+                .accessibilityIdentifier(identifier)
+        }
     }
 }
 

@@ -39,6 +39,22 @@ final class KoelifeUITests: XCTestCase {
     }
 
     @MainActor
+    func testBrainDumpSortsIntoTodos() {
+        let app = launch("coach.empty")
+        let mic = app.buttons["coach.braindump"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 3))
+        mic.tap()
+        // The scripted engine speaks the sample dump; wait for its last sentence, then finish.
+        let transcript = app.staticTexts["braindump.transcript"]
+        XCTAssertTrue(transcript.waitForExistence(timeout: 5))
+        let settled = NSPredicate(format: "label CONTAINS 'hate it'")
+        expectation(for: settled, evaluatedWith: transcript)
+        waitForExpectations(timeout: 10)
+        app.buttons["braindump.done"].tap()
+        XCTAssertTrue(app.buttons["tracking.undo"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testMapPathFromEmpty() {
         let app = launch("path.empty")
         app.tabBars.buttons["Two Futures"].tap()
