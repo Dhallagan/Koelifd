@@ -97,10 +97,31 @@ public enum PathPlanner {
         followCurrent(in: &state, at: now, calendar: calendar)
     }
 
-    /// Undoes "done" on a jump (a mis-tap). Later jumps keep their state.
-    public static func reopen(_ jumpID: UUID, in state: inout LifeState) {
-        guard let index = state.path?.jumps.firstIndex(where: { $0.id == jumpID }) else { return }
-        state.path?.jumps[index].doneAt = nil
+    /// Undoes "done" on a jump (a mis-tap). Later jumps keep their state. The jump's first step
+    /// becomes an active commitment again (minus the "done" that `complete` recorded), and a
+    /// step that `complete` started for the next jump is withdrawn if it hasn't been answered yet.
+    public static func reopen(_ jumpID: UUID, in state: inout LifeState, at now: Date, calendar: Calendar = .current) {
+        guard var path = state.path, let index = path.jumps.firstIndex(where: { $0.id == jumpID }),
+              let doneAt = path.jumps[index].doneAt else { return }
+        let previous = path.current
+        path.jumps[index].doneAt = nil
+        if let id = path.jumps[index].commitmentID, state.commitment(id)?.status == .done {
+            let day = DayKey(doneAt, calendar: calendar)
+            state.update(id) { commitment in
+                commitment.history.removeAll { $0.day == day && $0.outcome == .done }
+                commitment.status = .active
+            }
+        }
+        if let previous, previous.id != path.current?.id,
+           let nextIndex = path.jumps.firstIndex(where: { $0.id == previous.id }),
+           let id = previous.commitmentID, let next = state.commitment(id),
+           next.status == .active, next.history.isEmpty
+        {
+            state.commitments.removeAll { $0.id == id }
+            path.jumps[nextIndex].commitmentID = nil
+        }
+        state.path = path
+        followCurrent(in: &state, at: now, calendar: calendar)
     }
 
     /// Ensures the current jump's first step exists as an active commitment.

@@ -33,6 +33,8 @@ public final class LifeStore {
     private let pathAgent: PathAgent
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var scheduling: Task<Void, Never>?
+    @ObservationIgnored private var scheduleGeneration = 0
     private let logger = Logger(subsystem: "app.koelife", category: "store")
 
     public init(
@@ -298,7 +300,7 @@ public final class LifeStore {
     }
 
     public func reopenJump(_ id: UUID) {
-        mutate { PathPlanner.reopen(id, in: &$0) }
+        mutate { PathPlanner.reopen(id, in: &$0, at: self.now, calendar: self.calendar) }
     }
 
     // MARK: Plumbing
@@ -334,10 +336,19 @@ public final class LifeStore {
         }
     }
 
+    /// Replacements run one at a time, and a plan superseded while it waited is skipped,
+    /// so an older plan can never finish adding requests after a newer one cleared them.
     private func reschedule() {
         let plan = NotificationPlanner.plan(for: state, from: now, calendar: calendar)
         let notifications = notifications
-        Task { await notifications.replaceAll(with: plan) }
+        let previous = scheduling
+        scheduleGeneration += 1
+        let generation = scheduleGeneration
+        scheduling = Task {
+            await previous?.value
+            guard generation == scheduleGeneration else { return }
+            await notifications.replaceAll(with: plan)
+        }
     }
 }
 

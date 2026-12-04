@@ -13,6 +13,9 @@ public actor AppleSpeechEngine: SpeechEngine {
     private var audioEngine: AVAudioEngine?
     private var analyzer: SpeechAnalyzer?
     private var inputs: AsyncStream<AnalyzerInput>.Continuation?
+    /// Set by `stop()`. Startup checks it before touching the mic, so a stop that lands while
+    /// assets install or the analyzer prepares ends the session instead of being lost.
+    private var stopRequested = false
     private let logger = Logger(subsystem: "app.koelife", category: "voice")
 
     public init(locale: Locale = .current) {
@@ -20,6 +23,7 @@ public actor AppleSpeechEngine: SpeechEngine {
     }
 
     public func authorize() async -> Bool {
+        stopRequested = false
         let microphone = await AVAudioApplication.requestRecordPermission()
         let speech = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
@@ -41,6 +45,7 @@ public actor AppleSpeechEngine: SpeechEngine {
     }
 
     public func stop() async {
+        stopRequested = true
         if let audioEngine {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)
@@ -75,6 +80,11 @@ public actor AppleSpeechEngine: SpeechEngine {
             throw VoiceError.noAudioFormat
         }
         try await analyzer.prepareToAnalyze(in: format)
+        // No awaits from here until the engine is running, so a stop can't slip in between.
+        guard !stopRequested else {
+            events.finish()
+            return
+        }
         let (inputSequence, inputs) = AsyncStream<AnalyzerInput>.makeStream()
         self.analyzer = analyzer
         self.inputs = inputs

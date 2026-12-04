@@ -65,6 +65,23 @@ struct PathTests {
         #expect(state.thread.last?.text.contains("Next up: Join a syndicate") == true)
     }
 
+    @Test("Reopening a jump brings back its commitment and withdraws the unanswered next step")
+    func reopens() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let first = try #require(state.path?.current)
+        let firstCommitment = try #require(first.commitmentID)
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5), calendar: utc)
+        let nextCommitment = try #require(state.path?.current?.commitmentID)
+        PathPlanner.reopen(first.id, in: &state, at: at(2026, 12, 5), calendar: utc)
+        #expect(state.path?.current?.id == first.id)
+        #expect(state.commitment(firstCommitment)?.status == .active)
+        #expect(state.commitment(firstCommitment)?.history.isEmpty == true)
+        #expect(state.commitment(nextCommitment) == nil)
+        #expect(state.path?.jumps[1].commitmentID == nil)
+        #expect(state.active.count == 1)
+    }
+
     @Test("A jump with no first step and no date gets a one-week check-in")
     func defaultDue() throws {
         var state = started()
