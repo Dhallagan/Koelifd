@@ -29,8 +29,12 @@ struct KoelifeApp: App {
             #endif
         } else {
             let scheduler = UserNotificationScheduler()
+            // defaultURL() only throws if Application Support can't be created; the same path
+            // without creating it is the best fallback (the first save creates the folder).
+            let url = (try? FileLifeRepository.defaultURL())
+                ?? URL.applicationSupportDirectory.appending(path: "Koelife/life.json")
             store = LifeStore(
-                repository: FileLifeRepository(url: FileLifeRepository.defaultURL()),
+                repository: FileLifeRepository(url: url),
                 clock: SystemClock(),
                 notifications: scheduler,
                 model: FoundationModelsProvider()
