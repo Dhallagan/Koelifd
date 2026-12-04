@@ -19,8 +19,14 @@ public struct FuturesView: View {
         TwoFutures.on(store.today, in: store.state, calendar: store.calendar)
     }
 
+    /// Monday through today, the same days as the chart below it.
     private var week: TwoFutures {
-        let votes = TwoFutures.week(ending: store.today, in: store.state, calendar: store.calendar)
+        var mondayFirst = store.calendar
+        mondayFirst.firstWeekday = 2
+        let todayDate = store.today.date(calendar: store.calendar)
+        let start = mondayFirst.dateInterval(of: .weekOfYear, for: todayDate)?.start ?? todayDate
+        let days = (store.calendar.dateComponents([.day], from: start, to: todayDate).day ?? 6) + 1
+        let votes = TwoFutures.week(ending: store.today, in: store.state, days: days, calendar: store.calendar)
         return TwoFutures(day: store.today, forVision: votes.forVision, forAntiVision: votes.forAntiVision, open: 0)
     }
 

@@ -143,9 +143,10 @@ public enum CoachEngine {
         // finished, retire its cards from earlier days too.
         let finished = state.commitment(commitmentID)?.status != .active
         for index in state.thread.indices {
-            if case let .checkIn(id, askedDay, .none) = state.thread[index].kind, id == commitmentID,
-               askedDay == day || finished
-            {
+            guard case let .checkIn(id, askedDay, previous) = state.thread[index].kind, id == commitmentID else { continue }
+            // Same day: show the latest answer, even if it revises an earlier one (Tomorrow, then Done).
+            // Other days: only retire cards still waiting, once the commitment is finished.
+            if askedDay == day || (finished && previous == nil) {
                 state.thread[index].kind = .checkIn(commitmentID: id, day: askedDay, answer: outcome)
             }
         }

@@ -229,4 +229,30 @@ struct NotificationPlanTests {
         #expect(state.commitment(commitment.id)?.status == .done)
         #expect(state.commitment(commitment.id)?.history.count == 1)
     }
+
+    @Test("Revising Tomorrow to Done updates that day's card")
+    func revisedAnswerUpdatesCard() {
+        let commitment = Commitment(title: "Write", schedule: .daily, createdAt: at(2026, 11, 30))
+        var state = started([commitment])
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 2), author: .coach, text: "Did you write?",
+            kind: .checkIn(commitmentID: commitment.id, day: day(2026, 12, 2), answer: nil)
+        ))
+        CoachEngine.answer(
+            .notToday,
+            commitmentID: commitment.id,
+            day: day(2026, 12, 2),
+            in: &state,
+            at: at(2026, 12, 2, 19),
+            calendar: utc
+        )
+        CoachEngine.answer(.done, commitmentID: commitment.id, day: day(2026, 12, 2), in: &state, at: at(2026, 12, 2, 21), calendar: utc)
+        let answers: [Outcome?] = state.thread.compactMap {
+            if case let .checkIn(_, _, answer) = $0.kind {
+                return answer
+            }
+            return nil
+        }
+        #expect(answers == [.done])
+    }
 }
