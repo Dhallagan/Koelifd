@@ -233,6 +233,8 @@ struct TrackingCard: View {
                 Text("Added").font(.heading).foregroundStyle(Theme.Colors.accent)
                 Spacer()
                 Button("Undo", action: undo).font(.subheadline)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
                     .accessibilityIdentifier("tracking.undo")
             }
             ForEach(commitments) { commitment in
@@ -290,6 +292,8 @@ struct VoiceNoteBubble: View {
             if !expanded, text.count > 160 {
                 Button("Show all") { withAnimation(.snappy) { expanded = true } }
                     .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                     .opacity(0.7)
             }
         }

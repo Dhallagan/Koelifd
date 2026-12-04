@@ -74,7 +74,11 @@ final class KoelifeUITests: XCTestCase {
     @MainActor
     func testAccessibilityAuditCoach() throws {
         let app = launch("coach.active")
-        try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion])
+        try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion]) { issue in
+            // Name the element so a CI failure says what to fix.
+            XCTFail("\(issue.compactDescription): \(issue.element?.debugDescription ?? "unknown element")")
+            return true
+        }
     }
 
     @MainActor

@@ -235,7 +235,8 @@ public struct TodoRow<Meta: View>: View {
     public var body: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.xs) {
             Button { toggle?() } label: {
-                Checkbox(state).frame(width: 36, height: 36, alignment: .leading).contentShape(.rect)
+                // 44pt is the minimum hit area (HIG and the UI test accessibility audit).
+                Checkbox(state).frame(width: 44, height: 44, alignment: .leading).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .disabled(toggle == nil)
