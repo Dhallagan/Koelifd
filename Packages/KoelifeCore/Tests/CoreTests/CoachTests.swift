@@ -269,4 +269,15 @@ struct NotificationPlanTests {
             return false
         })
     }
+
+    @Test("A late Tomorrow on an off-schedule day still counts that day")
+    func offScheduleVoteCounts() {
+        // Weekly on Fridays (weekday 6); answered Tomorrow on Sunday, December 6.
+        let commitment = Commitment(
+            title: "Review the week", schedule: .weekly([6]), createdAt: at(2026, 11, 30),
+            history: [CheckIn(day: day(2026, 12, 6), outcome: .notToday, at: at(2026, 12, 6, 10))]
+        )
+        let futures = TwoFutures.on(day(2026, 12, 6), in: started([commitment]), calendar: utc)
+        #expect(futures.forAntiVision == 1)
+    }
 }

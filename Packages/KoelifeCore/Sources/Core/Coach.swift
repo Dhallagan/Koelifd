@@ -284,21 +284,12 @@ public struct TwoFutures: Sendable, Equatable {
     }
 
     public static func on(_ day: DayKey, in state: LifeState, calendar: Calendar = .current) -> Self {
-        let items = Agenda.items(for: day, in: state, calendar: calendar)
-        // Finished or dropped commitments aren't in the agenda any more, but their answers that day still count.
-        let inactive = state.commitments.filter { $0.status != .active }
-            .compactMap { $0.checkIn(on: day) }
-        var yes = inactive.filter { $0.outcome == .done }.count
-        var against = inactive.filter { $0.outcome == .notToday }.count
-        var open = 0
-        for item in items {
-            switch item.answeredToday {
-            case .done: yes += 1
-            case .notToday: against += 1
-            case .dropped: break
-            case nil: open += 1
-            }
-        }
+        // Every answer recorded that day counts, whatever the commitment's status or schedule
+        // (a late Tomorrow, a finished one-off); the agenda only decides what is still open.
+        let answers = state.commitments.compactMap { $0.checkIn(on: day)?.outcome }
+        let yes = answers.filter { $0 == .done }.count
+        let against = answers.filter { $0 == .notToday }.count
+        let open = Agenda.items(for: day, in: state, calendar: calendar).filter { $0.answeredToday == nil }.count
         return Self(day: day, forVision: yes, forAntiVision: against, open: open)
     }
 
