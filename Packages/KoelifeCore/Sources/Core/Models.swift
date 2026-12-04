@@ -19,9 +19,9 @@ public struct TimeOfDay: Codable, Sendable, Hashable, Comparable, CustomStringCo
     }
 
     public var description: String {
-        let h = hour % 12 == 0 ? 12 : hour % 12
+        let displayHour = hour % 12 == 0 ? 12 : hour % 12
         let m = minute < 10 ? "0\(minute)" : "\(minute)"
-        return "\(h):\(m) \(hour < 12 ? "AM" : "PM")"
+        return "\(displayHour):\(m) \(hour < 12 ? "AM" : "PM")"
     }
 
     public static func < (lhs: TimeOfDay, rhs: TimeOfDay) -> Bool {
@@ -207,7 +207,7 @@ public struct LifeState: Codable, Sendable, Equatable {
     public var path: PathMap?
 
     public init(
-        version: Int = LifeState.currentVersion,
+        version: Int = Self.currentVersion,
         commitments: [Commitment] = [],
         direction: Direction = Direction(),
         settings: Settings = Settings(),

@@ -139,7 +139,8 @@ public enum ResetFlow {
         state.settings.onboardingDone = true
         state.thread.append(ThreadMessage(
             at: now, author: .coach,
-            text: "No reset for now. Tell me what you've been meaning to do, and I'll hold you to it. Something like: \"Apply to the Stripe job by Friday, write every morning at 7.\""
+            text: "No reset for now. Tell me what you've been meaning to do, and I'll hold you to it. "
+                + "Something like: \"Apply to the Stripe job by Friday, write every morning at 7.\""
         ))
     }
 }
@@ -168,10 +169,16 @@ public enum Prompts {
     public static let morning: [Prompt] = [
         Prompt(id: "av1", section: .antiVision, text: "What dull, constant dissatisfaction have you learned to live with?"),
         Prompt(id: "av2", section: .antiVision, text: "What do you complain about again and again, but never change?"),
-        Prompt(id: "av3", section: .antiVision, text: "Nothing changes for five years. Describe an ordinary Tuesday. Where do you wake up? How does your body feel? What do you dread?"),
+        Prompt(
+            id: "av3", section: .antiVision,
+            text: "Nothing changes for five years. Describe an ordinary Tuesday. Where do you wake up? How does your body feel? What do you dread?"
+        ),
         Prompt(id: "av4", section: .antiVision, text: "Ten years on, still unchanged. What did you miss? Who stopped expecting more of you?"),
         Prompt(id: "av5", section: .antiVision, text: "Who do you know who is already living that future? What has it cost them?"),
-        Prompt(id: "v1", section: .vision, text: "Forget what seems realistic. If you could snap your fingers, what life would you be living three years from now?"),
+        Prompt(
+            id: "v1", section: .vision,
+            text: "Forget what seems realistic. If you could snap your fingers, what life would you be living three years from now?"
+        ),
         Prompt(id: "v2", section: .vision, text: "Describe an ordinary Tuesday in that life, from waking up to falling asleep."),
         Prompt(id: "v3", section: .vision, text: "What would you have to believe about yourself for that life to feel normal?"),
         Prompt(id: "v4", section: .vision, text: "If you were already that person, what would you do this week?"),

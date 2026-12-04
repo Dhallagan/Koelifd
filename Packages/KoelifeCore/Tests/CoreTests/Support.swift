@@ -3,14 +3,14 @@ import Foundation
 
 let utc: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(identifier: "UTC")!
+    calendar.timeZone = .gmt
     calendar.locale = Locale(identifier: "en_US_POSIX")
     return calendar
 }()
 
 /// 2026-12-02 is a Wednesday.
 func at(_ y: Int, _ m: Int, _ d: Int, _ hour: Int = 9, _ minute: Int = 0) -> Date {
-    utc.date(from: DateComponents(year: y, month: m, day: d, hour: hour, minute: minute))!
+    utc.date(from: DateComponents(year: y, month: m, day: d, hour: hour, minute: minute)) ?? .distantPast
 }
 
 func day(_ y: Int, _ m: Int, _ d: Int) -> DayKey { DayKey(year: y, month: m, day: d) }

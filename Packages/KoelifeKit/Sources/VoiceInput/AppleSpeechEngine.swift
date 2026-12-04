@@ -3,10 +3,11 @@ import Foundation
 import os
 import Speech
 
-/// On-device transcription with SpeechAnalyzer + SpeechTranscriber (iOS 26).
-/// Audio goes from the mic straight into the analyzer and is never written to disk or sent anywhere.
 // `@preconcurrency import AVFoundation`: AVAudioPCMBuffer and AVAudioConverter aren't annotated
 // Sendable yet; buffers only cross from the audio thread into the analyzer's input stream.
+
+/// On-device transcription with SpeechAnalyzer + SpeechTranscriber (iOS 26).
+/// Audio goes from the mic straight into the analyzer and is never written to disk or sent anywhere.
 public actor AppleSpeechEngine: SpeechEngine {
     private let locale: Locale
     private var audioEngine: AVAudioEngine?
@@ -26,7 +27,7 @@ public actor AppleSpeechEngine: SpeechEngine {
         return microphone && speech
     }
 
-    public nonisolated func events() -> AsyncThrowingStream<SpeechEvent, Error> {
+    nonisolated public func events() -> AsyncThrowingStream<SpeechEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
@@ -99,7 +100,7 @@ public actor AppleSpeechEngine: SpeechEngine {
     }
 
     /// Built outside the actor so the block isn't actor-isolated: it runs on the audio thread.
-    private nonisolated static func tapBlock(_ tap: AudioTap) -> AVAudioNodeTapBlock {
+    nonisolated private static func tapBlock(_ tap: AudioTap) -> AVAudioNodeTapBlock {
         { buffer, _ in tap.handle(buffer) }
     }
 }

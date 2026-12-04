@@ -57,13 +57,12 @@ struct CoachTests {
         let drafts = CoachEngine.userSaid("apply to stripe by friday", in: &state, at: at(2026, 12, 2), calendar: utc)
         CoachEngine.add(drafts, in: &state, at: at(2026, 12, 2))
         #expect(state.commitments.count == 1)
-        let added = state.thread.last
-        guard case .added(let ids, false)? = added?.kind else {
+        guard let added = state.thread.last, case .added(let ids, false) = added.kind else {
             Issue.record("expected an added card")
             return
         }
         #expect(ids == state.commitments.map(\.id))
-        CoachEngine.undoAdded(messageID: added!.id, in: &state)
+        CoachEngine.undoAdded(messageID: added.id, in: &state)
         #expect(state.commitments.isEmpty)
     }
 

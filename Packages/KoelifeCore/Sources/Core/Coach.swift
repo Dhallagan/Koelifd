@@ -137,7 +137,7 @@ public enum CoachEngine {
         Agenda.record(outcome, for: commitmentID, on: day, at: now, in: &state)
         // Mark every open check-in bubble for this commitment and day as answered.
         for index in state.thread.indices {
-            if case .checkIn(let id, let d, .none) = state.thread[index].kind, id == commitmentID, d == day {
+            if case .checkIn(let id, let askedDay, .none) = state.thread[index].kind, id == commitmentID, askedDay == day {
                 state.thread[index].kind = .checkIn(commitmentID: id, day: d, answer: outcome)
             }
         }
@@ -269,30 +269,30 @@ public struct TwoFutures: Sendable, Equatable {
         let doneDropped = state.commitments.filter { $0.status != .active }
             .compactMap { $0.checkIn(on: day) }
         var yes = doneDropped.filter { $0.outcome == .done }.count
-        var no = 0
+        var against = 0
         var open = 0
         for item in items {
             switch item.answeredToday {
             case .done: yes += 1
-            case .notToday: no += 1
+            case .notToday: against += 1
             case .dropped: break
             case nil: open += 1
             }
         }
-        return TwoFutures(day: day, forVision: yes, forAntiVision: no, open: open)
+        return TwoFutures(day: day, forVision: yes, forAntiVision: against, open: open)
     }
 
     /// Votes over the last `days` days, for the needle.
     public static func week(ending today: DayKey, in state: LifeState, days: Int = 7, calendar: Calendar = .current) -> (forVision: Int, forAntiVision: Int) {
         var yes = 0
-        var no = 0
+        var against = 0
         for commitment in state.commitments {
             for checkIn in commitment.history where checkIn.day <= today && checkIn.day > today.adding(days: -days, calendar: calendar) {
                 if checkIn.outcome == .done { yes += 1 }
-                if checkIn.outcome == .notToday { no += 1 }
+                if checkIn.outcome == .notToday { against += 1 }
             }
         }
-        return (yes, no)
+        return (yes, against)
     }
 
     /// 0…1: share of votes for the life you want. 0.5 when there's nothing yet.

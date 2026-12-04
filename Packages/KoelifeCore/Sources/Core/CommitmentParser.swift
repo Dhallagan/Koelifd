@@ -42,15 +42,15 @@ public struct CommitmentParser: Sendable {
         guard let regex = try? NSRegularExpression(
             pattern: #"\s*,\s*(?:and\s+)?|\s+and\s+(?:also\s+|then\s+)?"#, options: [.caseInsensitive]
         ) else { return [line] }
-        let ns = line as NSString
+        let nsLine = line as NSString
         var pieces: [String] = []
         var last = 0
-        for match in regex.matches(in: line, range: NSRange(location: 0, length: ns.length)) {
-            pieces.append(ns.substring(with: NSRange(location: last, length: match.range.location - last)))
-            pieces.append(ns.substring(with: match.range))
+        for match in regex.matches(in: line, range: NSRange(location: 0, length: nsLine.length)) {
+            pieces.append(nsLine.substring(with: NSRange(location: last, length: match.range.location - last)))
+            pieces.append(nsLine.substring(with: match.range))
             last = match.range.location + match.range.length
         }
-        pieces.append(ns.substring(from: last))
+        pieces.append(nsLine.substring(from: last))
         var result: [String] = [pieces[0]]
         var index = 1
         while index + 1 < pieces.count {
@@ -74,6 +74,7 @@ public struct CommitmentParser: Sendable {
         return verbs.contains(first)
     }
 
+    // swiftlint:disable:next cyclomatic_complexity function_body_length
     func parseOne(_ raw: String, today: DayKey) -> Draft? {
         var text = " " + raw.lowercased() + " "
         var original = " " + raw + " "
@@ -102,10 +103,10 @@ public struct CommitmentParser: Sendable {
         }
 
         // Time: "at 7", "at 7am", "at 7:30 pm", "by 5pm"
-        if let g = remove(#"\s(?:at|by|@)\s?(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)?(?=\s)"#) {
-            var hour = Int(g[1]) ?? 9
-            let minute = Int(g[2]) ?? 0
-            let meridiem = g[3].replacingOccurrences(of: ".", with: "")
+        if let groups = remove(#"\s(?:at|by|@)\s?(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)?(?=\s)"#) {
+            var hour = Int(groups[1]) ?? 9
+            let minute = Int(groups[2]) ?? 0
+            let meridiem = groups[3].replacingOccurrences(of: ".", with: "")
             if meridiem == "pm", hour < 12 { hour += 12 }
             if meridiem == "am", hour == 12 { hour = 0 }
             if meridiem.isEmpty, hour < 7 { hour += 12 } // "at 5" usually means 5 PM
@@ -113,10 +114,10 @@ public struct CommitmentParser: Sendable {
         }
 
         // Recurrence, then a one-off due date.
-        if let g = remove(#"\s(?:every ?day|daily|each day|every single day|(?:every|each) (morning|afternoon|evening|night))(?=\s)"#) {
+        if let groups = remove(#"\s(?:every ?day|daily|each day|every single day|(?:every|each) (morning|afternoon|evening|night))(?=\s)"#) {
             schedule = .daily
             if time == nil {
-                switch g[1] {
+                switch groups[1] {
                 case "morning": time = TimeOfDay(hour: 9)
                 case "afternoon": time = TimeOfDay(hour: 15)
                 case "evening", "night": time = TimeOfDay(hour: 20)
@@ -125,8 +126,8 @@ public struct CommitmentParser: Sendable {
             }
         } else if remove(#"\s(?:on |every )?weekdays(?=\s)"#) != nil {
             schedule = .weekdays
-        } else if let g = remove(#"\s(?:every|each) (sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?(?=\s)"#) {
-            schedule = .weekly([Self.weekday(g[1])])
+        } else if let groups = remove(#"\s(?:every|each) (sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?(?=\s)"#) {
+            schedule = .weekly([Self.weekday(groups[1])])
         } else if let due = dueDate(remove: remove, today: today) {
             schedule = .once(due: due)
         }
@@ -156,11 +157,12 @@ public struct CommitmentParser: Sendable {
         if remove(#"\s(?:by |before )?next week(?=\s)"#) != nil {
             return next(weekday: 2, from: today.adding(days: 1, calendar: calendar), allowToday: true)
         }
-        if let g = remove(#"\s(?:by |before |on |this |next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|mon|tue|tues|wed|thu|thur|thurs|fri)(?=\s)"#) {
-            return next(weekday: Self.weekday(g[1]), from: today, allowToday: false)
+        let weekdays = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|mon|tue|tues|wed|thu|thur|thurs|fri"
+        if let groups = remove(#"\s(?:by |before |on |this |next )?("# + weekdays + #")(?=\s)"#) {
+            return next(weekday: Self.weekday(groups[1]), from: today, allowToday: false)
         }
-        if let g = remove(#"\sin (\d{1,2}) days?(?=\s)"#), let n = Int(g[1]) {
-            return today.adding(days: n, calendar: calendar)
+        if let groups = remove(#"\sin (\d{1,2}) days?(?=\s)"#), let count = Int(groups[1]) {
+            return today.adding(days: count, calendar: calendar)
         }
         return nil
     }

@@ -105,7 +105,10 @@ struct CheckInCard: View {
                     HStack(spacing: Theme.Spacing.xs) {
                         switch answer {
                         case .done:
-                            Tag(streak > 1 ? String(localized: "\(streak) days in a row") : String(localized: "Done"), symbol: "checkmark", color: Theme.Colors.accent)
+                            Tag(
+                                streak > 1 ? String(localized: "\(streak) days in a row") : String(localized: "Done"),
+                                symbol: "checkmark", color: Theme.Colors.accent
+                            )
                         case .notToday:
                             Tag(tomorrowLabel, symbol: "arrow.turn.down.right", color: Theme.Colors.someday)
                                 .transition(.push(from: .trailing))
@@ -137,11 +140,15 @@ struct CheckInCard: View {
         ZStack {
             swipeReveal
             OpenCard {
-                TodoRow(commitment.title, state: .open, toggle: { respond(.done) }) {
+                TodoRow(commitment.title, state: .open, toggle: { respond(.done) }, meta: {
                     Text(question).font(.notes).foregroundStyle(.secondary)
-                }
+                })
                 HStack(spacing: Theme.Spacing.s) {
-                    Tag(commitment.schedule.label, symbol: commitment.schedule.isRecurring ? "repeat" : "flag", color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline)
+                    Tag(
+                        commitment.schedule.label,
+                        symbol: commitment.schedule.isRecurring ? "repeat" : "flag",
+                        color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline
+                    )
                     Tag(commitment.checkInTime.description, symbol: "bell")
                 }
                 Divider()

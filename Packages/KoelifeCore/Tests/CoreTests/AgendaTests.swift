@@ -12,8 +12,8 @@ struct AgendaTests {
 
     @Test("One-off shows from its due date until done, and is overdue after")
     func oneOff() {
-        let c = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 4)), createdAt: at(2026, 12, 1))
-        let state = started([c])
+        let apply = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 4)), createdAt: at(2026, 12, 1))
+        let state = started([apply])
         #expect(Agenda.items(for: day(2026, 12, 3), in: state, calendar: utc).isEmpty)
         #expect(Agenda.items(for: day(2026, 12, 4), in: state, calendar: utc).first?.isOverdue == false)
         #expect(Agenda.items(for: day(2026, 12, 6), in: state, calendar: utc).first?.isOverdue == true)
@@ -80,8 +80,8 @@ struct AgendaTests {
 
     @Test("Acronyms keep their case")
     func acronym() {
-        let c = Commitment(title: "AWS cert exam", createdAt: at(2026, 12, 1))
-        let item = Agenda.Item(commitment: c, missedInARow: 0, answeredToday: nil, isOverdue: false)
+        let exam = Commitment(title: "AWS cert exam", createdAt: at(2026, 12, 1))
+        let item = Agenda.Item(commitment: exam, missedInARow: 0, answeredToday: nil, isOverdue: false)
         #expect(CheckInVoice.question(for: item) == "Did you AWS cert exam?")
     }
 }

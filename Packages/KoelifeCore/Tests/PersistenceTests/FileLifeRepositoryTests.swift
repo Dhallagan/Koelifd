@@ -20,17 +20,17 @@ struct FileLifeRepositoryTests {
     func roundTrip() async throws {
         let url = tempURL()
         let date = Date(timeIntervalSince1970: 1_800_000_000)
-        let d = DayKey(year: 2027, month: 1, day: 15)
-        var c = Commitment(title: "Write — “daily” 🔥", schedule: .weekly([2, 4]), createdAt: date)
-        c.history = [CheckIn(day: d, outcome: .notToday, note: "tired", at: date)]
-        var state = LifeState(commitments: [c], direction: Direction(identity: "I am", antiVision: "a\nb"))
+        let dayKey = DayKey(year: 2027, month: 1, day: 15)
+        var commitment = Commitment(title: "Write — “daily” 🔥", schedule: .weekly([2, 4]), createdAt: date)
+        commitment.history = [CheckIn(day: dayKey, outcome: .notToday, note: "tired", at: date)]
+        var state = LifeState(commitments: [commitment], direction: Direction(identity: "I am", antiVision: "a\nb"))
         state.reset = ResetSession(startedAt: date, phase: .day, answers: ["av1": "x"])
         state.thread = [
-            ThreadMessage(at: date, author: .coach, text: "Did you write?", kind: .checkIn(commitmentID: c.id, day: d, answer: nil)),
-            ThreadMessage(at: date, author: .coach, text: "", kind: .added(commitmentIDs: [c.id], undone: false)),
-            ThreadMessage(at: date, author: .coach, text: "card", kind: .futures(day: d)),
+            ThreadMessage(at: date, author: .coach, text: "Did you write?", kind: .checkIn(commitmentID: commitment.id, day: dayKey, answer: nil)),
+            ThreadMessage(at: date, author: .coach, text: "", kind: .added(commitmentIDs: [commitment.id], undone: false)),
+            ThreadMessage(at: date, author: .coach, text: "card", kind: .futures(day: dayKey)),
         ]
-        state.coach.askedCheckIns = ["\(c.id)|\(d.id)"]
+        state.coach.askedCheckIns = ["\(commitment.id)|\(dayKey.id)"]
         try await FileLifeRepository(url: url).save(state)
         #expect(try await FileLifeRepository(url: url).load() == state)
     }

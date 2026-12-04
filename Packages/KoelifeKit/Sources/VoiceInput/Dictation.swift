@@ -136,6 +136,7 @@ public final class Dictation {
 
 public extension EnvironmentValues {
     /// Nil hides every voice control (for example in previews that don't care).
+    // swiftlint:disable:next implicit_optional_initialization
     @Entry var dictation: Dictation? = nil
 }
 
@@ -145,7 +146,7 @@ public struct ScriptedSpeechEngine: SpeechEngine {
     private let wordDelay: Duration
     private let stopper = Stopper()
 
-    public init(script: String = ScriptedSpeechEngine.sample, wordDelay: Duration = .milliseconds(140)) {
+    public init(script: String = Self.sample, wordDelay: Duration = .milliseconds(140)) {
         self.script = script
         self.wordDelay = wordDelay
     }

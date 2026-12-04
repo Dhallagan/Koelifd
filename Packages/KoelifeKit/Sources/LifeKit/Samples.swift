@@ -54,8 +54,14 @@ public enum Samples {
             destination: "An angel investor writing my own checks",
             startingPoint: "Product manager with $40k saved and no deal flow",
             jumps: [
-                .init(title: "Learn how angel deals work", detail: "You can read a term sheet without Googling.", firstStep: "Read 3 real term sheets by Sunday", doneAt: now.addingTimeInterval(-5 * 86_400)),
-                .init(title: "Save a $25k investing fund", detail: "Money you can lose without changing your life.", firstStep: "Move $500 into a separate account every month"),
+                .init(
+                    title: "Learn how angel deals work", detail: "You can read a term sheet without Googling.",
+                    firstStep: "Read 3 real term sheets by Sunday", doneAt: now.addingTimeInterval(-5 * 86_400)
+                ),
+                .init(
+                    title: "Save a $25k investing fund", detail: "Money you can lose without changing your life.",
+                    firstStep: "Move $500 into a separate account every month"
+                ),
                 .init(title: "Join a syndicate", detail: "You see real deals every week.", firstStep: "Apply to 2 angel syndicates this week"),
                 .init(title: "Write your first $1k check", detail: "You've invested in a company you'd tell a friend about."),
                 .init(title: "Build your own deal flow", detail: "Founders come to you."),

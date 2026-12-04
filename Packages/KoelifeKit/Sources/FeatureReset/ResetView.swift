@@ -53,7 +53,10 @@ struct ResetIntroView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 ListTitle("One honest day", symbol: "sun.horizon.fill", color: Theme.Colors.star)
-                Text("A morning of hard questions, a few interruptions while you go about your day, and an evening where it becomes a plan. Then Koe checks in every day after.")
+                Text("""
+                A morning of hard questions, a few interruptions while you go about your day, \
+                and an evening where it becomes a plan. Then Koe checks in every day after.
+                """)
                     .font(.notes)
                     .foregroundStyle(.secondary)
                     .padding(.top, Theme.Spacing.s)

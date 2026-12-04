@@ -114,7 +114,10 @@ struct PlanFormView: View {
                     .accessibilityIdentifier("plan.identity")
                 PlanField(symbol: "flag.fill", color: Theme.Colors.deadline, label: "This year", placeholder: "One goal for the year", text: field(\.yearGoal))
                     .accessibilityIdentifier("plan.year")
-                PlanField(symbol: "calendar", color: Theme.Colors.accent, label: "This month", placeholder: "One project that moves you toward it", text: field(\.monthFocus))
+                PlanField(
+                    symbol: "calendar", color: Theme.Colors.accent, label: "This month",
+                    placeholder: "One project that moves you toward it", text: field(\.monthFocus)
+                )
                     .accessibilityIdentifier("plan.month")
                 ListHeading("Koe will check in on")
                 ForEach(plan.commitments.indices, id: \.self) { index in

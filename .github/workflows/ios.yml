@@ -12,7 +12,7 @@ concurrency:
 jobs:
   core-linux:
     # Fast feedback: the platform-agnostic Core module builds and tests on Linux.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04       # setup-swift does not support ubuntu-latest (26.04) yet
     steps:
       - uses: actions/checkout@v4
       - uses: swift-actions/setup-swift@v2

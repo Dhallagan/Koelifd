@@ -64,17 +64,17 @@ public enum Theme {
 
 public extension Font {
     /// Screen title next to its colored icon ("★ Today").
-    static let listTitle = Font.system(.title, weight: .bold)
+    static let listTitle = Self.system(.title, weight: .bold)
     /// A to-do / commitment row.
-    static let row = Font.body
+    static let row = Self.body
     /// Notes under a title, the user's own words.
-    static let notes = Font.callout
+    static let notes = Self.callout
     /// Heading inside a list (blue, with a hairline).
-    static let heading = Font.subheadline.weight(.semibold)
+    static let heading = Self.subheadline.weight(.semibold)
     /// Metadata: when, tags, counts.
-    static let meta = Font.footnote
+    static let meta = Self.footnote
     /// Big questions in the reset.
-    static let question = Font.title2.bold()
+    static let question = Self.title2.bold()
 }
 
 extension UIColor {

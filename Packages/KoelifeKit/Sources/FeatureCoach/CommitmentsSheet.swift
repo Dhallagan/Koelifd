@@ -27,7 +27,11 @@ struct CommitmentsSheet: View {
                         Text("Nothing due today.").foregroundStyle(.secondary)
                     }
                     ForEach(items) { item in
-                        CommitmentRow(commitment: item.commitment, streak: Agenda.streak(item.commitment, today: store.today, calendar: store.calendar), answer: item.answeredToday)
+                        CommitmentRow(
+                            commitment: item.commitment,
+                            streak: Agenda.streak(item.commitment, today: store.today, calendar: store.calendar),
+                            answer: item.answeredToday
+                        )
                             .swipeActions { dropButton(item.commitment) }
                     }
                 }

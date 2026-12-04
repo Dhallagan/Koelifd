@@ -171,13 +171,17 @@ struct PathEditor: View {
                             notice = message
                         }
                     } label: {
-                        Label(store.isThinking ? "Mapping the jumps…" : (draft == nil ? "Map my jumps" : "Map it again"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                        Label(
+                            store.isThinking ? "Mapping the jumps…" : (draft == nil ? "Map my jumps" : "Map it again"),
+                            systemImage: "point.topleft.down.to.point.bottomright.curvepath"
+                        )
                     }
                     .disabled(destination.trimmingCharacters(in: .whitespaces).isEmpty || store.isThinking)
                     .accessibilityIdentifier("path.draft")
                 } footer: {
-                    if let notice { Text(notice) }
-                    else if !store.aiAvailable { Text("On-device AI isn't available here, so you'll get a template to make your own.") }
+                    if let notice {
+                        Text(notice)
+                    } else if !store.aiAvailable { Text("On-device AI isn't available here, so you'll get a template to make your own.") }
                 }
                 if draft != nil {
                     jumpsSection
