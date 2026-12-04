@@ -229,6 +229,8 @@ public final class LifeStore {
         }
         let final = drafts
         mutate { CoachEngine.add(final, in: &$0, at: self.now) }
+        // Something already past its check-in time gets its card now, not on the next launch.
+        refresh()
     }
 
     /// An explicit "add this commitment" (the New commitment sheet). Unlike `say`, it never
@@ -247,6 +249,8 @@ public final class LifeStore {
         }
         let final = drafts
         mutate { CoachEngine.add(final, in: &$0, at: self.now) }
+        // Something already past its check-in time gets its card now, not on the next launch.
+        refresh()
     }
 
     /// A spoken brain dump: sorted into commitments (refined by the capture agent when available)
@@ -267,6 +271,7 @@ public final class LifeStore {
             CoachEngine.add(final.commitments, in: &$0, at: self.now)
             CoachEngine.keepThoughts(final.thoughts, in: &$0, at: self.now)
         }
+        refresh()
     }
 
     public func answer(_ outcome: Outcome, commitmentID: UUID, day: DayKey) {

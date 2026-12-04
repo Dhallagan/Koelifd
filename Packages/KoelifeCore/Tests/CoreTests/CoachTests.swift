@@ -206,4 +206,27 @@ struct NotificationPlanTests {
         let futures = TwoFutures.on(day(2026, 12, 1), in: started([commitment]), calendar: utc)
         #expect(futures.forAntiVision == 1)
     }
+
+    @Test("Finishing a one-off retires its older cards and ignores late answers")
+    func finishedOneOffRetiresCards() {
+        let commitment = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 1)), createdAt: at(2026, 11, 30))
+        var state = started([commitment])
+        for asked in [day(2026, 12, 1), day(2026, 12, 2)] {
+            state.thread.append(ThreadMessage(
+                at: at(2026, 12, 2), author: .coach, text: "Did you apply?",
+                kind: .checkIn(commitmentID: commitment.id, day: asked, answer: nil)
+            ))
+        }
+        CoachEngine.answer(.done, commitmentID: commitment.id, day: day(2026, 12, 2), in: &state, at: at(2026, 12, 2, 19), calendar: utc)
+        CoachEngine.answer(.dropped, commitmentID: commitment.id, day: day(2026, 12, 1), in: &state, at: at(2026, 12, 2, 19), calendar: utc)
+        let open = state.thread.filter {
+            if case .checkIn(_, _, .none) = $0.kind {
+                return true
+            }
+            return false
+        }
+        #expect(open.isEmpty)
+        #expect(state.commitment(commitment.id)?.status == .done)
+        #expect(state.commitment(commitment.id)?.history.count == 1)
+    }
 }

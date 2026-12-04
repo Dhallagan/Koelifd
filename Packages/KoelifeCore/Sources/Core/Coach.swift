@@ -136,11 +136,16 @@ public enum CoachEngine {
     public static func answer(
         _ outcome: Outcome, commitmentID: UUID, day: DayKey, in state: inout LifeState, at now: Date, calendar: Calendar = .current
     ) {
-        guard let commitment = state.commitment(commitmentID) else { return }
+        // A finished or dropped commitment can't be answered again (an old card, a stale notification).
+        guard let commitment = state.commitment(commitmentID), commitment.status == .active else { return }
         Agenda.record(outcome, for: commitmentID, on: day, at: now, in: &state)
-        // Mark every open check-in bubble for this commitment and day as answered.
+        // Mark the open check-in bubbles for this day as answered; once the commitment is
+        // finished, retire its cards from earlier days too.
+        let finished = state.commitment(commitmentID)?.status != .active
         for index in state.thread.indices {
-            if case let .checkIn(id, askedDay, .none) = state.thread[index].kind, id == commitmentID, askedDay == day {
+            if case let .checkIn(id, askedDay, .none) = state.thread[index].kind, id == commitmentID,
+               askedDay == day || finished
+            {
                 state.thread[index].kind = .checkIn(commitmentID: id, day: askedDay, answer: outcome)
             }
         }
