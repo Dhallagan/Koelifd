@@ -224,7 +224,8 @@ public struct TodoRow<Meta: View>: View {
     private let meta: Meta
     private let toggle: (() -> Void)?
 
-    public init(_ title: String, state: CheckState, toggle: (() -> Void)? = nil, @ViewBuilder meta: () -> Meta = { EmptyView() }) {
+    /// `meta` has no default so an unlabeled trailing closure always binds to it, never to `toggle`.
+    public init(_ title: String, state: CheckState, toggle: (() -> Void)? = nil, @ViewBuilder meta: () -> Meta) {
         self.title = title
         self.state = state
         self.toggle = toggle
@@ -251,6 +252,12 @@ public struct TodoRow<Meta: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(state == .done ? "Done" : state == .cancelled ? "Dropped" : "Open")
         .accessibilityAction(named: "Mark done") { toggle?() }
+    }
+}
+
+public extension TodoRow where Meta == EmptyView {
+    init(_ title: String, state: CheckState, toggle: (() -> Void)? = nil) {
+        self.init(title, state: state, toggle: toggle) { EmptyView() }
     }
 }
 
