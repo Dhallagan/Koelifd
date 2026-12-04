@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 // iOS UI layer of Koelife. Depends on the platform-agnostic KoelifeCore package.
 // Build and test with xcodebuild on an iOS Simulator destination (see /ios-build).
 import PackageDescription
