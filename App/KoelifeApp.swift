@@ -51,6 +51,16 @@ struct KoelifeApp: App {
         WindowGroup {
             RootView(store: store)
                 .environment(\.dictation, dictation)
+                // While the app is open, catch check-in times as they pass (notifications may be off).
+                .task(id: scenePhase == .active) {
+                    guard scenePhase == .active else { return }
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(30))
+                        if store.loadState == .ready {
+                            store.refresh()
+                        }
+                    }
+                }
                 .task {
                     appDelegate.store = store
                     if store.loadState == .loading {

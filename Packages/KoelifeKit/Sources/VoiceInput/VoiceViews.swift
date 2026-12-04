@@ -23,7 +23,15 @@ public struct DictateButton: View {
         if let dictation {
             Button {
                 if isMine {
-                    Task { await dictation.stop() }
+                    let prefix = before
+                    Task {
+                        // The last words can land in the same update that ends listening, after
+                        // `isMine` is already false, so apply the final transcript here too.
+                        let final = await dictation.stop()
+                        if let prefix {
+                            text = Dictation.join(prefix, final)
+                        }
+                    }
                 } else {
                     before = text
                     dictation.start(owner: id)
@@ -49,13 +57,15 @@ public struct DictateButton: View {
             .accessibilityIdentifier("\(id).dictate")
             .accessibilityLabel(isMine ? Text("Stop dictation") : Text("Talk instead of typing"))
             .onChange(of: dictation.transcript) { _, spoken in
-                guard isMine, let before else { return }
+                guard dictation.owner == id, let before else { return }
                 text = Dictation.join(before, spoken)
             }
             .onChange(of: dictation.isActive) { _, active in
-                if !active {
-                    before = nil
+                guard !active else { return }
+                if dictation.owner == id, let before, !dictation.transcript.isEmpty {
+                    text = Dictation.join(before, dictation.transcript)
                 }
+                before = nil
             }
             .onDisappear {
                 if isMine {
