@@ -74,6 +74,19 @@ struct LifeStoreTests {
         #expect(store.state.coach.awaitingReasonFor != nil)
     }
 
+    @Test("Autopilot checks only use what's left of the window")
+    func interruptWindowFromNow() async {
+        let now = Date(timeIntervalSince1970: 1_796_300_000)
+        let (store, _) = await makeStore(now: now)
+        store.startReset()
+        _ = await store.startDay(interrupts: 4, from: now.addingTimeInterval(-6 * 3600), to: now.addingTimeInterval(2 * 3600))
+        let times = store.state.reset?.interruptTimes ?? []
+        #expect(times.count == 4)
+        #expect(times.allSatisfy { $0 > now })
+        _ = await store.startDay(interrupts: 4, from: now.addingTimeInterval(-8 * 3600), to: now.addingTimeInterval(-3600))
+        #expect(store.state.reset?.interruptTimes.isEmpty == true)
+    }
+
     @Test("Finishing the reset starts the coach with commitments")
     func finish() async {
         let (store, _) = await makeStore()

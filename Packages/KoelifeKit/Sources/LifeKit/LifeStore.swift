@@ -146,8 +146,11 @@ public final class LifeStore {
     @discardableResult
     public func startDay(interrupts count: Int, from start: Date, to end: Date) async -> Bool {
         let allowed = count > 0 ? await notifications.requestAuthorization() : false
+        // Only the rest of the window counts: a start in the past moves to now, and a window that
+        // has already ended schedules nothing, which keeps the "When" controls on screen to fix it.
+        let from = max(start, now.addingTimeInterval(60))
         mutate { state in
-            state.reset?.interruptTimes = allowed ? NotificationPlanner.interruptTimes(count: count, start: start, end: end) : []
+            state.reset?.interruptTimes = allowed ? NotificationPlanner.interruptTimes(count: count, start: from, end: end) : []
         }
         return allowed
     }
