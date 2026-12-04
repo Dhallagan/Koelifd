@@ -61,6 +61,10 @@ public final class Dictation {
 
     private let engine: any SpeechEngine
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Bumped by every start and cancel; a task only writes state while it is the current session.
+    @ObservationIgnored private var session = 0
+    /// The last cancel's engine shutdown, which the next start waits for.
+    @ObservationIgnored private var teardown: Task<Void, Never>?
 
     public init(engine: any SpeechEngine) {
         self.engine = engine
@@ -73,33 +77,50 @@ public final class Dictation {
         pending = ""
         level = 0
         phase = .starting
+        session += 1
+        let mine = session
+        let teardown = teardown
         task = Task { [engine] in
+            // A cancelled session's engine.stop() must finish before this one starts the mic,
+            // and nothing an old session does afterwards may touch this one's state.
+            await teardown?.value
             guard await engine.authorize() else {
-                phase = .denied
+                end(mine, as: .denied)
                 return
             }
+            guard session == mine else { return }
             phase = .listening
             startedAt = .now
             do {
-                for try await event in engine.events() {
-                    switch event {
-                    case let .partial(text): pending = text
-                    case let .final(text):
-                        settled = Self.join(settled, text)
-                        pending = ""
-                    case let .level(value): level = value
-                    }
+                for try await event in engine.events() where session == mine {
+                    handle(event)
                 }
-                if phase == .listening {
-                    phase = .idle
-                }
+                end(mine, as: .idle, onlyIfListening: true)
             } catch is CancellationError {
-                phase = .idle
+                end(mine, as: .idle)
             } catch {
-                phase = .failed(error.localizedDescription)
+                end(mine, as: .failed(error.localizedDescription))
             }
-            level = 0
         }
+    }
+
+    private func handle(_ event: SpeechEvent) {
+        switch event {
+        case let .partial(text): pending = text
+        case let .final(text):
+            settled = Self.join(settled, text)
+            pending = ""
+        case let .level(value): level = value
+        }
+    }
+
+    /// Settles the phase, but only for the session that is still current.
+    private func end(_ mine: Int, as final: Phase, onlyIfListening: Bool = false) {
+        guard session == mine else { return }
+        if !onlyIfListening || phase == .listening {
+            phase = final
+        }
+        level = 0
     }
 
     /// Stops listening, waits for the last words to settle, and returns the whole transcript.
@@ -118,7 +139,12 @@ public final class Dictation {
 
     public func cancel() {
         task?.cancel()
-        Task { [engine] in await engine.stop() }
+        session += 1
+        let previous = teardown
+        teardown = Task { [engine] in
+            await previous?.value
+            await engine.stop()
+        }
         phase = .idle
         settled = ""
         pending = ""
