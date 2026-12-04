@@ -108,7 +108,7 @@ public struct CommitmentParser: Sendable {
         }
 
         // Time: "at 7", "at 7am", "at 7:30 pm", "by 5pm"
-        if let groups = remove(#"\s(?:at|by|@)\s?(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.|p\.m\.)?(?=\s)"#) {
+        if let groups = remove(#"\s(?:at|by|@)\s?(\d{1,2})(?::(\d{2}))?\s?(am|pm|a\.m\.?|p\.m\.?)?(?=\s)"#) {
             var hour = Int(groups[1]) ?? 9
             let minute = Int(groups[2]) ?? 0
             let meridiem = groups[3].replacingOccurrences(of: ".", with: "")

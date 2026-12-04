@@ -35,6 +35,12 @@ struct ParserTests {
         #expect(drafts.first?.title == "Write")
     }
 
+    @Test("A typed 'p.m.' at the end still means the evening")
+    func trailingDottedMeridiem() {
+        let drafts = parser.parse("Call mom tomorrow at 9 p.m.", today: wednesday)
+        #expect(drafts == [.init(title: "Call mom", schedule: .once(due: day(2026, 12, 3)), checkInTime: TimeOfDay(hour: 21))])
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)
