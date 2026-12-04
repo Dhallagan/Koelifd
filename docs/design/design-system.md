@@ -64,6 +64,10 @@ Spacing xs 4, s 8, m 12, l 16, xl 24, xxl 32. Radius: checkbox 5, tag 6, card 12
 
 System bars, tab bar, sheets, the coach input bar, Magic Plus and the one primary button per screen (`.glassProminent`, accent tint). Content stays opaque.
 
+## Icon and art
+
+App icon "The jump": an original engraved well of fine burin lines with one bead falling in (the bead from Koe's Waiting tile), light and dark variants in `AppIcon.appiconset`. The reset intro uses the same engraving as a hero (`ResetHero`). Both are drawn by `docs/design/art/vortex.js`, so they can be redrawn at any size. Inspired by, not copied from, the engraved header on Ben Louis's X profile; that image is not licensed for reuse.
+
 ## Iconography
 
 SF Symbols. Tabs: Koe `bubble.left.and.bubble.right`, Two Futures `star`. Accents: `star.fill` (vision, Today), `moon.fill` (refused life, evening), `flag.fill` (due), `calendar` (tomorrow), `bell` (check-in time), `repeat` (habit), `sparkles` (AI help only).

@@ -42,6 +42,14 @@ struct ResetIntroView: View {
 
     var body: some View {
         ScrollView {
+            // The engraved well (App/Assets.xcassets/ResetHero, drawn by docs/design/art/vortex.js).
+            Image("ResetHero")
+                .resizable()
+                .scaledToFill()
+                .frame(height: 260)
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 ListTitle("One honest day", symbol: "sun.horizon.fill", color: Theme.Colors.star)
                 Text("A morning of hard questions, a few interruptions while you go about your day, and an evening where it becomes a plan. Then Koe checks in every day after.")
@@ -65,8 +73,9 @@ struct ResetIntroView: View {
                     .padding(.top, Theme.Spacing.xl)
             }
             .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.top, Theme.Spacing.xxl)
+            .padding(.top, Theme.Spacing.xl)
         }
+        .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: Theme.Spacing.m) {
                 Button { store.startReset() } label: {
