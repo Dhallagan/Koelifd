@@ -125,9 +125,10 @@ public enum CoachEngine {
         }
 
         let reviewTime = state.settings.eveningReview.on(today, calendar: calendar)
-        if now >= reviewTime, state.coach.lastFutures != today, !Agenda.items(for: today, in: state, calendar: calendar).isEmpty {
+        // Review any day with something on it, including one-offs already finished today.
+        let futures = TwoFutures.on(today, in: state, calendar: calendar)
+        if now >= reviewTime, state.coach.lastFutures != today, futures.forVision + futures.forAntiVision + futures.open > 0 {
             state.coach.lastFutures = today
-            let futures = TwoFutures.on(today, in: state, calendar: calendar)
             state.thread.append(ThreadMessage(at: now, author: .coach, text: futures.headline, kind: .futures(day: today)))
         }
     }

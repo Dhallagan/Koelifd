@@ -255,4 +255,18 @@ struct NotificationPlanTests {
         }
         #expect(answers == [.done])
     }
+
+    @Test("The evening review still posts when every one-off was finished today")
+    func reviewAfterFinishingEverything() {
+        let commitment = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 2)), createdAt: at(2026, 12, 1))
+        var state = started([commitment])
+        CoachEngine.answer(.done, commitmentID: commitment.id, day: day(2026, 12, 2), in: &state, at: at(2026, 12, 2, 12), calendar: utc)
+        CoachEngine.refresh(&state, at: at(2026, 12, 2, 23), calendar: utc)
+        #expect(state.thread.contains {
+            if case .futures = $0.kind {
+                return true
+            }
+            return false
+        })
+    }
 }
