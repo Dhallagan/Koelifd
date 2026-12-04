@@ -32,6 +32,7 @@ public final class LifeStore {
     private let captureAgent: CaptureAgent
     private let pathAgent: PathAgent
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
     private let logger = Logger(subsystem: "app.koelife", category: "store")
 
     public init(
@@ -56,7 +57,17 @@ public final class LifeStore {
 
     // MARK: Lifecycle
 
+    /// Safe to call from more than one place at once (app launch and a notification action):
+    /// callers share one read of the saved state.
     public func load() async {
+        if let loadTask { return await loadTask.value }
+        let task = Task { await performLoad() }
+        loadTask = task
+        await task.value
+        loadTask = nil
+    }
+
+    private func performLoad() async {
         loadState = .loading
         do {
             state = try await repository.load()
@@ -99,6 +110,8 @@ public final class LifeStore {
     public func skipReset() {
         mutate { ResetFlow.skip(&$0, at: self.now, calendar: self.calendar) }
         refresh()
+        // Skipping goes straight to the coach, which only works if check-ins can be delivered.
+        Task { _ = await notifications.requestAuthorization(); reschedule() }
     }
 
     public func setAnswer(_ text: String, for promptID: String) {

@@ -87,12 +87,23 @@ public enum PathPlanner {
     static func followCurrent(in state: inout LifeState, at now: Date, calendar: Calendar) {
         guard var path = state.path, let jump = path.current,
               let index = path.jumps.firstIndex(where: { $0.id == jump.id }) else { return }
-        if let id = jump.commitmentID, state.commitment(id)?.status == .active { return }
         let action = jump.firstStep.isBlank ? jump.title : jump.firstStep
         let today = DayKey(now, calendar: calendar)
         var draft = CommitmentParser(calendar: calendar).parse(action, today: today).first
             ?? CommitmentParser.Draft(title: action.trimmed, schedule: .once(due: nil), checkInTime: .evening)
         if case .once(nil) = draft.schedule { draft.schedule = .once(due: today.adding(days: 7, calendar: calendar)) }
+        if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .active {
+            // The first step was edited: follow the new wording and date, keeping the history.
+            // An unchanged title keeps its schedule, so re-saving doesn't push the default due date out.
+            if existing.title != draft.title {
+                state.update(id) {
+                    $0.title = draft.title
+                    $0.schedule = draft.schedule
+                    $0.checkInTime = draft.checkInTime
+                }
+            }
+            return
+        }
         let commitment = Commitment(title: draft.title, notes: "Path: \(jump.title)", schedule: draft.schedule, checkInTime: draft.checkInTime, createdAt: now)
         state.commitments.append(commitment)
         path.jumps[index].commitmentID = commitment.id

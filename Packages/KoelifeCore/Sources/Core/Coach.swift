@@ -266,10 +266,11 @@ public struct TwoFutures: Sendable, Equatable {
 
     public static func on(_ day: DayKey, in state: LifeState, calendar: Calendar = .current) -> TwoFutures {
         let items = Agenda.items(for: day, in: state, calendar: calendar)
-        let doneDropped = state.commitments.filter { $0.status != .active }
+        // Finished or dropped commitments aren't in the agenda any more, but their answers that day still count.
+        let inactive = state.commitments.filter { $0.status != .active }
             .compactMap { $0.checkIn(on: day) }
-        var yes = doneDropped.filter { $0.outcome == .done }.count
-        var against = 0
+        var yes = inactive.filter { $0.outcome == .done }.count
+        var against = inactive.filter { $0.outcome == .notToday }.count
         var open = 0
         for item in items {
             switch item.answeredToday {

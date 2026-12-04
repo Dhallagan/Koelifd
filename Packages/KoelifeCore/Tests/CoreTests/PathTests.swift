@@ -27,6 +27,20 @@ struct PathTests {
         #expect(state.commitment(id)?.notes == "Path: Learn how angel deals work")
     }
 
+    @Test("Editing the current jump's first step updates its commitment instead of keeping the old one")
+    func editedFirstStep() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        var path = try #require(state.path)
+        let id = try #require(path.current?.commitmentID)
+        path.jumps[0].firstStep = "Read 5 term sheets by Sunday"
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.path?.current?.commitmentID == id)
+        #expect(state.commitment(id)?.title == "Read 5 term sheets")
+        #expect(state.commitment(id)?.schedule == .once(due: day(2026, 12, 6)))
+        #expect(state.commitments.count == 1)
+    }
+
     @Test("Blank jumps are dropped and the path is capped")
     func cleans() {
         var path = investorPath()

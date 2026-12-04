@@ -185,4 +185,14 @@ struct NotificationPlanTests {
         #expect(plan.map(\.reference) == ["in2", "in3", "in4"])
         #expect(plan.allSatisfy { $0.category == .interrupt })
     }
+
+    @Test("A Tomorrow still counts against the day after the commitment is finished")
+    func finishedCommitmentKeepsItsMisses() {
+        let commitment = Commitment(
+            title: "Apply", schedule: .daily, status: .done, createdAt: at(2026, 11, 30),
+            history: [CheckIn(day: day(2026, 12, 1), outcome: .notToday, at: at(2026, 12, 1, 20))]
+        )
+        let futures = TwoFutures.on(day(2026, 12, 1), in: started([commitment]), calendar: utc)
+        #expect(futures.forAntiVision == 1)
+    }
 }
