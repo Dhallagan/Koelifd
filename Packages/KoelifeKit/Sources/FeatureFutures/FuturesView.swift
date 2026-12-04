@@ -15,7 +15,10 @@ public struct FuturesView: View {
         self.store = store
     }
 
-    private var today: TwoFutures { TwoFutures.on(store.today, in: store.state, calendar: store.calendar) }
+    private var today: TwoFutures {
+        TwoFutures.on(store.today, in: store.state, calendar: store.calendar)
+    }
+
     private var week: TwoFutures {
         let votes = TwoFutures.week(ending: store.today, in: store.state, calendar: store.calendar)
         return TwoFutures(day: store.today, forVision: votes.forVision, forAntiVision: votes.forAntiVision, open: 0)
@@ -88,7 +91,11 @@ public struct FuturesView: View {
 
     private var dayNumber: Int {
         guard let started = store.state.reset?.finishedAt ?? store.state.commitments.map(\.createdAt).min() else { return 1 }
-        let days = store.calendar.dateComponents([.day], from: store.calendar.startOfDay(for: started), to: store.calendar.startOfDay(for: store.now)).day ?? 0
+        let days = store.calendar.dateComponents(
+            [.day],
+            from: store.calendar.startOfDay(for: started),
+            to: store.calendar.startOfDay(for: store.now)
+        ).day ?? 0
         return days + 1
     }
 
@@ -102,7 +109,9 @@ struct WeekView: View {
     let week: TwoFutures
     let days: [(label: String, share: Double?)]
 
-    private var percent: Int { Int((week.needle * 100).rounded()) }
+    private var percent: Int {
+        Int((week.needle * 100).rounded())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
@@ -156,14 +165,26 @@ struct TodayVotes: View {
         ForEach(items) { item in
             let state: CheckState = item.answeredToday == .done ? .done : item.answeredToday == .dropped ? .cancelled : .open
             HStack(alignment: .top) {
-                TodoRow(item.commitment.title, state: state, toggle: state == .open ? { store.answer(.done, commitmentID: item.id, day: store.today) } : nil) {
+                TodoRow(
+                    item.commitment.title,
+                    state: state,
+                    toggle: state == .open ? { store.answer(.done, commitmentID: item.id, day: store.today) } : nil
+                ) {
                     HStack(spacing: Theme.Spacing.xs) {
                         Tag(item.commitment.checkInTime.description, symbol: "bell")
-                        if item.isOverdue { Tag(String(localized: "Overdue"), symbol: "flag.fill", color: Theme.Colors.deadline) }
-                        if item.answeredToday == .notToday { Tag(String(localized: "Tomorrow"), symbol: "calendar", color: Theme.Colors.someday) }
+                        if item.isOverdue {
+                            Tag(String(localized: "Overdue"), symbol: "flag.fill", color: Theme.Colors.deadline)
+                        }
+                        if item.answeredToday == .notToday {
+                            Tag(
+                                String(localized: "Tomorrow"),
+                                symbol: "calendar",
+                                color: Theme.Colors.someday
+                            )
+                        }
                     }
                 }
-                if state == .open && item.answeredToday == nil {
+                if state == .open, item.answeredToday == nil {
                     Button("Tomorrow", systemImage: "calendar") { store.answer(.notToday, commitmentID: item.id, day: store.today) }
                         .labelStyle(.iconOnly)
                         .foregroundStyle(Theme.Colors.someday)
@@ -184,7 +205,7 @@ enum WeekVotes {
         let start = mondayFirst.dateInterval(of: .weekOfYear, for: todayDate)?.start ?? todayDate
         let startKey = DayKey(start, calendar: calendar)
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
-        return (0..<7).map { offset in
+        return (0 ..< 7).map { offset in
             let day = startKey.adding(days: offset, calendar: calendar)
             let weekday = calendar.component(.weekday, from: day.date(calendar: calendar))
             let label = symbols[(weekday - 1) % symbols.count]

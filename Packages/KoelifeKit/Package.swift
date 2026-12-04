@@ -25,9 +25,18 @@ let package = Package(
             .product(name: "AgentKit", package: "KoelifeCore"),
         ]),
         .target(name: "VoiceInput", dependencies: ["DesignSystem"]),
-        .target(name: "FeatureReset", dependencies: ["LifeKit", "DesignSystem", "VoiceInput", .product(name: "Core", package: "KoelifeCore")]),
-        .target(name: "FeatureCoach", dependencies: ["LifeKit", "DesignSystem", "VoiceInput", .product(name: "Core", package: "KoelifeCore")]),
-        .target(name: "FeatureFutures", dependencies: ["LifeKit", "DesignSystem", "VoiceInput", .product(name: "Core", package: "KoelifeCore")]),
+        .target(
+            name: "FeatureReset",
+            dependencies: ["LifeKit", "DesignSystem", "VoiceInput", .product(name: "Core", package: "KoelifeCore")]
+        ),
+        .target(
+            name: "FeatureCoach",
+            dependencies: ["LifeKit", "DesignSystem", "VoiceInput", .product(name: "Core", package: "KoelifeCore")]
+        ),
+        .target(
+            name: "FeatureFutures",
+            dependencies: ["LifeKit", "DesignSystem", "VoiceInput", .product(name: "Core", package: "KoelifeCore")]
+        ),
         .testTarget(name: "LifeKitTests", dependencies: [
             "LifeKit",
             .product(name: "Core", package: "KoelifeCore"),

@@ -50,7 +50,9 @@ public struct StatusTile: View {
 
     public init(_ activity: KoeActivity, size: CGFloat? = nil) {
         self.activity = activity
-        if let size { _size = ScaledMetric(wrappedValue: size, relativeTo: .body) }
+        if let size {
+            _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+        }
     }
 
     public var body: some View {
@@ -73,7 +75,9 @@ public struct StatusTile: View {
 public struct StatusRow: View {
     private let activity: KoeActivity
 
-    public init(_ activity: KoeActivity) { self.activity = activity }
+    public init(_ activity: KoeActivity) {
+        self.activity = activity
+    }
 
     public var body: some View {
         HStack(spacing: Theme.Spacing.m) {
@@ -133,7 +137,7 @@ enum Glyph {
     /// A short list whose boxes tick one by one, then reset.
     private static func planning(_ time: TimeInterval, _ canvas: inout GraphicsContext, _ unit: CGFloat) {
         let ticked = Int(phase(time, period: 3) * 4)
-        for index in 0..<3 {
+        for index in 0 ..< 3 {
             let y = unit * (0.12 + CGFloat(index) * 0.3)
             let box = CGRect(x: 0, y: y, width: unit * 0.2, height: unit * 0.2)
             let done = index < ticked
@@ -180,7 +184,11 @@ enum Glyph {
             check.move(to: CGPoint(x: unit * 0.3, y: unit * 0.52))
             check.addLine(to: CGPoint(x: unit * 0.45, y: unit * 0.66))
             check.addLine(to: CGPoint(x: unit * 0.71, y: unit * 0.38))
-            canvas.stroke(check.trimmedPath(from: 0, to: tick), with: ink, style: StrokeStyle(lineWidth: unit * 0.08, lineCap: .round, lineJoin: .round))
+            canvas.stroke(
+                check.trimmedPath(from: 0, to: tick),
+                with: ink,
+                style: StrokeStyle(lineWidth: unit * 0.08, lineCap: .round, lineJoin: .round)
+            )
         }
     }
 
@@ -200,7 +208,7 @@ enum Glyph {
     private static func waiting(_ time: TimeInterval, _ canvas: inout GraphicsContext, _ unit: CGFloat) {
         let progress = phase(time, period: 3.2)
         let x = unit / 2
-        for index in 0..<5 {
+        for index in 0 ..< 5 {
             let y = unit * (0.04 + CGFloat(index) * 0.09)
             canvas.fill(Path(ellipseIn: CGRect(x: x - unit * 0.035, y: y, width: unit * 0.07, height: unit * 0.07)), with: dim)
         }
@@ -225,10 +233,10 @@ enum Glyph {
         }
         HStack(spacing: 24) {
             StatusTile(.checking)
-            StatusTile(.waiting(until: .now.addingTimeInterval(3_600)))
+            StatusTile(.waiting(until: .now.addingTimeInterval(3600)))
             StatusTile(.listening)
         }
-        StatusRow(.waiting(until: .now.addingTimeInterval(3_600)))
+        StatusRow(.waiting(until: .now.addingTimeInterval(3600)))
     }
     .padding()
     .background(Theme.Colors.ground)
@@ -246,7 +254,7 @@ public struct DotPager: View {
 
     public var body: some View {
         HStack(spacing: 5) {
-            ForEach(0..<count, id: \.self) { dot in
+            ForEach(0 ..< count, id: \.self) { dot in
                 Capsule()
                     .fill(dot == index ? Theme.Colors.accent : dot < index ? Theme.Colors.someday : Theme.Colors.checkboxStroke)
                     .frame(width: dot == index ? 14 : 5, height: 5)

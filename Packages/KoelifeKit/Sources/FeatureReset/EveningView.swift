@@ -73,12 +73,14 @@ struct PlanFormView: View {
     let store: LifeStore
     @State private var notice: String?
 
-    private var plan: PlanDraft { store.state.reset?.plan ?? PlanDraft() }
+    private var plan: PlanDraft {
+        store.state.reset?.plan ?? PlanDraft()
+    }
 
     /// How much of the plan is written, for the title's pie.
     private var completeness: Double {
         let parts = [!plan.identity.isEmpty, !plan.yearGoal.isEmpty, !plan.monthFocus.isEmpty, !plan.filledCommitments.isEmpty]
-        return Double(parts.filter { $0 }.count) / Double(parts.count)
+        return Double(parts.filter(\.self).count) / Double(parts.count)
     }
 
     private func field(_ keyPath: WritableKeyPath<PlanDraft, String>) -> Binding<String> {
@@ -88,7 +90,11 @@ struct PlanFormView: View {
     private func commitment(_ index: Int) -> Binding<String> {
         Binding(
             get: { index < plan.commitments.count ? plan.commitments[index] : "" },
-            set: { value in store.updatePlan { if index < $0.commitments.count { $0.commitments[index] = value } } }
+            set: { value in store.updatePlan {
+                if index < $0.commitments.count {
+                    $0.commitments[index] = value
+                }
+            } }
         )
     }
 
@@ -99,7 +105,7 @@ struct PlanFormView: View {
                     ProgressPie(completeness, size: 24)
                     Text("Your plan").font(.listTitle).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    if store.aiAvailable && store.state.settings.aiHelpEnabled {
+                    if store.aiAvailable, store.state.settings.aiHelpEnabled {
                         Button {
                             Task { notice = await store.suggestPlan() }
                         } label: {
@@ -109,16 +115,30 @@ struct PlanFormView: View {
                         .accessibilityIdentifier("plan.suggest")
                     }
                 }
-                if let notice { Text(notice).font(.meta).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s) }
-                PlanField(symbol: "star.fill", color: Theme.Colors.star, label: "I am…", placeholder: "a writer who ships every week", text: field(\.identity))
-                    .accessibilityIdentifier("plan.identity")
-                PlanField(symbol: "flag.fill", color: Theme.Colors.deadline, label: "This year", placeholder: "One goal for the year", text: field(\.yearGoal))
-                    .accessibilityIdentifier("plan.year")
+                if let notice {
+                    Text(notice).font(.meta).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s)
+                }
+                PlanField(
+                    symbol: "star.fill",
+                    color: Theme.Colors.star,
+                    label: "I am…",
+                    placeholder: "a writer who ships every week",
+                    text: field(\.identity)
+                )
+                .accessibilityIdentifier("plan.identity")
+                PlanField(
+                    symbol: "flag.fill",
+                    color: Theme.Colors.deadline,
+                    label: "This year",
+                    placeholder: "One goal for the year",
+                    text: field(\.yearGoal)
+                )
+                .accessibilityIdentifier("plan.year")
                 PlanField(
                     symbol: "calendar", color: Theme.Colors.accent, label: "This month",
                     placeholder: "One project that moves you toward it", text: field(\.monthFocus)
                 )
-                    .accessibilityIdentifier("plan.month")
+                .accessibilityIdentifier("plan.month")
                 ListHeading("Koe will check in on")
                 ForEach(plan.commitments.indices, id: \.self) { index in
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {

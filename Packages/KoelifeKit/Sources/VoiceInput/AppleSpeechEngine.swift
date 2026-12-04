@@ -120,7 +120,7 @@ private final class AudioTap: @unchecked Sendable {
         inputs: AsyncStream<AnalyzerInput>.Continuation,
         events: AsyncThrowingStream<SpeechEvent, Error>.Continuation
     ) {
-        self.converter = source == target ? nil : AVAudioConverter(from: source, to: target)
+        converter = source == target ? nil : AVAudioConverter(from: source, to: target)
         self.target = target
         self.inputs = inputs
         self.events = events
@@ -146,7 +146,9 @@ private final class AudioTap: @unchecked Sendable {
             status.pointee = .haveData
             return buffer
         }
-        if error == nil { inputs.yield(AnalyzerInput(buffer: converted)) }
+        if error == nil {
+            inputs.yield(AnalyzerInput(buffer: converted))
+        }
     }
 
     /// RMS of the first channel mapped from -50...0 dB to 0...1, at most 20 times a second.
@@ -155,7 +157,9 @@ private final class AudioTap: @unchecked Sendable {
         guard now.timeIntervalSince(lastLevel) > 0.05, let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
         lastLevel = now
         var sum: Float = 0
-        for index in 0..<Int(buffer.frameLength) { sum += samples[index] * samples[index] }
+        for index in 0 ..< Int(buffer.frameLength) {
+            sum += samples[index] * samples[index]
+        }
         let rms = sqrt(sum / Float(buffer.frameLength))
         let decibels = 20 * log10(max(rms, 0.000_01))
         events.yield(.level(Double(min(max((decibels + 50) / 50, 0), 1))))

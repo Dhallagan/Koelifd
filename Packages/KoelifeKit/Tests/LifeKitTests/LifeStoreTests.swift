@@ -36,7 +36,7 @@ struct LifeStoreTests {
     }
 
     @Test("Save failure shows an error and keeps the text; retry clears it")
-    func saveFailure() async throws {
+    func saveFailure() async {
         let repo = InMemoryLifeRepository(LifeState(), failNextSave: true)
         let (store, _) = await makeStore(repository: repo)
         store.startReset()

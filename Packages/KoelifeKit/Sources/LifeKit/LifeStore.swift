@@ -45,22 +45,32 @@ public final class LifeStore {
         self.repository = repository
         self.clock = clock
         self.notifications = notifications
-        self.planAgent = PlanAgent(model: model)
-        self.captureAgent = CaptureAgent(model: model, calendar: clock.calendar)
-        self.pathAgent = PathAgent(model: model)
-        self.state = initialState
+        planAgent = PlanAgent(model: model)
+        captureAgent = CaptureAgent(model: model, calendar: clock.calendar)
+        pathAgent = PathAgent(model: model)
+        state = initialState
     }
 
-    public var now: Date { clock.now }
-    public var calendar: Calendar { clock.calendar }
-    public var today: DayKey { DayKey(clock.now, calendar: clock.calendar) }
+    public var now: Date {
+        clock.now
+    }
+
+    public var calendar: Calendar {
+        clock.calendar
+    }
+
+    public var today: DayKey {
+        DayKey(clock.now, calendar: clock.calendar)
+    }
 
     // MARK: Lifecycle
 
     /// Safe to call from more than one place at once (app launch and a notification action):
     /// callers share one read of the saved state.
     public func load() async {
-        if let loadTask { return await loadTask.value }
+        if let loadTask {
+            return await loadTask.value
+        }
         let task = Task { await performLoad() }
         loadTask = task
         await task.value
@@ -172,10 +182,18 @@ public final class LifeStore {
         do {
             let suggestion = try await planAgent.suggest(for: session)
             updatePlan { plan in
-                if plan.identity.isEmpty { plan.identity = suggestion.identity }
-                if plan.yearGoal.isEmpty { plan.yearGoal = suggestion.yearGoal }
-                if plan.monthFocus.isEmpty { plan.monthFocus = suggestion.monthFocus }
-                if plan.filledCommitments.isEmpty { plan.commitments = suggestion.commitments }
+                if plan.identity.isEmpty {
+                    plan.identity = suggestion.identity
+                }
+                if plan.yearGoal.isEmpty {
+                    plan.yearGoal = suggestion.yearGoal
+                }
+                if plan.monthFocus.isEmpty {
+                    plan.monthFocus = suggestion.monthFocus
+                }
+                if plan.filledCommitments.isEmpty {
+                    plan.commitments = suggestion.commitments
+                }
             }
             return nil
         } catch AgentError.timedOut {
@@ -189,7 +207,9 @@ public final class LifeStore {
     public func finishReset() -> Bool {
         var finished = false
         mutate { finished = ResetFlow.finish(&$0, at: self.now, calendar: self.calendar) }
-        if finished { Task { _ = await notifications.requestAuthorization(); reschedule() } }
+        if finished {
+            Task { _ = await notifications.requestAuthorization(); reschedule() }
+        }
         return finished
     }
 
@@ -200,7 +220,7 @@ public final class LifeStore {
         let awaitingReason = state.coach.awaitingReasonFor != nil
         mutate { drafts = CoachEngine.userSaid(text, in: &$0, at: self.now, calendar: self.calendar) }
         guard !awaitingReason else { return }
-        if aiAvailable && state.settings.aiHelpEnabled {
+        if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
             drafts = await captureAgent.extract(text, today: today, fallback: drafts)
             isThinking = false
@@ -217,7 +237,7 @@ public final class LifeStore {
         guard state.coach.awaitingReasonFor == nil else { return await say(text) }
         var sorted = BrainDump.sort(text, today: today, calendar: calendar)
         mutate { $0.thread.append(ThreadMessage(at: self.now, author: .user, text: text, kind: .voiceNote(seconds: seconds))) }
-        if aiAvailable && state.settings.aiHelpEnabled {
+        if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
             sorted.commitments = await captureAgent.extract(text, today: today, fallback: sorted.commitments)
             isThinking = false
@@ -255,7 +275,7 @@ public final class LifeStore {
     /// Returns the draft to edit (nothing is saved until `savePath`) and an optional notice.
     public func draftPath(destination: String, startingPoint: String) async -> (PathMap, String?) {
         let fallback = PathPlanner.template(destination: destination, startingPoint: startingPoint, at: now)
-        guard aiAvailable && state.settings.aiHelpEnabled else { return (fallback, nil) }
+        guard aiAvailable, state.settings.aiHelpEnabled else { return (fallback, nil) }
         isThinking = true
         defer { isThinking = false }
         do {
@@ -290,7 +310,9 @@ public final class LifeStore {
         guard copy != state else { return }
         state = copy
         scheduleSave()
-        if shouldReschedule { reschedule() }
+        if shouldReschedule {
+            reschedule()
+        }
     }
 
     private func scheduleSave() {
@@ -314,7 +336,7 @@ public final class LifeStore {
 
     private func reschedule() {
         let plan = NotificationPlanner.plan(for: state, from: now, calendar: calendar)
-        let notifications = self.notifications
+        let notifications = notifications
         Task { await notifications.replaceAll(with: plan) }
     }
 }
@@ -322,7 +344,13 @@ public final class LifeStore {
 /// Does nothing. For previews, tests and `-ui-testing`.
 public struct NoNotifications: NotificationScheduling {
     public let allow: Bool
-    public init(allow: Bool = true) { self.allow = allow }
-    public func requestAuthorization() async -> Bool { allow }
-    public func replaceAll(with plan: [PlannedNotification]) async {}
+    public init(allow: Bool = true) {
+        self.allow = allow
+    }
+
+    public func requestAuthorization() async -> Bool {
+        allow
+    }
+
+    public func replaceAll(with _: [PlannedNotification]) async {}
 }

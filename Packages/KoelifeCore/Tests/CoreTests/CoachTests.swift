@@ -75,7 +75,13 @@ struct CoachTests {
         state.coach.lastBriefing = day(2026, 12, 2)
         CoachEngine.refresh(&state, at: at(2026, 12, 2, 10), calendar: utc)
         CoachEngine.refresh(&state, at: at(2026, 12, 2, 11), calendar: utc)
-        let nudges = state.thread.filter { if case .nudge = $0.kind { return true } else { return false } }
+        let nudges = state.thread.filter {
+            if case .nudge = $0.kind {
+                true
+            } else {
+                false
+            }
+        }
         #expect(nudges.count == 1)
         #expect(nudges[0].text.contains("Scrolling through the best hours of my life."))
     }
@@ -114,7 +120,12 @@ struct ResetTests {
     @Test("Plan lists what's missing")
     func planValidation() {
         #expect(PlanDraft().missing.count == 4)
-        let ready = PlanDraft(identity: "I am a writer", yearGoal: "Go independent", monthFocus: "4 essays", commitments: ["write daily", ""])
+        let ready = PlanDraft(
+            identity: "I am a writer",
+            yearGoal: "Go independent",
+            monthFocus: "4 essays",
+            commitments: ["write daily", ""]
+        )
         #expect(ready.isReady)
     }
 

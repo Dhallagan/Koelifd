@@ -26,7 +26,9 @@ struct MessageView: View {
             }
         case let .added(ids, undone):
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                if !message.text.isEmpty { Bubble(text: message.text, author: .coach) }
+                if !message.text.isEmpty {
+                    Bubble(text: message.text, author: .coach)
+                }
                 if !undone {
                     TrackingCard(commitments: ids.compactMap(store.state.commitment)) {
                         store.undo(messageID: message.id)
@@ -55,14 +57,19 @@ struct Bubble: View {
     let text: String
     let author: ThreadMessage.Author
 
-    private var isUser: Bool { author == .user }
+    private var isUser: Bool {
+        author == .user
+    }
 
     var body: some View {
         Text(text)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .foregroundStyle(isUser ? Theme.Colors.onUserBubble : Color.primary)
-            .background(isUser ? Theme.Colors.userBubble : Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous))
+            .background(
+                isUser ? Theme.Colors.userBubble : Theme.Colors.coachBubble,
+                in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous)
+            )
             .containerRelativeFrame(.horizontal, alignment: isUser ? .trailing : .leading) { width, _ in width * 0.8 }
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             .textSelection(.enabled)
@@ -121,7 +128,10 @@ struct CheckInCard: View {
                 .transition(.asymmetric(insertion: .push(from: .trailing), removal: .opacity))
             } else {
                 card
-                    .transition(.asymmetric(insertion: .opacity, removal: .move(edge: drag > 0 ? .trailing : .leading).combined(with: .opacity)))
+                    .transition(.asymmetric(
+                        insertion: .opacity,
+                        removal: .move(edge: drag > 0 ? .trailing : .leading).combined(with: .opacity)
+                    ))
             }
         }
         .animation(reduceMotion ? .default : .spring(duration: 0.45, bounce: 0.2), value: answer)
@@ -245,11 +255,11 @@ struct FuturesBubble: View {
         Button(action: open) {
             OpenCard {
                 HStack(spacing: Theme.Spacing.m) {
-                ProgressPie(futures.needle, color: Theme.Colors.star, size: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
-                    Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
-                }
+                    ProgressPie(futures.needle, color: Theme.Colors.star, size: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                        Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
+                    }
                 }
             }
         }
@@ -269,13 +279,15 @@ struct VoiceNoteBubble: View {
             HStack(spacing: 6) {
                 Image(systemName: "waveform")
                 Text("Brain dump")
-                if seconds > 0 { Text("· \(seconds / 60):\(String(format: "%02d", seconds % 60))").monospacedDigit() }
+                if seconds > 0 {
+                    Text("· \(seconds / 60):\(String(format: "%02d", seconds % 60))").monospacedDigit()
+                }
             }
             .font(.caption.weight(.semibold))
             .opacity(0.7)
             Text(text)
                 .lineLimit(expanded ? nil : 4)
-            if !expanded && text.count > 160 {
+            if !expanded, text.count > 160 {
                 Button("Show all") { withAnimation(.snappy) { expanded = true } }
                     .font(.caption.weight(.semibold))
                     .opacity(0.7)

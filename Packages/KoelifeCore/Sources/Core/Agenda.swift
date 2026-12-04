@@ -3,7 +3,10 @@ import Foundation
 /// Pure rules for what to ask about, when. The agent's "memory" of what you said you'd do.
 public enum Agenda {
     public struct Item: Sendable, Equatable, Identifiable {
-        public var id: UUID { commitment.id }
+        public var id: UUID {
+            commitment.id
+        }
+
         public let commitment: Commitment
         /// How many due days in a row went by without it being done (0 = first ask).
         public let missedInARow: Int
@@ -33,7 +36,9 @@ public enum Agenda {
                 )
             }
             .sorted { lhs, rhs in
-                if lhs.isOverdue != rhs.isOverdue { return lhs.isOverdue }
+                if lhs.isOverdue != rhs.isOverdue {
+                    return lhs.isOverdue
+                }
                 return lhs.commitment.checkInTime < rhs.commitment.checkInTime
             }
     }
@@ -51,7 +56,9 @@ public enum Agenda {
     }
 
     static func isOverdue(_ commitment: Commitment, on day: DayKey) -> Bool {
-        if case .once(let due?) = commitment.schedule { return due < day }
+        if case let .once(due?) = commitment.schedule {
+            return due < day
+        }
         return false
     }
 
@@ -65,7 +72,9 @@ public enum Agenda {
             guardDays += 1
             defer { cursor = cursor.adding(days: -1, calendar: calendar) }
             guard commitment.schedule.isDue(on: cursor, calendar: calendar) else { continue }
-            if commitment.checkIn(on: cursor)?.outcome == .done { break }
+            if commitment.checkIn(on: cursor)?.outcome == .done {
+                break
+            }
             count += 1
         }
         return count
@@ -99,7 +108,9 @@ public enum Agenda {
             case .dropped:
                 commitment.status = .dropped
             case .done:
-                if !commitment.schedule.isRecurring { commitment.status = .done }
+                if !commitment.schedule.isRecurring {
+                    commitment.status = .done
+                }
             case .notToday:
                 break
             }
@@ -140,8 +151,12 @@ public enum CheckInVoice {
         guard let first = text.first else { return text }
         // Keep acronyms and names like "I" or "AWS" as written.
         let second = text.dropFirst().first
-        if first.isUppercase, let second, second.isUppercase { return text }
-        if text.hasPrefix("I ") { return text }
+        if first.isUppercase, let second, second.isUppercase {
+            return text
+        }
+        if text.hasPrefix("I ") {
+            return text
+        }
         return first.lowercased() + text.dropFirst()
     }
 }

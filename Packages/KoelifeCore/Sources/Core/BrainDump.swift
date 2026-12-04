@@ -44,7 +44,7 @@ public enum BrainDump {
 
     /// "Okay so I need to…" → "I need to…": spoken lead-ins that aren't part of the thought.
     static func withoutLeadIn(_ clause: String) -> String {
-        let leadIns: Set<String> = ["okay", "ok", "so", "and", "yeah", "alright", "right", "also", "well", "anyway", "then"]
+        let leadIns: Set = ["okay", "ok", "so", "and", "yeah", "alright", "right", "also", "well", "anyway", "then"]
         var words = clause.split(whereSeparator: \.isWhitespace).map(String.init)
         while let first = words.first, leadIns.contains(first.lowercased().trimmingCharacters(in: .punctuationCharacters)) {
             words.removeFirst()
@@ -52,8 +52,10 @@ public enum BrainDump {
         return words.joined(separator: " ")
     }
 
-    static func isCommitment(_ clause: String, parser: CommitmentParser, today: DayKey) -> Bool {
-        if CommitmentParser.startsWithAction(clause) { return true }
+    static func isCommitment(_ clause: String, parser _: CommitmentParser, today _: DayKey) -> Bool {
+        if CommitmentParser.startsWithAction(clause) {
+            return true
+        }
         let intent = #"\b(?:i (?:need|have|want|should|gotta|must|will)|i'll|i’ll|remind me|gotta|have to|need to)\b"#
         let when = #"\b(?:today|tonight|tomorrow|by \w+|every ?\w+|daily|weekdays|this (?:week|weekend|morning|evening)|next week|at \d)"#
         let lower = clause.lowercased()

@@ -43,8 +43,13 @@ public struct ResetSession: Codable, Sendable, Equatable {
         self.finishedAt = finishedAt
     }
 
-    public var antiVisionText: String { joined(.antiVision) }
-    public var visionText: String { joined(.vision) }
+    public var antiVisionText: String {
+        joined(.antiVision)
+    }
+
+    public var visionText: String {
+        joined(.vision)
+    }
 
     private func joined(_ section: PromptSection) -> String {
         Prompts.morning
@@ -59,7 +64,9 @@ public struct ResetSession: Codable, Sendable, Equatable {
         let first = text.split(whereSeparator: \.isNewline).first.map(String.init)?.trimmed ?? ""
         guard first.count > maxLength else { return first }
         let cut = first.prefix(maxLength)
-        if let space = cut.lastIndex(of: " ") { return String(cut[..<space]) + "…" }
+        if let space = cut.lastIndex(of: " ") {
+            return String(cut[..<space]) + "…"
+        }
         return String(cut) + "…"
     }
 }
@@ -90,16 +97,28 @@ public struct PlanDraft: Codable, Sendable, Equatable {
     /// What's missing before the plan can be finished. Empty means ready.
     public var missing: [String] {
         var result: [String] = []
-        if identity.isBlank { result.append("Write who you're becoming (\"I am…\").") }
-        if yearGoal.isBlank { result.append("Set one goal for this year.") }
-        if monthFocus.isBlank { result.append("Pick this month's focus.") }
+        if identity.isBlank {
+            result.append("Write who you're becoming (\"I am…\").")
+        }
+        if yearGoal.isBlank {
+            result.append("Set one goal for this year.")
+        }
+        if monthFocus.isBlank {
+            result.append("Pick this month's focus.")
+        }
         let count = filledCommitments.count
-        if count < Self.minCommitments { result.append("Add at least one thing Koe should hold you to.") }
-        if count > Self.maxCommitments { result.append("Keep it to \(Self.maxCommitments) commitments for now.") }
+        if count < Self.minCommitments {
+            result.append("Add at least one thing Koe should hold you to.")
+        }
+        if count > Self.maxCommitments {
+            result.append("Keep it to \(Self.maxCommitments) commitments for now.")
+        }
         return result
     }
 
-    public var isReady: Bool { missing.isEmpty }
+    public var isReady: Bool {
+        missing.isEmpty
+    }
 }
 
 public enum ResetFlow {
@@ -135,7 +154,7 @@ public enum ResetFlow {
     }
 
     /// Skips the reset and goes straight to the coach.
-    public static func skip(_ state: inout LifeState, at now: Date, calendar: Calendar = .current) {
+    public static func skip(_ state: inout LifeState, at now: Date, calendar _: Calendar = .current) {
         state.settings.onboardingDone = true
         state.thread.append(ThreadMessage(
             at: now, author: .coach,
@@ -173,7 +192,11 @@ public enum Prompts {
             id: "av3", section: .antiVision,
             text: "Nothing changes for five years. Describe an ordinary Tuesday. Where do you wake up? How does your body feel? What do you dread?"
         ),
-        Prompt(id: "av4", section: .antiVision, text: "Ten years on, still unchanged. What did you miss? Who stopped expecting more of you?"),
+        Prompt(
+            id: "av4",
+            section: .antiVision,
+            text: "Ten years on, still unchanged. What did you miss? Who stopped expecting more of you?"
+        ),
         Prompt(id: "av5", section: .antiVision, text: "Who do you know who is already living that future? What has it cost them?"),
         Prompt(
             id: "v1", section: .vision,

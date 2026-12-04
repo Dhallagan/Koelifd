@@ -10,15 +10,25 @@ struct UserNotificationScheduler: NotificationScheduling {
     static let dropAction = "koelife.drop"
 
     static var categories: Set<UNNotificationCategory> {
-        let done = UNNotificationAction(identifier: doneAction, title: String(localized: "Done"), options: [], icon: .init(systemImageName: "checkmark"))
+        let done = UNNotificationAction(
+            identifier: doneAction,
+            title: String(localized: "Done"),
+            options: [],
+            icon: .init(systemImageName: "checkmark")
+        )
         let tomorrow = UNNotificationAction(
-            identifier: tomorrowAction, title: String(localized: "Tomorrow"), options: [], icon: .init(systemImageName: "arrow.uturn.forward")
+            identifier: tomorrowAction, title: String(localized: "Tomorrow"), options: [],
+            icon: .init(systemImageName: "arrow.uturn.forward")
         )
         let drop = UNNotificationAction(
             identifier: dropAction, title: String(localized: "Drop"), options: [.destructive], icon: .init(systemImageName: "xmark")
         )
         return [
-            UNNotificationCategory(identifier: PlannedNotification.Category.checkIn.rawValue, actions: [done, tomorrow, drop], intentIdentifiers: []),
+            UNNotificationCategory(
+                identifier: PlannedNotification.Category.checkIn.rawValue,
+                actions: [done, tomorrow, drop],
+                intentIdentifiers: []
+            ),
             UNNotificationCategory(identifier: PlannedNotification.Category.interrupt.rawValue, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: PlannedNotification.Category.coach.rawValue, actions: [], intentIdentifiers: []),
         ]

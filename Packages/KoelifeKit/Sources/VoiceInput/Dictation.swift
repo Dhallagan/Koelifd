@@ -51,8 +51,13 @@ public final class Dictation {
     /// Who started the current dictation, so only that field follows the words.
     public private(set) var owner: String?
 
-    public var transcript: String { Self.join(settled, pending) }
-    public var isActive: Bool { phase == .starting || phase == .listening }
+    public var transcript: String {
+        Self.join(settled, pending)
+    }
+
+    public var isActive: Bool {
+        phase == .starting || phase == .listening
+    }
 
     private let engine: any SpeechEngine
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -85,7 +90,9 @@ public final class Dictation {
                     case let .level(value): level = value
                     }
                 }
-                if phase == .listening { phase = .idle }
+                if phase == .listening {
+                    phase = .idle
+                }
             } catch is CancellationError {
                 phase = .idle
             } catch {
@@ -128,8 +135,12 @@ public final class Dictation {
     static func join(_ lhs: String, _ rhs: String) -> String {
         let left = lhs.trimmingCharacters(in: .whitespaces)
         let right = rhs.trimmingCharacters(in: .whitespaces)
-        if left.isEmpty { return right }
-        if right.isEmpty { return left }
+        if left.isEmpty {
+            return right
+        }
+        if right.isEmpty {
+            return left
+        }
         return left + " " + right
     }
 }
@@ -155,7 +166,9 @@ public struct ScriptedSpeechEngine: SpeechEngine {
     Apply to Stripe by Friday, and write every morning at 7. I keep scrolling at night and I hate it.
     """
 
-    public func authorize() async -> Bool { true }
+    public func authorize() async -> Bool {
+        true
+    }
 
     public func events() -> AsyncThrowingStream<SpeechEvent, Error> {
         let sentences = script.split(separator: ".", omittingEmptySubsequences: true).map { $0 + "." }
@@ -165,14 +178,18 @@ public struct ScriptedSpeechEngine: SpeechEngine {
                 for sentence in sentences {
                     var words: [Substring] = []
                     for word in sentence.split(separator: " ") {
-                        if await stopper.isStopped { break }
+                        if await stopper.isStopped {
+                            break
+                        }
                         words.append(word)
                         continuation.yield(.partial(words.joined(separator: " ")))
-                        continuation.yield(.level(Double.random(in: 0.3...0.9)))
+                        continuation.yield(.level(Double.random(in: 0.3 ... 0.9)))
                         try? await Task.sleep(for: wordDelay)
                     }
                     continuation.yield(.final(words.joined(separator: " ")))
-                    if await stopper.isStopped { break }
+                    if await stopper.isStopped {
+                        break
+                    }
                 }
                 await stopper.waitUntilStopped()
                 continuation.finish()
@@ -181,13 +198,17 @@ public struct ScriptedSpeechEngine: SpeechEngine {
         }
     }
 
-    public func stop() async { await stopper.stop() }
+    public func stop() async {
+        await stopper.stop()
+    }
 
     private actor Stopper {
         private(set) var isStopped = false
         private var waiters: [CheckedContinuation<Void, Never>] = []
 
-        func reset() { isStopped = false }
+        func reset() {
+            isStopped = false
+        }
 
         func stop() {
             isStopped = true
@@ -196,7 +217,9 @@ public struct ScriptedSpeechEngine: SpeechEngine {
         }
 
         func waitUntilStopped() async {
-            if isStopped { return }
+            if isStopped {
+                return
+            }
             await withCheckedContinuation { waiters.append($0) }
         }
     }

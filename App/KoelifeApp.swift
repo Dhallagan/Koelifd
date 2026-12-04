@@ -23,9 +23,9 @@ struct KoelifeApp: App {
         let store: LifeStore
         if arguments.contains("-ui-testing") {
             #if DEBUG
-            store = StateSeeder.store(for: StateSeeder.requestedState(in: arguments))
+                store = StateSeeder.store(for: StateSeeder.requestedState(in: arguments))
             #else
-            store = LifeStore.preview()
+                store = LifeStore.preview()
             #endif
         } else {
             let scheduler = UserNotificationScheduler()
@@ -38,7 +38,8 @@ struct KoelifeApp: App {
         }
         _store = State(initialValue: store)
         // UI tests and the simulator speak a fixed script; a real device uses on-device transcription.
-        let engine: any SpeechEngine = arguments.contains("-ui-testing") ? ScriptedSpeechEngine(wordDelay: .milliseconds(30)) : AppleSpeechEngine()
+        let engine: any SpeechEngine = arguments
+            .contains("-ui-testing") ? ScriptedSpeechEngine(wordDelay: .milliseconds(30)) : AppleSpeechEngine()
         _dictation = State(initialValue: Dictation(engine: engine))
     }
 
@@ -48,7 +49,9 @@ struct KoelifeApp: App {
                 .environment(\.dictation, dictation)
                 .task {
                     appDelegate.store = store
-                    if store.loadState == .loading { await store.load() }
+                    if store.loadState == .loading {
+                        await store.load()
+                    }
                 }
         }
         .onChange(of: scenePhase) { _, phase in

@@ -24,7 +24,9 @@ public struct DayKey: Codable, Sendable, Hashable, Comparable, Identifiable, Cus
         return "\(year)-\(month)-\(day)"
     }
 
-    public var description: String { id }
+    public var description: String {
+        id
+    }
 
     public func date(calendar: Calendar = .current) -> Date {
         calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? Date(timeIntervalSince1970: 0)

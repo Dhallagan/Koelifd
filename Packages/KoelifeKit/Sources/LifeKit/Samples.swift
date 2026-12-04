@@ -19,7 +19,11 @@ public enum Samples {
             identity: "I am a writer who ships, not someone who waits to feel ready.",
             yearGoal: "Leave the job and earn from my writing",
             monthFocus: "Publish 4 essays and apply to 3 remote roles",
-            commitments: ["Write 500 words every day at 9am", "Phone in the kitchen until 9 every day at 9:05am", "Apply to Stripe by Friday at 6pm"]
+            commitments: [
+                "Write 500 words every day at 9am",
+                "Phone in the kitchen until 9 every day at 9:05am",
+                "Apply to Stripe by Friday at 6pm",
+            ]
         )
     }
 
@@ -56,17 +60,21 @@ public enum Samples {
             jumps: [
                 .init(
                     title: "Learn how angel deals work", detail: "You can read a term sheet without Googling.",
-                    firstStep: "Read 3 real term sheets by Sunday", doneAt: now.addingTimeInterval(-5 * 86_400)
+                    firstStep: "Read 3 real term sheets by Sunday", doneAt: now.addingTimeInterval(-5 * 86400)
                 ),
                 .init(
                     title: "Save a $25k investing fund", detail: "Money you can lose without changing your life.",
                     firstStep: "Move $500 into a separate account every month"
                 ),
-                .init(title: "Join a syndicate", detail: "You see real deals every week.", firstStep: "Apply to 2 angel syndicates this week"),
+                .init(
+                    title: "Join a syndicate",
+                    detail: "You see real deals every week.",
+                    firstStep: "Apply to 2 angel syndicates this week"
+                ),
                 .init(title: "Write your first $1k check", detail: "You've invested in a company you'd tell a friend about."),
                 .init(title: "Build your own deal flow", detail: "Founders come to you."),
             ],
-            createdAt: now.addingTimeInterval(-10 * 86_400)
+            createdAt: now.addingTimeInterval(-10 * 86400)
         )
     }
 
@@ -74,7 +82,7 @@ public enum Samples {
     public static func state(_ phase: ResetPhase?, now: Date, calendar: Calendar = .current) -> LifeState {
         guard let phase else { return activeState(now: now, calendar: calendar) }
         var state = LifeState()
-        var reset = ResetSession(startedAt: now.addingTimeInterval(-6 * 3_600))
+        var reset = ResetSession(startedAt: now.addingTimeInterval(-6 * 3600))
         reset.phase = phase
         switch phase {
         case .morning:
@@ -95,16 +103,16 @@ public enum Samples {
     /// A finished reset with a few days of history and an active coach thread.
     public static func activeState(now: Date, calendar: Calendar = .current) -> LifeState {
         var state = LifeState()
-        var reset = ResetSession(startedAt: now.addingTimeInterval(-12 * 86_400))
+        var reset = ResetSession(startedAt: now.addingTimeInterval(-12 * 86400))
         reset.answers = antiVision.merging(vision) { $1 }
         reset.plan = plan()
         state.reset = reset
-        let start = now.addingTimeInterval(-12 * 86_400)
+        let start = now.addingTimeInterval(-12 * 86400)
         ResetFlow.finish(&state, at: start, calendar: calendar)
         let today = DayKey(now, calendar: calendar)
         // Give the habits some history: mostly done, a recent slip on the phone rule.
         for (index, commitment) in state.commitments.enumerated() where commitment.schedule.isRecurring {
-            for offset in 1...11 {
+            for offset in 1 ... 11 {
                 let day = today.adding(days: -offset, calendar: calendar)
                 let outcome: Outcome = (index == 1 && offset <= 3) ? .notToday : .done
                 Agenda.record(outcome, for: commitment.id, on: day, at: day.date(calendar: calendar), in: &state)

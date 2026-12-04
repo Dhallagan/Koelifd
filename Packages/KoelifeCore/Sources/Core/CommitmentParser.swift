@@ -68,8 +68,10 @@ public struct CommitmentParser: Sendable {
 
     static func startsWithAction(_ clause: String) -> Bool {
         var words = clause.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
-        let lead: Set<String> = ["i", "i'll", "i’ll", "need", "to", "gotta", "should", "will", "also", "then", "must", "want", "remind", "me"]
-        while let first = words.first, lead.contains(first) { words.removeFirst() }
+        let lead: Set = ["i", "i'll", "i’ll", "need", "to", "gotta", "should", "will", "also", "then", "must", "want", "remind", "me"]
+        while let first = words.first, lead.contains(first) {
+            words.removeFirst()
+        }
         guard let first = words.first else { return false }
         return verbs.contains(first)
     }
@@ -81,22 +83,25 @@ public struct CommitmentParser: Sendable {
         var schedule: Schedule = .once(due: nil)
         var time: TimeOfDay?
 
-        /// Finds `pattern` in the lowercased text, removes it from both copies, returns its groups.
+        // Finds `pattern` in the lowercased text, removes it from both copies, returns its groups.
         func remove(_ pattern: String) -> [String]? {
             guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
                   let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
             else { return nil }
             var groups: [String] = []
-            for index in 0..<match.numberOfRanges {
+            for index in 0 ..< match.numberOfRanges {
                 if let range = Range(match.range(at: index), in: text) {
                     groups.append(String(text[range]))
                 } else {
                     groups.append("")
                 }
             }
-            if let range = Range(match.range, in: text) { text.replaceSubrange(range, with: " ") }
+            if let range = Range(match.range, in: text) {
+                text.replaceSubrange(range, with: " ")
+            }
             if let first = regex.firstMatch(in: original, range: NSRange(original.startIndex..., in: original)),
-               let range = Range(first.range, in: original) {
+               let range = Range(first.range, in: original)
+            {
                 original.replaceSubrange(range, with: " ")
             }
             return groups
@@ -107,14 +112,22 @@ public struct CommitmentParser: Sendable {
             var hour = Int(groups[1]) ?? 9
             let minute = Int(groups[2]) ?? 0
             let meridiem = groups[3].replacingOccurrences(of: ".", with: "")
-            if meridiem == "pm", hour < 12 { hour += 12 }
-            if meridiem == "am", hour == 12 { hour = 0 }
-            if meridiem.isEmpty, hour < 7 { hour += 12 } // "at 5" usually means 5 PM
+            if meridiem == "pm", hour < 12 {
+                hour += 12
+            }
+            if meridiem == "am", hour == 12 {
+                hour = 0
+            }
+            if meridiem.isEmpty, hour < 7 {
+                hour += 12
+            } // "at 5" usually means 5 PM
             time = TimeOfDay(hour: hour, minute: minute)
         }
 
         // Recurrence, then a one-off due date.
-        if let groups = remove(#"\s(?:every ?day|daily|each day|every single day|(?:every|each) (morning|afternoon|evening|night))(?=\s)"#) {
+        if let groups =
+            remove(#"\s(?:every ?day|daily|each day|every single day|(?:every|each) (morning|afternoon|evening|night))(?=\s)"#)
+        {
             schedule = .daily
             if time == nil {
                 switch groups[1] {
@@ -149,8 +162,12 @@ public struct CommitmentParser: Sendable {
     }
 
     private func dueDate(remove: (String) -> [String]?, today: DayKey) -> DayKey? {
-        if remove(#"\s(?:by |before )?(?:today|tonight|this evening|eod|end of day)(?=\s)"#) != nil { return today }
-        if remove(#"\s(?:by |before |on )?tomorrow(?=\s)"#) != nil { return today.adding(days: 1, calendar: calendar) }
+        if remove(#"\s(?:by |before )?(?:today|tonight|this evening|eod|end of day)(?=\s)"#) != nil {
+            return today
+        }
+        if remove(#"\s(?:by |before |on )?tomorrow(?=\s)"#) != nil {
+            return today.adding(days: 1, calendar: calendar)
+        }
         if remove(#"\s(?:by |before )?(?:end of (?:the )?week|this weekend)(?=\s)"#) != nil {
             return next(weekday: 6, from: today, allowToday: true) // Friday
         }
@@ -169,8 +186,10 @@ public struct CommitmentParser: Sendable {
 
     private func next(weekday: Int, from day: DayKey, allowToday: Bool) -> DayKey {
         var cursor = allowToday ? day : day.adding(days: 1, calendar: calendar)
-        for _ in 0..<7 {
-            if calendar.component(.weekday, from: cursor.date(calendar: calendar)) == weekday { return cursor }
+        for _ in 0 ..< 7 {
+            if calendar.component(.weekday, from: cursor.date(calendar: calendar)) == weekday {
+                return cursor
+            }
             cursor = cursor.adding(days: 1, calendar: calendar)
         }
         return cursor
@@ -178,15 +197,34 @@ public struct CommitmentParser: Sendable {
 
     private func cleanTitle(_ text: String) -> String {
         var words = text.split(whereSeparator: \.isWhitespace).map(String.init)
-        let fillers: Set<String> = ["i", "need", "to", "have", "gotta", "should", "must", "want", "will", "i'll", "i’ll", "remember", "remind", "me"]
+        let fillers: Set = [
+            "i",
+            "need",
+            "to",
+            "have",
+            "gotta",
+            "should",
+            "must",
+            "want",
+            "will",
+            "i'll",
+            "i’ll",
+            "remember",
+            "remind",
+            "me",
+        ]
         // Strip leading filler like "I need to", "remind me to", "I should".
-        while let first = words.first, fillers.contains(first.lowercased()) { words.removeFirst() }
+        while let first = words.first, fillers.contains(first.lowercased()) {
+            words.removeFirst()
+        }
         // Strip dangling connectors at the end.
         while let last = words.last, ["by", "on", "at", "and", "the", "every", "before"].contains(last.lowercased()) {
             words.removeLast()
         }
         var title = words.joined(separator: " ").trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
-        if let first = title.first { title = first.uppercased() + title.dropFirst() }
+        if let first = title.first {
+            title = first.uppercased() + title.dropFirst()
+        }
         return title
     }
 

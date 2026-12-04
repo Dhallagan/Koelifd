@@ -46,12 +46,16 @@ public actor ScriptedLanguageModel: LanguageModelProvider {
         self.available = available
     }
 
-    public func isAvailable() async -> Bool { available }
+    public func isAvailable() async -> Bool {
+        available
+    }
 
     public func complete(instructions: String, prompt: String) async throws -> String {
         guard available else { throw AgentError.unavailable }
         receivedPrompts.append(prompt)
-        if let match = keyed.first(where: { instructions.contains($0.key) }) { return match.value }
+        if let match = keyed.first(where: { instructions.contains($0.key) }) {
+            return match.value
+        }
         return replies.isEmpty ? "" : replies.removeFirst()
     }
 }

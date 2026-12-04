@@ -7,3 +7,4 @@
 --self remove
 --importgrouping testable-bottom
 --exclude build,.build,**/.build
+--disable modifierOrder

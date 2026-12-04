@@ -83,9 +83,11 @@ struct BrainDumpView: View {
     private var promptList: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             Text("Say everything. Don't organize it.").font(.question)
-            Text("Koe turns what you'll do into to-dos and keeps the rest as notes. Nothing is recorded; only the words stay on this iPhone.")
-                .font(.notes)
-                .foregroundStyle(.secondary)
+            Text(
+                "Koe turns what you'll do into to-dos and keeps the rest as notes. Nothing is recorded; only the words stay on this iPhone."
+            )
+            .font(.notes)
+            .foregroundStyle(.secondary)
             ListHeading("If you're stuck")
             ForEach(Array(Self.prompts.enumerated()), id: \.offset) { _, prompt in
                 Text(prompt).font(.row).foregroundStyle(.secondary)
@@ -95,12 +97,14 @@ struct BrainDumpView: View {
 
     /// Settled words in ink, words still forming in gray.
     private var transcript: some View {
-        Text("\(Text(verbatim: dictation.settled))\(Text(verbatim: dictation.pending.isEmpty ? "" : " " + dictation.pending).foregroundStyle(.secondary))")
-            .font(.title3)
-            .lineSpacing(4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
-            .accessibilityIdentifier("braindump.transcript")
+        Text(
+            "\(Text(verbatim: dictation.settled))\(Text(verbatim: dictation.pending.isEmpty ? "" : " " + dictation.pending).foregroundStyle(.secondary))"
+        )
+        .font(.title3)
+        .lineSpacing(4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .textSelection(.enabled)
+        .accessibilityIdentifier("braindump.transcript")
     }
 
     private var finishBar: some View {

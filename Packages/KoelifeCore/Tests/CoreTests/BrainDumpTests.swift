@@ -35,7 +35,7 @@ struct BrainDumpTests {
     @Test("Thoughts are echoed back as one coach message, capped at six")
     func keepThoughts() {
         var state = started()
-        CoachEngine.keepThoughts((1...8).map { "Thought number \($0)" }, in: &state, at: at(2026, 12, 2))
+        CoachEngine.keepThoughts((1 ... 8).map { "Thought number \($0)" }, in: &state, at: at(2026, 12, 2))
         #expect(state.thread.count == 1)
         #expect(state.thread[0].text.components(separatedBy: "\n").count == 7)
     }

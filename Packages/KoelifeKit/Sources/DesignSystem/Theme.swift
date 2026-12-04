@@ -79,7 +79,12 @@ public extension Font {
 
 extension UIColor {
     convenience init(hex: UInt32) {
-        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
     }
 }
 
@@ -95,7 +100,9 @@ public struct Checkbox: View {
     private let state: CheckState
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 20
 
-    public init(_ state: CheckState) { self.state = state }
+    public init(_ state: CheckState) {
+        self.state = state
+    }
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.checkbox, style: .continuous)
@@ -125,7 +132,9 @@ public struct ProgressPie: View {
     public init(_ progress: Double, color: Color = Theme.Colors.accent, size: CGFloat? = nil) {
         self.progress = min(max(progress, 0), 1)
         self.color = color
-        if let size { _size = ScaledMetric(wrappedValue: size, relativeTo: .body) }
+        if let size {
+            _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
+        }
     }
 
     public var body: some View {
@@ -144,12 +153,19 @@ public struct ProgressPie: View {
             get { progress }
             set { progress = newValue }
         }
+
         func path(in rect: CGRect) -> Path {
             var path = Path()
             guard progress > 0 else { return path }
             let center = CGPoint(x: rect.midX, y: rect.midY)
             path.move(to: center)
-            path.addArc(center: center, radius: rect.width / 2, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * progress), clockwise: false)
+            path.addArc(
+                center: center,
+                radius: rect.width / 2,
+                startAngle: .degrees(-90),
+                endAngle: .degrees(-90 + 360 * progress),
+                clockwise: false
+            )
             path.closeSubpath()
             return path
         }
@@ -252,7 +268,9 @@ public struct Tag: View {
 
     public var body: some View {
         HStack(spacing: 3) {
-            if let symbol { Image(systemName: symbol).imageScale(.small) }
+            if let symbol {
+                Image(systemName: symbol).imageScale(.small)
+            }
             Text(text)
         }
         .font(.caption.weight(.medium))
@@ -287,7 +305,10 @@ public struct MagicPlus: View {
 /// An open to-do, Things style: a raised white card with a subtle shadow.
 public struct OpenCard<Content: View>: View {
     private let content: Content
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) { content }
             .padding(Theme.Spacing.l)
@@ -295,7 +316,10 @@ public struct OpenCard<Content: View>: View {
             .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
             .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.Colors.separator.opacity(0.5), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(
+                    Theme.Colors.separator.opacity(0.5),
+                    lineWidth: 0.5
+                )
             }
     }
 }

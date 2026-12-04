@@ -5,9 +5,17 @@ import Foundation
 /// An in-memory repository for previews and UI tests (no disk, no SwiftData).
 public actor MemoryRepository: LifeRepository {
     private var stored: LifeState
-    public init(_ state: LifeState = LifeState()) { stored = state }
-    public func load() async throws -> LifeState { stored }
-    public func save(_ state: LifeState) async throws { stored = state }
+    public init(_ state: LifeState = LifeState()) {
+        stored = state
+    }
+
+    public func load() async throws -> LifeState {
+        stored
+    }
+
+    public func save(_ state: LifeState) async throws {
+        stored = state
+    }
 }
 
 public extension LifeStore {

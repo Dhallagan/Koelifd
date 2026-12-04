@@ -7,9 +7,17 @@ import SwiftUI
 struct MorningView: View {
     let store: LifeStore
 
-    private var index: Int { store.state.reset?.morningIndex ?? 0 }
-    private var prompt: Prompt { Prompts.morning[index] }
-    private var isLast: Bool { index == Prompts.morning.count - 1 }
+    private var index: Int {
+        store.state.reset?.morningIndex ?? 0
+    }
+
+    private var prompt: Prompt {
+        Prompts.morning[index]
+    }
+
+    private var isLast: Bool {
+        index == Prompts.morning.count - 1
+    }
 
     private var answer: Binding<String> {
         Binding(
@@ -46,7 +54,11 @@ struct MorningView: View {
                     .accessibilityIdentifier("morning.back")
                 Spacer()
                 Button(isLast ? "Finish the morning" : "Next") {
-                    if isLast { store.finishMorning() } else { store.moveMorning(by: 1) }
+                    if isLast {
+                        store.finishMorning()
+                    } else {
+                        store.moveMorning(by: 1)
+                    }
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)

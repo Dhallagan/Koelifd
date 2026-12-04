@@ -47,32 +47,34 @@ public enum Schedule: Codable, Sendable, Hashable {
     }
 
     public var isRecurring: Bool {
-        if case .once = self { return false }
+        if case .once = self {
+            return false
+        }
         return true
     }
 
     /// Whether this schedule asks for the commitment on `day`.
     public func isDue(on day: DayKey, calendar: Calendar = .current) -> Bool {
         switch self {
-        case .once(let due):
+        case let .once(due):
             guard let due else { return true }
             return day >= due
         case .daily:
             return true
         case .weekdays:
             let weekday = calendar.component(.weekday, from: day.date(calendar: calendar))
-            return (2...6).contains(weekday)
-        case .weekly(let days):
+            return (2 ... 6).contains(weekday)
+        case let .weekly(days):
             return days.contains(calendar.component(.weekday, from: day.date(calendar: calendar)))
         }
     }
 
     public var label: String {
         switch self {
-        case .once(let due): due.map { "By " + Self.shortDate($0.date()) } ?? "Until it's done"
+        case let .once(due): due.map { "By " + Self.shortDate($0.date()) } ?? "Until it's done"
         case .daily: "Every day"
         case .weekdays: "Weekdays"
-        case .weekly(let days):
+        case let .weekly(days):
             "Every " + days.sorted().map { Calendar.current.shortWeekdaySymbols[($0 - 1) % 7] }.joined(separator: ", ")
         }
     }
@@ -226,12 +228,18 @@ public struct LifeState: Codable, Sendable, Equatable {
         self.path = path
     }
 
-    public var active: [Commitment] { commitments.filter { $0.status == .active } }
+    public var active: [Commitment] {
+        commitments.filter { $0.status == .active }
+    }
 
     /// True once the user has finished a reset (or skipped it) and the coach is running.
-    public var hasStarted: Bool { settings.onboardingDone }
+    public var hasStarted: Bool {
+        settings.onboardingDone
+    }
 
-    public func commitment(_ id: UUID) -> Commitment? { commitments.first { $0.id == id } }
+    public func commitment(_ id: UUID) -> Commitment? {
+        commitments.first { $0.id == id }
+    }
 
     public mutating func update(_ id: UUID, _ change: (inout Commitment) -> Void) {
         guard let index = commitments.firstIndex(where: { $0.id == id }) else { return }
@@ -240,6 +248,11 @@ public struct LifeState: Codable, Sendable, Equatable {
 }
 
 extension String {
-    var isBlank: Bool { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+    var isBlank: Bool {
+        trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var trimmed: String {
+        trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }

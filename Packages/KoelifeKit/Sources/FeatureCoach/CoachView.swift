@@ -71,7 +71,9 @@ public struct CoachView: View {
                 CommitmentsSheet(store: store)
             }
             .fullScreenCover(isPresented: $showingBrainDump) {
-                if let dictation { BrainDumpView(store: store, dictation: dictation) }
+                if let dictation {
+                    BrainDumpView(store: store, dictation: dictation)
+                }
             }
         }
     }
@@ -80,7 +82,7 @@ public struct CoachView: View {
         GlassEffectContainer {
             HStack(alignment: .bottom, spacing: Theme.Spacing.s) {
                 TextField(placeholder, text: $draft, axis: .vertical)
-                    .lineLimit(1...5)
+                    .lineLimit(1 ... 5)
                     .focused($inputFocused)
                     .padding(.horizontal, Theme.Spacing.l)
                     .padding(.vertical, 10)
@@ -88,7 +90,7 @@ public struct CoachView: View {
                     .submitLabel(.send)
                     .onSubmit(send)
                     .accessibilityIdentifier("coach.input")
-                if draftIsEmpty && dictation != nil {
+                if draftIsEmpty, dictation != nil {
                     // Voice is the default way in: an empty field shows the mic, not a dead send button.
                     Button("Brain dump", systemImage: "mic.fill") { showingBrainDump = true }
                         .labelStyle(.iconOnly)
@@ -112,7 +114,9 @@ public struct CoachView: View {
         .padding(.vertical, Theme.Spacing.s)
     }
 
-    private var draftIsEmpty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var draftIsEmpty: Bool {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private var placeholder: String {
         store.state.coach.awaitingReasonFor == nil
@@ -140,7 +144,7 @@ public struct CoachView: View {
     private func showsTimestamp(at index: Int) -> Bool {
         let thread = store.state.thread
         guard index > 0 else { return true }
-        return thread[index].at.timeIntervalSince(thread[index - 1].at) > 3_600
+        return thread[index].at.timeIntervalSince(thread[index - 1].at) > 3600
     }
 }
 
@@ -150,7 +154,8 @@ struct Timestamp: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(Calendar.current.isDateInToday(date) ? String(localized: "Today") : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+            Text(Calendar.current.isDateInToday(date) ? String(localized: "Today") : date
+                .formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
             Text(date.formatted(date: .omitted, time: .shortened))
         }
         .font(.footnote)

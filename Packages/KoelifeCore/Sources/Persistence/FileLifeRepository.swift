@@ -33,9 +33,9 @@ public actor FileLifeRepository: LifeRepository {
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(state)
         #if os(iOS)
-        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         #else
-        try data.write(to: url, options: [.atomic])
+            try data.write(to: url, options: [.atomic])
         #endif
     }
 }
@@ -68,7 +68,9 @@ public actor InMemoryLifeRepository: LifeRepository {
 
     public struct SaveFailed: Error {}
 
-    public func load() async throws -> LifeState { state }
+    public func load() async throws -> LifeState {
+        state
+    }
 
     public func save(_ newState: LifeState) async throws {
         if failNextSave {

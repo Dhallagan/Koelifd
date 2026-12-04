@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let delivered: Date
     }
 
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(UserNotificationScheduler.categories)
@@ -29,14 +29,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
+        _: UNUserNotificationCenter,
+        willPresent _: UNNotification
     ) async -> UNNotificationPresentationOptions {
         await refresh()
         return [.banner, .sound]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    nonisolated func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let content = response.notification.request.content
         await route(
             category: content.categoryIdentifier,
@@ -52,7 +52,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     private func drainPending() async {
         guard let store, !pending.isEmpty else { return }
-        if store.loadState != .ready { await store.load() }
+        if store.loadState != .ready {
+            await store.load()
+        }
         let queued = pending
         pending.removeAll()
         for response in queued {
@@ -66,7 +68,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             return
         }
         // A cold launch from a notification action can land before the saved state is read.
-        if store.loadState != .ready { await store.load() }
+        if store.loadState != .ready {
+            await store.load()
+        }
         guard store.loadState == .ready else { return }
         switch category {
         case PlannedNotification.Category.checkIn.rawValue:

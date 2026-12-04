@@ -15,7 +15,9 @@ public struct DictateButton: View {
         self.id = id
     }
 
-    private var isMine: Bool { dictation?.owner == id && dictation?.isActive == true }
+    private var isMine: Bool {
+        dictation?.owner == id && dictation?.isActive == true
+    }
 
     public var body: some View {
         if let dictation {
@@ -51,9 +53,15 @@ public struct DictateButton: View {
                 text = Dictation.join(before, spoken)
             }
             .onChange(of: dictation.isActive) { _, active in
-                if !active { before = nil }
+                if !active {
+                    before = nil
+                }
             }
-            .onDisappear { if isMine { dictation.cancel() } }
+            .onDisappear {
+                if isMine {
+                    dictation.cancel()
+                }
+            }
             .animation(.snappy, value: isMine)
             if case .denied = dictation.phase, dictation.owner == id {
                 MicDeniedNote()
@@ -65,12 +73,14 @@ public struct DictateButton: View {
 /// Five bars that follow the microphone level.
 public struct LevelBars: View {
     private let level: Double
-    public init(level: Double) { self.level = level }
+    public init(level: Double) {
+        self.level = level
+    }
 
     public var body: some View {
         GeometryReader { geometry in
             HStack(alignment: .center, spacing: geometry.size.width * 0.1) {
-                ForEach(0..<5, id: \.self) { index in
+                ForEach(0 ..< 5, id: \.self) { index in
                     let shape: [Double] = [0.4, 0.7, 1, 0.7, 0.4]
                     Capsule()
                         .frame(height: max(3, geometry.size.height * (0.25 + 0.75 * level) * shape[index]))
@@ -94,7 +104,9 @@ public struct MicDeniedNote: View {
                 .font(.meta)
                 .foregroundStyle(.secondary)
             Button("Settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
             }
             .font(.meta.weight(.semibold))
         }

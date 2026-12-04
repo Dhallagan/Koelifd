@@ -57,9 +57,9 @@ struct ResetIntroView: View {
                 A morning of hard questions, a few interruptions while you go about your day, \
                 and an evening where it becomes a plan. Then Koe checks in every day after.
                 """)
-                    .font(.notes)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, Theme.Spacing.s)
+                .font(.notes)
+                .foregroundStyle(.secondary)
+                .padding(.top, Theme.Spacing.s)
                 ListHeading("Today")
                 TodoRow(String(localized: "Morning: the life you refuse, then the one you want"), state: .open) {
                     Tag(String(localized: "About 45 min"), symbol: "sunrise")

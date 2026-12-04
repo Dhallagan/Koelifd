@@ -26,7 +26,12 @@ struct FileLifeRepositoryTests {
         var state = LifeState(commitments: [commitment], direction: Direction(identity: "I am", antiVision: "a\nb"))
         state.reset = ResetSession(startedAt: date, phase: .day, answers: ["av1": "x"])
         state.thread = [
-            ThreadMessage(at: date, author: .coach, text: "Did you write?", kind: .checkIn(commitmentID: commitment.id, day: dayKey, answer: nil)),
+            ThreadMessage(
+                at: date,
+                author: .coach,
+                text: "Did you write?",
+                kind: .checkIn(commitmentID: commitment.id, day: dayKey, answer: nil)
+            ),
             ThreadMessage(at: date, author: .coach, text: "", kind: .added(commitmentIDs: [commitment.id], undone: false)),
             ThreadMessage(at: date, author: .coach, text: "card", kind: .futures(day: dayKey)),
         ]

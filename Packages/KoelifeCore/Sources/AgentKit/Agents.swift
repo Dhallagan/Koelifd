@@ -26,12 +26,14 @@ public struct PlanAgent: Sendable {
         self.model = model
     }
 
-    public func isAvailable() async -> Bool { await model.isAvailable() }
+    public func isAvailable() async -> Bool {
+        await model.isAvailable()
+    }
 
     public func suggest(for session: ResetSession) async throws -> PlanDraft {
         guard await model.isAvailable() else { throw AgentError.unavailable }
         let prompt = Self.prompt(for: session)
-        let model = self.model
+        let model = model
         let reply = try await withTimeout(seconds: Self.timeoutSeconds) {
             try await model.complete(instructions: Self.instructions, prompt: prompt)
         }
@@ -44,11 +46,19 @@ public struct PlanAgent: Sendable {
             "LIFE THEY REFUSE:\n" + session.antiVisionText,
             "LIFE THEY WANT:\n" + session.visionText,
         ]
-        if let identity = session.answers["id1"], !identity.isEmpty { sections.append("DRAFT IDENTITY:\n" + identity) }
+        if let identity = session.answers["id1"], !identity.isEmpty {
+            sections.append("DRAFT IDENTITY:\n" + identity)
+        }
         let interrupts = session.interruptAnswers.values.filter { !$0.isEmpty }
-        if !interrupts.isEmpty { sections.append("DAYTIME NOTES:\n" + interrupts.joined(separator: "\n")) }
-        if !session.blockers.isEmpty { sections.append("BLOCKERS:\n" + session.blockers) }
-        if !session.compression.isEmpty { sections.append("THEIR SUMMARY:\n" + session.compression) }
+        if !interrupts.isEmpty {
+            sections.append("DAYTIME NOTES:\n" + interrupts.joined(separator: "\n"))
+        }
+        if !session.blockers.isEmpty {
+            sections.append("BLOCKERS:\n" + session.blockers)
+        }
+        if !session.compression.isEmpty {
+            sections.append("THEIR SUMMARY:\n" + session.compression)
+        }
         return "<journal>\n" + sections.joined(separator: "\n\n") + "\n</journal>"
     }
 
@@ -60,7 +70,9 @@ public struct PlanAgent: Sendable {
             case "GOAL": plan.yearGoal = value
             case "FOCUS", "PROJECT": plan.monthFocus = value
             case "COMMIT", "COMMITMENT", "LEVER":
-                if plan.commitments.count < PlanDraft.maxCommitments { plan.commitments.append(value) }
+                if plan.commitments.count < PlanDraft.maxCommitments {
+                    plan.commitments.append(value)
+                }
             default: continue
             }
         }
@@ -86,13 +98,13 @@ public struct CaptureAgent: Sendable {
 
     public init(model: any LanguageModelProvider, calendar: Calendar = .current) {
         self.model = model
-        self.parser = CommitmentParser(calendar: calendar)
+        parser = CommitmentParser(calendar: calendar)
     }
 
     /// `fallback` is what the deterministic parser found; returned if the model is unavailable or unclear.
     public func extract(_ text: String, today: DayKey, fallback: [CommitmentParser.Draft]) async -> [CommitmentParser.Draft] {
         guard await model.isAvailable() else { return fallback }
-        let model = self.model
+        let model = model
         do {
             let reply = try await withTimeout(seconds: Self.timeoutSeconds) {
                 try await model.complete(instructions: Self.instructions, prompt: "<message>\n\(text)\n</message>")
@@ -167,7 +179,7 @@ public struct PathAgent: Sendable {
     public func suggest(destination: String, startingPoint: String, context: String, now: Date) async throws -> PathMap {
         guard await model.isAvailable() else { throw AgentError.unavailable }
         let prompt = Self.prompt(destination: destination, startingPoint: startingPoint, context: context)
-        let model = self.model
+        let model = model
         let reply = try await withTimeout(seconds: Self.timeoutSeconds) {
             try await model.complete(instructions: Self.instructions, prompt: prompt)
         }
@@ -178,7 +190,9 @@ public struct PathAgent: Sendable {
 
     public static func prompt(destination: String, startingPoint: String, context: String) -> String {
         var lines = ["WANTS TO BE: " + destination, "TODAY: " + (startingPoint.isEmpty ? "(not given)" : startingPoint)]
-        if !context.isEmpty { lines.append(context) }
+        if !context.isEmpty {
+            lines.append(context)
+        }
         return "<person>\n" + lines.joined(separator: "\n") + "\n</person>"
     }
 
@@ -190,9 +204,13 @@ public struct PathAgent: Sendable {
                 guard jumps.count < PathMap.maxJumps else { return jumps }
                 jumps.append(PathMap.Jump(title: value))
             case "WHY", "DONE":
-                if !jumps.isEmpty { jumps[jumps.count - 1].detail = value }
+                if !jumps.isEmpty {
+                    jumps[jumps.count - 1].detail = value
+                }
             case "FIRST", "STEP":
-                if !jumps.isEmpty { jumps[jumps.count - 1].firstStep = value }
+                if !jumps.isEmpty {
+                    jumps[jumps.count - 1].firstStep = value
+                }
             default: continue
             }
         }

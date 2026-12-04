@@ -14,8 +14,13 @@ public protocol DateProviding: Sendable {
 
 public struct SystemClock: DateProviding {
     public init() {}
-    public var now: Date { Date() }
-    public var calendar: Calendar { .current }
+    public var now: Date {
+        Date()
+    }
+
+    public var calendar: Calendar {
+        .current
+    }
 }
 
 public struct FixedClock: DateProviding {
@@ -73,7 +78,7 @@ public enum NotificationPlanner {
         guard state.hasStarted else { return resetPlan(for: state, from: now) }
         var result: [PlannedNotification] = []
         let today = DayKey(now, calendar: calendar)
-        for offset in 0..<days {
+        for offset in 0 ..< days {
             let day = today.adding(days: offset, calendar: calendar)
             let briefing = state.settings.morningBriefing.on(day, calendar: calendar)
             if briefing > now {
@@ -118,6 +123,6 @@ public enum NotificationPlanner {
         let count = min(count, Prompts.interrupts.count)
         guard count > 0, end > start else { return [] }
         let step = end.timeIntervalSince(start) / Double(count)
-        return (0..<count).map { start.addingTimeInterval(step * (Double($0) + 0.5)) }
+        return (0 ..< count).map { start.addingTimeInterval(step * (Double($0) + 0.5)) }
     }
 }

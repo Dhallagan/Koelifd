@@ -17,19 +17,25 @@ struct ShareCard: View {
         }
         for article in ["a ", "an "] where rest.lowercased().hasPrefix(article) {
             let noun = rest.dropFirst(article.count).split(whereSeparator: { $0 == " " || $0 == "," }).first.map(String.init) ?? ""
-            if !noun.isEmpty { return "the " + noun.trimmingCharacters(in: .punctuationCharacters) }
+            if !noun.isEmpty {
+                return "the " + noun.trimmingCharacters(in: .punctuationCharacters)
+            }
         }
         return String(localized: "the life I want")
     }
 
     var title: String {
-        if futures.forVision == 0 && futures.forAntiVision == 0 { return String(localized: "Day \(dayNumber). Still deciding.") }
+        if futures.forVision == 0, futures.forAntiVision == 0 {
+            return String(localized: "Day \(dayNumber). Still deciding.")
+        }
         return futures.forVision >= futures.forAntiVision
             ? String(localized: "Today I voted for \(who).")
             : String(localized: "Today the old me won. Tomorrow's a new vote.")
     }
 
-    private var total: Int { futures.forVision + futures.forAntiVision + futures.open }
+    private var total: Int {
+        futures.forVision + futures.forAntiVision + futures.open
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -44,7 +50,7 @@ struct ShareCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Theme.Spacing.xl)
             HStack(spacing: Theme.Spacing.s) {
-                ForEach(0..<max(total, 1), id: \.self) { index in
+                ForEach(0 ..< max(total, 1), id: \.self) { index in
                     Checkbox(index < futures.forVision ? .done : .open)
                 }
             }

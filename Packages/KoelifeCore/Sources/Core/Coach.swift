@@ -73,7 +73,10 @@ public enum CoachEngine {
         }
         lines.append("Answer with Done, Tomorrow or Drop. You can also just tell me new things you'll do.")
         if state.path == nil {
-            lines.append("When you're ready, open Two Futures and map your path: the jumps from where you are today to where you want to be.")
+            lines
+                .append(
+                    "When you're ready, open Two Futures and map your path: the jumps from where you are today to where you want to be."
+                )
         }
         state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
         if !created.isEmpty {
@@ -137,24 +140,33 @@ public enum CoachEngine {
         Agenda.record(outcome, for: commitmentID, on: day, at: now, in: &state)
         // Mark every open check-in bubble for this commitment and day as answered.
         for index in state.thread.indices {
-            if case .checkIn(let id, let askedDay, .none) = state.thread[index].kind, id == commitmentID, askedDay == day {
+            if case let .checkIn(id, askedDay, .none) = state.thread[index].kind, id == commitmentID, askedDay == day {
                 state.thread[index].kind = .checkIn(commitmentID: id, day: askedDay, answer: outcome)
             }
         }
         state.coach.askedCheckIns.insert("\(commitmentID)|\(day.id)")
-        let label: String = switch outcome {
+        let label = switch outcome {
         case .done: "Done"
         case .notToday: "Tomorrow"
         case .dropped: "Drop"
         }
         state.thread.append(ThreadMessage(at: now, author: .user, text: label))
-        state.thread.append(ThreadMessage(at: now, author: .coach, text: reply(to: outcome, for: commitment, in: state, day: day, calendar: calendar)))
+        state.thread.append(ThreadMessage(
+            at: now,
+            author: .coach,
+            text: reply(to: outcome, for: commitment, in: state, day: day, calendar: calendar)
+        ))
         state.coach.awaitingReasonFor = outcome == .notToday ? commitmentID : nil
     }
 
     /// The user typed something into the thread.
     /// Returns drafts the caller may refine with a language model before calling `add`.
-    public static func userSaid(_ text: String, in state: inout LifeState, at now: Date, calendar: Calendar = .current) -> [CommitmentParser.Draft] {
+    public static func userSaid(
+        _ text: String,
+        in state: inout LifeState,
+        at now: Date,
+        calendar: Calendar = .current
+    ) -> [CommitmentParser.Draft] {
         let text = text.trimmed
         guard !text.isEmpty else { return [] }
         state.thread.append(ThreadMessage(at: now, author: .user, text: text))
@@ -214,8 +226,8 @@ public enum CoachEngine {
     static func greeting(at now: Date, calendar: Calendar) -> String {
         let hour = calendar.component(.hour, from: now)
         switch hour {
-        case 5..<12: return "Morning."
-        case 12..<17: return "Afternoon."
+        case 5 ..< 12: return "Morning."
+        case 12 ..< 17: return "Afternoon."
         default: return "Evening."
         }
     }
@@ -284,13 +296,22 @@ public struct TwoFutures: Sendable, Equatable {
     }
 
     /// Votes over the last `days` days, for the needle.
-    public static func week(ending today: DayKey, in state: LifeState, days: Int = 7, calendar: Calendar = .current) -> (forVision: Int, forAntiVision: Int) {
+    public static func week(
+        ending today: DayKey,
+        in state: LifeState,
+        days: Int = 7,
+        calendar: Calendar = .current
+    ) -> (forVision: Int, forAntiVision: Int) {
         var yes = 0
         var against = 0
         for commitment in state.commitments {
             for checkIn in commitment.history where checkIn.day <= today && checkIn.day > today.adding(days: -days, calendar: calendar) {
-                if checkIn.outcome == .done { yes += 1 }
-                if checkIn.outcome == .notToday { against += 1 }
+                if checkIn.outcome == .done {
+                    yes += 1
+                }
+                if checkIn.outcome == .notToday {
+                    against += 1
+                }
             }
         }
         return (yes, against)
@@ -303,8 +324,12 @@ public struct TwoFutures: Sendable, Equatable {
     }
 
     public var headline: String {
-        if forVision == 0 && forAntiVision == 0 { return "No votes yet today. There's still time." }
-        if forVision >= forAntiVision { return "Today you voted for the life you want: \(forVision) to \(forAntiVision)." }
+        if forVision == 0, forAntiVision == 0 {
+            return "No votes yet today. There's still time."
+        }
+        if forVision >= forAntiVision {
+            return "Today you voted for the life you want: \(forVision) to \(forAntiVision)."
+        }
         return "Today leaned toward the life you refuse: \(forAntiVision) to \(forVision). Tomorrow's a new vote."
     }
 }

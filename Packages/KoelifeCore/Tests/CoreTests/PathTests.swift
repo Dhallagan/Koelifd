@@ -45,7 +45,7 @@ struct PathTests {
     func cleans() {
         var path = investorPath()
         path.jumps.append(.init(title: "   "))
-        path.jumps += (0..<10).map { .init(title: "Jump \($0)") }
+        path.jumps += (0 ..< 10).map { .init(title: "Jump \($0)") }
         var state = started()
         PathPlanner.set(path, in: &state, at: at(2026, 12, 2), calendar: utc)
         #expect(state.path?.jumps.count == PathMap.maxJumps)
@@ -58,7 +58,7 @@ struct PathTests {
         PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
         let first = try #require(state.path?.current)
         PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5), calendar: utc)
-        #expect(state.commitment(try #require(first.commitmentID))?.status == .done)
+        #expect(try state.commitment(#require(first.commitmentID))?.status == .done)
         #expect(state.path?.current?.title == "Join a syndicate")
         #expect(state.path?.current?.commitmentID != nil)
         #expect(state.path?.doneCount == 1)
@@ -81,7 +81,7 @@ struct PathTests {
         var path = investorPath()
         path.jumps = [.init(title: "Only jump")]
         PathPlanner.set(path, in: &state, at: at(2026, 12, 2), calendar: utc)
-        PathPlanner.complete(try #require(state.path?.current?.id), in: &state, at: at(2026, 12, 3), calendar: utc)
+        try PathPlanner.complete(#require(state.path?.current?.id), in: &state, at: at(2026, 12, 3), calendar: utc)
         #expect(state.path?.isComplete == true)
         #expect(state.path?.progress == 1)
     }

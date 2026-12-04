@@ -14,7 +14,14 @@ public struct PathMap: Codable, Sendable, Equatable {
         /// The coach commitment created for this jump's first step, if any.
         public var commitmentID: UUID?
 
-        public init(id: UUID = UUID(), title: String, detail: String = "", firstStep: String = "", doneAt: Date? = nil, commitmentID: UUID? = nil) {
+        public init(
+            id: UUID = UUID(),
+            title: String,
+            detail: String = "",
+            firstStep: String = "",
+            doneAt: Date? = nil,
+            commitmentID: UUID? = nil
+        ) {
             self.id = id
             self.title = title
             self.detail = detail
@@ -23,7 +30,9 @@ public struct PathMap: Codable, Sendable, Equatable {
             self.commitmentID = commitmentID
         }
 
-        public var isDone: Bool { doneAt != nil }
+        public var isDone: Bool {
+            doneAt != nil
+        }
     }
 
     /// Where you want to be, in your words. "An angel investor writing $25k checks."
@@ -43,11 +52,22 @@ public struct PathMap: Codable, Sendable, Equatable {
     public static let maxJumps = 8
 
     /// The first jump not done yet.
-    public var current: Jump? { jumps.first { !$0.isDone } }
-    public var doneCount: Int { jumps.filter(\.isDone).count }
+    public var current: Jump? {
+        jumps.first { !$0.isDone }
+    }
+
+    public var doneCount: Int {
+        jumps.filter(\.isDone).count
+    }
+
     /// 0…1 progress along the path.
-    public var progress: Double { jumps.isEmpty ? 0 : Double(doneCount) / Double(jumps.count) }
-    public var isComplete: Bool { !jumps.isEmpty && jumps.allSatisfy(\.isDone) }
+    public var progress: Double {
+        jumps.isEmpty ? 0 : Double(doneCount) / Double(jumps.count)
+    }
+
+    public var isComplete: Bool {
+        !jumps.isEmpty && jumps.allSatisfy(\.isDone)
+    }
 }
 
 /// Pure operations on the path. Keeps the coach in sync: the current jump's first step
@@ -91,7 +111,9 @@ public enum PathPlanner {
         let today = DayKey(now, calendar: calendar)
         var draft = CommitmentParser(calendar: calendar).parse(action, today: today).first
             ?? CommitmentParser.Draft(title: action.trimmed, schedule: .once(due: nil), checkInTime: .evening)
-        if case .once(nil) = draft.schedule { draft.schedule = .once(due: today.adding(days: 7, calendar: calendar)) }
+        if case .once(nil) = draft.schedule {
+            draft.schedule = .once(due: today.adding(days: 7, calendar: calendar))
+        }
         if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .active {
             // The first step was edited: follow the new wording and date, keeping the history.
             // An unchanged title keeps its schedule, so re-saving doesn't push the default due date out.
@@ -104,7 +126,13 @@ public enum PathPlanner {
             }
             return
         }
-        let commitment = Commitment(title: draft.title, notes: "Path: \(jump.title)", schedule: draft.schedule, checkInTime: draft.checkInTime, createdAt: now)
+        let commitment = Commitment(
+            title: draft.title,
+            notes: "Path: \(jump.title)",
+            schedule: draft.schedule,
+            checkInTime: draft.checkInTime,
+            createdAt: now
+        )
         state.commitments.append(commitment)
         path.jumps[index].commitmentID = commitment.id
         state.path = path
@@ -128,9 +156,15 @@ public enum PathPlanner {
     /// Context for the path agent from what the user already wrote in the reset.
     public static func context(from state: LifeState) -> String {
         var lines: [String] = []
-        if !state.direction.vision.isBlank { lines.append("VISION: " + state.direction.vision) }
-        if !state.direction.identity.isBlank { lines.append("IDENTITY: " + state.direction.identity) }
-        if !state.direction.yearGoal.isBlank { lines.append("YEAR GOAL: " + state.direction.yearGoal) }
+        if !state.direction.vision.isBlank {
+            lines.append("VISION: " + state.direction.vision)
+        }
+        if !state.direction.identity.isBlank {
+            lines.append("IDENTITY: " + state.direction.identity)
+        }
+        if !state.direction.yearGoal.isBlank {
+            lines.append("YEAR GOAL: " + state.direction.yearGoal)
+        }
         return lines.joined(separator: "\n")
     }
 }

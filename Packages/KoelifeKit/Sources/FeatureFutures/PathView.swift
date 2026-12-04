@@ -33,9 +33,11 @@ struct PathProjectRow: View {
             .accessibilityIdentifier("path.open")
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Where do you want to be? Like \"I want to be an investor.\" Koe maps the jumps from where you are, then checks in on the next one.")
-                    .font(.notes)
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Where do you want to be? Like \"I want to be an investor.\" Koe maps the jumps from where you are, then checks in on the next one."
+                )
+                .font(.notes)
+                .foregroundStyle(.secondary)
                 Button("Map my path", systemImage: "plus", action: edit)
                     .font(.body.weight(.semibold))
                     .accessibilityIdentifier("path.map")
@@ -66,8 +68,13 @@ struct PathDetailView: View {
                         Text("\(path.doneCount) of \(path.jumps.count)").font(.meta).foregroundStyle(.secondary)
                     }
                     ForEach(Array(path.jumps.enumerated()), id: \.element.id) { index, jump in
-                        JumpRow(number: index + 1, jump: jump, isCurrent: jump.id == path.current?.id,
-                                complete: { store.completeJump(jump.id) }, reopen: { store.reopenJump(jump.id) })
+                        JumpRow(
+                            number: index + 1,
+                            jump: jump,
+                            isCurrent: jump.id == path.current?.id,
+                            complete: { store.completeJump(jump.id) },
+                            reopen: { store.reopenJump(jump.id) }
+                        )
                     }
                     Label(path.isComplete ? "You're there." : "Then you're there.", systemImage: "flag.checkered")
                         .font(.notes)
@@ -123,7 +130,7 @@ struct JumpRow: View {
                 .padding(.vertical, Theme.Spacing.s)
             } else {
                 TodoRow(jump.title, state: jump.isDone ? .done : .open, toggle: jump.isDone ? reopen : nil) {
-                    if !jump.isDone && !jump.detail.isEmpty {
+                    if !jump.isDone, !jump.detail.isEmpty {
                         Text(jump.detail).font(.meta).foregroundStyle(.tertiary).lineLimit(1)
                     }
                 }
@@ -181,7 +188,9 @@ struct PathEditor: View {
                 } footer: {
                     if let notice {
                         Text(notice)
-                    } else if !store.aiAvailable { Text("On-device AI isn't available here, so you'll get a template to make your own.") }
+                    } else if !store.aiAvailable {
+                        Text("On-device AI isn't available here, so you'll get a template to make your own.")
+                    }
                 }
                 if draft != nil {
                     jumpsSection
@@ -201,7 +210,7 @@ struct PathEditor: View {
         }
     }
 
-    @ViewBuilder private var jumpsSection: some View {
+    private var jumpsSection: some View {
         Section {
             ForEach(Binding(get: { draft?.jumps ?? [] }, set: { draft?.jumps = $0 }), editActions: [.delete, .move]) { $jump in
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {

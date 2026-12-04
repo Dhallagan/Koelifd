@@ -11,8 +11,13 @@ struct DayView: View {
     @State private var end = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: .now) ?? .now
     @State private var notificationsDenied = false
 
-    private var session: ResetSession? { store.state.reset }
-    private var answered: Int { session?.interruptAnswers.values.filter { !$0.isEmpty }.count ?? 0 }
+    private var session: ResetSession? {
+        store.state.reset
+    }
+
+    private var answered: Int {
+        session?.interruptAnswers.values.filter { !$0.isEmpty }.count ?? 0
+    }
 
     var body: some View {
         ScrollView {
@@ -27,11 +32,11 @@ struct DayView: View {
                 if session?.interruptTimes.isEmpty ?? true {
                     ListHeading("When")
                     VStack(spacing: Theme.Spacing.s) {
-                        Stepper("\(count) checks", value: $count, in: 1...5)
+                        Stepper("\(count) checks", value: $count, in: 1 ... 5)
                         DatePicker("From", selection: $start, displayedComponents: .hourAndMinute)
                         DatePicker("Until", selection: $end, displayedComponents: .hourAndMinute)
                         Button("Schedule them") {
-                            Task { notificationsDenied = !(await store.startDay(interrupts: count, from: start, to: end)) }
+                            Task { notificationsDenied = await !(store.startDay(interrupts: count, from: start, to: end)) }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("day.schedule")
@@ -123,7 +128,9 @@ struct InterruptSheet: View {
         .onAppear { text = store.state.reset?.interruptAnswers[prompt.id] ?? "" }
         .onDisappear {
             // Dismissing by swipe keeps a draft.
-            if !text.isEmpty { store.setInterruptAnswer(text, for: prompt.id) }
+            if !text.isEmpty {
+                store.setInterruptAnswer(text, for: prompt.id)
+            }
         }
     }
 }
