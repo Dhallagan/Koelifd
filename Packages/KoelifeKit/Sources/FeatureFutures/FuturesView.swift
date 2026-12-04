@@ -257,7 +257,7 @@ struct NewCommitmentSheet: View {
     private func save() {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }
-        Task { await store.say(value) }
+        Task { await store.addCommitment(value) }
         dismiss()
     }
 }

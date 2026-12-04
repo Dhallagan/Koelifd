@@ -231,6 +231,24 @@ public final class LifeStore {
         mutate { CoachEngine.add(final, in: &$0, at: self.now) }
     }
 
+    /// An explicit "add this commitment" (the New commitment sheet). Unlike `say`, it never
+    /// becomes the answer to a pending "what's in the way?" question.
+    public func addCommitment(_ text: String) async {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        var drafts = CommitmentParser(calendar: calendar).parse(text, today: today)
+        if drafts.isEmpty {
+            drafts = [CommitmentParser.Draft(title: text, schedule: .once(due: nil), checkInTime: .evening)]
+        }
+        if aiAvailable, state.settings.aiHelpEnabled {
+            isThinking = true
+            drafts = await captureAgent.extract(text, today: today, fallback: drafts)
+            isThinking = false
+        }
+        let final = drafts
+        mutate { CoachEngine.add(final, in: &$0, at: self.now) }
+    }
+
     /// A spoken brain dump: sorted into commitments (refined by the capture agent when available)
     /// and thoughts that are echoed back. While waiting for a reason, it's treated as the reason.
     public func brainDump(_ text: String, seconds: Int = 0) async {

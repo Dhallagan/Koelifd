@@ -63,6 +63,17 @@ struct LifeStoreTests {
         #expect(await repo.saves == 0)
     }
 
+    @Test("Adding a commitment while Koe waits for a reason still adds it")
+    func addWhileAwaitingReason() async {
+        var state = LifeState()
+        state.settings.onboardingDone = true
+        let (store, _) = await makeStore(state)
+        store.mutate { $0.coach.awaitingReasonFor = UUID() }
+        await store.addCommitment("Call the bank tomorrow")
+        #expect(store.state.commitments.contains { $0.title == "Call the bank" })
+        #expect(store.state.coach.awaitingReasonFor != nil)
+    }
+
     @Test("Finishing the reset starts the coach with commitments")
     func finish() async {
         let (store, _) = await makeStore()

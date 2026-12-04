@@ -28,6 +28,13 @@ struct ParserTests {
         #expect(drafts.first?.schedule == .once(due: due))
     }
 
+    @Test("'Every weekday' is a weekday recurrence, like the placeholder suggests")
+    func everyWeekday() {
+        let drafts = parser.parse("Write every weekday at 7am", today: wednesday)
+        #expect(drafts.first?.schedule == .weekdays)
+        #expect(drafts.first?.title == "Write")
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)

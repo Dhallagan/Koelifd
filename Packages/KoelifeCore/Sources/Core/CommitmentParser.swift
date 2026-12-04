@@ -137,7 +137,7 @@ public struct CommitmentParser: Sendable {
                 default: break
                 }
             }
-        } else if remove(#"\s(?:on |every )?weekdays(?=\s)"#) != nil {
+        } else if remove(#"\s(?:(?:on |every )?weekdays|every weekday)(?=\s)"#) != nil {
             schedule = .weekdays
         } else if let groups = remove(#"\s(?:every|each) (sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?(?=\s)"#) {
             schedule = .weekly([Self.weekday(groups[1])])
