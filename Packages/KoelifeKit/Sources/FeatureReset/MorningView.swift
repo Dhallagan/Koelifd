@@ -41,6 +41,9 @@ struct MorningView: View {
                     .accessibilityAddTraits(.isHeader)
                     .id(prompt.id)
                 AnswerField(placeholder: prompt.placeholder, text: answer)
+                    // A new field per prompt: moving on ends dictation (DictateButton cancels on
+                    // disappear) instead of streaming the transcript into the next answer.
+                    .id(prompt.id)
                     .padding(.top, Theme.Spacing.l)
             }
             .padding(.horizontal, Theme.Spacing.xl)

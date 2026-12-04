@@ -175,8 +175,11 @@ public struct CommitmentParser: Sendable {
             return next(weekday: 2, from: today.adding(days: 1, calendar: calendar), allowToday: true)
         }
         let weekdays = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|mon|tue|tues|wed|thu|thur|thurs|fri"
-        if let groups = remove(#"\s(?:by |before |on |this |next )?("# + weekdays + #")(?=\s)"#) {
-            return next(weekday: Self.weekday(groups[1]), from: today, allowToday: false)
+        // "by/on/this Friday" said on a Friday means today; "next Friday" or a bare "Friday" means the next one.
+        if let groups = remove(#"\s(by |before |on |this |next )?("# + weekdays + #")(?=\s)"#) {
+            let qualifier = groups[1].trimmingCharacters(in: .whitespaces).lowercased()
+            let allowToday = ["by", "on", "this"].contains(qualifier)
+            return next(weekday: Self.weekday(groups[2]), from: today, allowToday: allowToday)
         }
         if let groups = remove(#"\sin (\d{1,2}) days?(?=\s)"#), let count = Int(groups[1]) {
             return today.adding(days: count, calendar: calendar)

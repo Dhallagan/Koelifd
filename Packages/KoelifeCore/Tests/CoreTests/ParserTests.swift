@@ -18,6 +18,16 @@ struct ParserTests {
         #expect(drafts[1].checkInTime == TimeOfDay(hour: 7))
     }
 
+    @Test("'By Friday' on a Friday is today; 'next Friday' is a week out", arguments: [
+        ("Submit the application by Friday", day(2026, 12, 4)),
+        ("Submit the application this Friday", day(2026, 12, 4)),
+        ("Submit the application next Friday", day(2026, 12, 11)),
+    ])
+    func sameDayWeekday(text: String, due: DayKey) {
+        let drafts = parser.parse(text, today: day(2026, 12, 4))
+        #expect(drafts.first?.schedule == .once(due: due))
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)
