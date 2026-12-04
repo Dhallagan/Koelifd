@@ -327,6 +327,9 @@ public final class LifeStore {
     }
 
     private func save() async {
+        // Never write before a successful load: after a failed load `state` is empty,
+        // and saving it would overwrite the user's real (but unreadable right now) data.
+        guard loadState == .ready else { return }
         do {
             try await repository.save(state)
             saveError = nil

@@ -72,9 +72,12 @@ public enum NotificationPlanner {
     /// iOS keeps at most 64 pending notifications per app; stay under it.
     public static let limit = 60
 
-    /// Check-ins for the next `days` days plus the daily briefing and review.
+    /// Check-ins for the next `days` days plus the daily briefing and review. Two weeks ahead so a
+    /// commitment due Friday is asked about even if the app isn't opened before then; every launch,
+    /// foreground and answer replaces the plan, which tops it back up.
+    /// Check-ins win the 64-request budget over the briefing and review.
     /// Notifications show the question only, never anything the user wrote.
-    public static func plan(for state: LifeState, from now: Date, days: Int = 3, calendar: Calendar = .current) -> [PlannedNotification] {
+    public static func plan(for state: LifeState, from now: Date, days: Int = 14, calendar: Calendar = .current) -> [PlannedNotification] {
         guard state.hasStarted else { return resetPlan(for: state, from: now) }
         var result: [PlannedNotification] = []
         let today = DayKey(now, calendar: calendar)
@@ -103,7 +106,10 @@ public enum NotificationPlanner {
                 ))
             }
         }
-        return Array(result.sorted { $0.date < $1.date }.prefix(limit))
+        let byDate: (PlannedNotification, PlannedNotification) -> Bool = { $0.date < $1.date }
+        let checkIns = result.filter { $0.category == .checkIn }.sorted(by: byDate).prefix(limit)
+        let coach = result.filter { $0.category != .checkIn }.sorted(by: byDate).prefix(limit - checkIns.count)
+        return (Array(checkIns) + Array(coach)).sorted(by: byDate)
     }
 
     /// During reset day: the interrupt questions at the planned times.

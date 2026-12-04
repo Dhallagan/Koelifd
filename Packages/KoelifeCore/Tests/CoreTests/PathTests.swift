@@ -82,6 +82,19 @@ struct PathTests {
         #expect(state.active.count == 1)
     }
 
+    @Test("Mapping the path again withdraws the old current step")
+    func remapWithdraws() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let old = try #require(state.path?.current?.commitmentID)
+        var remapped = investorPath()
+        remapped.jumps = [.init(title: "Write about angel deals", firstStep: "Publish one post by Sunday")]
+        PathPlanner.set(remapped, in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.commitment(old) == nil)
+        #expect(state.active.count == 1)
+        #expect(state.active.first?.id == state.path?.current?.commitmentID)
+    }
+
     @Test("A jump with no first step and no date gets a one-week check-in")
     func defaultDue() throws {
         var state = started()

@@ -47,6 +47,22 @@ struct LifeStoreTests {
         #expect(store.saveError == nil)
     }
 
+    @Test("A failed load never saves over the existing data")
+    func failedLoadDoesNotSave() async {
+        let repo = UnreadableRepository()
+        let store = LifeStore(
+            repository: repo,
+            clock: FixedClock(Date(timeIntervalSince1970: 1_796_300_000)),
+            notifications: NoNotifications(),
+            model: ScriptedLanguageModel(available: false)
+        )
+        await store.load()
+        store.startReset()
+        await store.flush()
+        #expect(store.loadState != .ready)
+        #expect(await repo.saves == 0)
+    }
+
     @Test("Finishing the reset starts the coach with commitments")
     func finish() async {
         let (store, _) = await makeStore()
@@ -114,5 +130,19 @@ struct LifeStoreTests {
         #expect(current.commitmentID != nil)
         store.completeJump(current.id)
         #expect(store.state.path?.current?.title == "Join a syndicate")
+    }
+}
+
+/// Fails every load, like a file from a newer app version, and counts saves.
+private actor UnreadableRepository: LifeRepository {
+    struct Unreadable: Error {}
+    private(set) var saves = 0
+
+    func load() async throws -> LifeState {
+        throw Unreadable()
+    }
+
+    func save(_: LifeState) async throws {
+        saves += 1
     }
 }

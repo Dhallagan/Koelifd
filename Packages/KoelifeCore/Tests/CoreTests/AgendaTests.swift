@@ -84,4 +84,15 @@ struct AgendaTests {
         let item = Agenda.Item(commitment: exam, missedInARow: 0, answeredToday: nil, isOverdue: false)
         #expect(CheckInVoice.question(for: item) == "Did you AWS cert exam?")
     }
+
+    @Test("Tomorrow on a Friday weekday commitment still asks on Saturday, then back to weekdays")
+    func tomorrowOverridesSchedule() {
+        let commitment = Commitment(
+            title: "Write", schedule: .weekdays, createdAt: at(2026, 11, 30),
+            history: [CheckIn(day: day(2026, 12, 4), outcome: .notToday, at: at(2026, 12, 4, 20))]
+        )
+        let state = started([commitment])
+        #expect(Agenda.items(for: day(2026, 12, 5), in: state, calendar: utc).map(\.id) == [commitment.id])
+        #expect(Agenda.items(for: day(2026, 12, 6), in: state, calendar: utc).isEmpty)
+    }
 }

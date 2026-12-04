@@ -77,6 +77,13 @@ public enum PathPlanner {
     public static func set(_ path: PathMap, in state: inout LifeState, at now: Date, calendar: Calendar = .current) {
         var path = path
         path.jumps = Array(path.jumps.filter { !$0.title.isBlank }.prefix(PathMap.maxJumps))
+        withdrawObsoleteSteps(keeping: path.current?.commitmentID, from: state.path, in: &state)
+        let withdrawn = Set(state.commitments.filter { $0.status != .active }.map(\.id))
+        for index in path.jumps.indices where !path.jumps[index].isDone {
+            if let id = path.jumps[index].commitmentID, withdrawn.contains(id) || state.commitment(id) == nil {
+                path.jumps[index].commitmentID = nil
+            }
+        }
         state.path = path
         followCurrent(in: &state, at: now, calendar: calendar)
     }
@@ -122,6 +129,22 @@ public enum PathPlanner {
         }
         state.path = path
         followCurrent(in: &state, at: now, calendar: calendar)
+    }
+
+    /// Steps the old path was following that the new one no longer asks about (the jump was
+    /// deleted, or the path was mapped again) stop being followed up. A step with answers is
+    /// dropped so its history stays; an unanswered one is removed.
+    static func withdrawObsoleteSteps(keeping kept: UUID?, from old: PathMap?, in state: inout LifeState) {
+        guard let old else { return }
+        for jump in old.jumps where !jump.isDone {
+            guard let id = jump.commitmentID, id != kept, let commitment = state.commitment(id),
+                  commitment.status == .active else { continue }
+            if commitment.history.isEmpty {
+                state.commitments.removeAll { $0.id == id }
+            } else {
+                state.update(id) { $0.status = .dropped }
+            }
+        }
     }
 
     /// Ensures the current jump's first step exists as an active commitment.

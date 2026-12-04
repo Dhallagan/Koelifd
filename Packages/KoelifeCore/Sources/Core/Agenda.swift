@@ -23,10 +23,17 @@ public enum Agenda {
         }
     }
 
-    /// Everything to ask about on `day`: due or overdue, active, sorted by check-in time.
+    /// Everything to ask about on `day`: due or overdue (or pushed here with "Tomorrow"), active,
+    /// sorted by check-in time.
     public static func items(for day: DayKey, in state: LifeState, calendar: Calendar = .current) -> [Item] {
-        state.active
-            .filter { $0.schedule.isDue(on: day, calendar: calendar) && DayKey($0.createdAt, calendar: calendar) <= day }
+        let yesterday = day.adding(days: -1, calendar: calendar)
+        return state.active
+            .filter { commitment in
+                guard DayKey(commitment.createdAt, calendar: calendar) <= day else { return false }
+                // "Tomorrow" means tomorrow, even for a weekly or weekday commitment that isn't due then.
+                return commitment.schedule.isDue(on: day, calendar: calendar)
+                    || commitment.checkIn(on: yesterday)?.outcome == .notToday
+            }
             .map { commitment in
                 Item(
                     commitment: commitment,
