@@ -89,7 +89,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let day = DayKey(delivered, calendar: store.calendar)
         switch action {
         case UserNotificationScheduler.doneAction: store.answer(.done, commitmentID: id, day: day)
-        case UserNotificationScheduler.tomorrowAction: store.answer(.notToday, commitmentID: id, day: day)
+        case UserNotificationScheduler.tomorrowAction:
+            // "Tomorrow" means the day after the tap, even when answering an older notification.
+            store.answer(.notToday, commitmentID: id, day: max(day, store.today))
         case UserNotificationScheduler.dropAction: store.answer(.dropped, commitmentID: id, day: day)
         default: store.refresh()
         }

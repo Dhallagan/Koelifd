@@ -163,7 +163,9 @@ struct TodayVotes: View {
     var body: some View {
         let items = Agenda.items(for: store.today, in: store.state, calendar: store.calendar)
         ListHeading("Today") {
-            Text("\(futures.forVision) of \(items.count)").font(.meta).foregroundStyle(.secondary)
+            // Same population as the votes: finished one-offs leave the agenda but still count today.
+            Text("\(futures.forVision) of \(futures.forVision + futures.forAntiVision + futures.open)")
+                .font(.meta).foregroundStyle(.secondary)
         }
         if items.isEmpty {
             Text("Nothing due today. Tap + to add what you'll do.").font(.notes).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s)
