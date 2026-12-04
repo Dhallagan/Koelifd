@@ -37,6 +37,9 @@ public actor AppleSpeechEngine: SpeechEngine {
                 do {
                     try await self.run(continuation)
                 } catch {
+                    // Release the mic, analyzer and audio session before reporting the failure,
+                    // so "Try again" starts from a clean engine.
+                    await self.stop()
                     continuation.finish(throwing: error)
                 }
             }

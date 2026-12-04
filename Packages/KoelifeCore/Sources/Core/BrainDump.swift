@@ -33,6 +33,11 @@ public enum BrainDump {
     /// Splits on sentence ends and line breaks, and strips spoken filler.
     static func sentences(in text: String) -> [String] {
         var cleaned = " " + text + " "
+        // "9 p.m." isn't two sentence ends: keep it as "9 pm" (and keep a real full stop after it).
+        cleaned = cleaned.replacingOccurrences(
+            of: #"\b([aApP])\.[mM]\.(?=\s+[A-Z]|\s*$)"#, with: "$1m.", options: .regularExpression
+        )
+        cleaned = cleaned.replacingOccurrences(of: #"\b([aApP])\.[mM]\.?"#, with: "$1m", options: .regularExpression)
         for filler in [#"\b(?:um+|uh+|erm|hmm+)\b[,.]?"#, #"\byou know,?\s"#, #"\b(?:like|basically|honestly),\s"#] {
             cleaned = cleaned.replacingOccurrences(of: filler, with: " ", options: [.regularExpression, .caseInsensitive])
         }

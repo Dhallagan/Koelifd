@@ -39,4 +39,12 @@ struct BrainDumpTests {
         #expect(state.thread.count == 1)
         #expect(state.thread[0].text.components(separatedBy: "\n").count == 7)
     }
+
+    @Test("A spoken 'p.m.' doesn't split the sentence or lose the evening time")
+    func dottedMeridiem() {
+        let sorted = BrainDump.sort("Call mom tomorrow at 9 p.m. after dinner.", today: wednesday, calendar: utc)
+        #expect(sorted.commitments.count == 1)
+        #expect(sorted.commitments.first?.checkInTime == TimeOfDay(hour: 21))
+        #expect(sorted.commitments.first?.title.hasSuffix(" p") == false)
+    }
 }
