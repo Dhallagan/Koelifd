@@ -42,6 +42,8 @@ struct MessageView: View {
                     Button("Drop it", systemImage: "xmark.square") { store.drop(commitmentID) }
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                         .padding(.leading, Theme.Spacing.s)
                 }
             }
