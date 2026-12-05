@@ -12,6 +12,8 @@ public struct CoachView: View {
     @State private var draft = ""
     @State private var showingCommitments = false
     @State private var showingBrainDump = false
+    @State private var shownCount = Self.page
+    private static let page = 120
     @Environment(\.dictation) private var dictation
     @FocusState private var inputFocused: Bool
 
@@ -24,11 +26,19 @@ public struct CoachView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    // A plain stack (the thread is windowed below), so every bubble stays loaded
+                    // and keeps its frame while text sizes change.
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                         if store.state.thread.isEmpty {
                             EmptyThread()
                         }
-                        ForEach(Array(store.state.thread.enumerated()), id: \.element.id) { index, message in
+                        if hiddenCount > 0 {
+                            Button("Show earlier") { shownCount += Self.page }
+                                .font(.subheadline)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .accessibilityIdentifier("coach.earlier")
+                        }
+                        ForEach(visibleThread, id: \.element.id) { index, message in
                             if showsTimestamp(at: index) {
                                 Timestamp(date: message.at)
                             }
@@ -112,6 +122,15 @@ public struct CoachView: View {
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)
+    }
+
+    /// The latest messages, with their positions in the whole thread.
+    private var visibleThread: [(offset: Int, element: ThreadMessage)] {
+        Array(store.state.thread.enumerated().suffix(shownCount))
+    }
+
+    private var hiddenCount: Int {
+        max(0, store.state.thread.count - shownCount)
     }
 
     private var draftIsEmpty: Bool {
