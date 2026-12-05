@@ -47,4 +47,13 @@ struct BrainDumpTests {
         #expect(sorted.commitments.first?.checkInTime == TimeOfDay(hour: 21))
         #expect(sorted.commitments.first?.title.hasSuffix(" p") == false)
     }
+
+    @Test("A decimal isn't a sentence end")
+    func decimal() {
+        let sorted = BrainDump.sort("Run 3.5 miles every morning at 7am.", today: wednesday, calendar: utc)
+        #expect(sorted.commitments.map(\.title) == ["Run 3.5 miles"])
+        #expect(sorted.commitments.first?.schedule == .daily)
+        #expect(sorted.commitments.first?.checkInTime == TimeOfDay(hour: 7))
+        #expect(sorted.thoughts.isEmpty)
+    }
 }

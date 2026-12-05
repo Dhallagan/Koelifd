@@ -41,9 +41,16 @@ public enum BrainDump {
         for filler in [#"\b(?:um+|uh+|erm|hmm+)\b[,.]?"#, #"\byou know,?\s"#, #"\b(?:like|basically|honestly),\s"#] {
             cleaned = cleaned.replacingOccurrences(of: filler, with: " ", options: [.regularExpression, .caseInsensitive])
         }
+        // "3.5 miles" isn't a sentence end either: hold decimal points aside while splitting.
+        let decimalPoint = "\u{2024}"
+        cleaned = cleaned.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1" + decimalPoint + "$2", options: .regularExpression)
         return cleaned
             .components(separatedBy: CharacterSet(charactersIn: ".?!\n"))
-            .map { $0.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
+            .map {
+                $0.replacingOccurrences(of: decimalPoint, with: ".")
+                    .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+                    .trimmingCharacters(in: .whitespaces)
+            }
             .filter { !$0.isEmpty }
     }
 
