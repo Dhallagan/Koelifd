@@ -388,6 +388,17 @@ struct NotificationPlanTests {
         #expect(TwoFutures.on(day(2026, 12, 1), in: state, calendar: utc).kept == 1)
     }
 
+    @Test("Dropping through an older card doesn't rewrite the days in between")
+    func lateDropKeepsOpenDays() {
+        let habit = Commitment(title: "Write", schedule: .daily, createdAt: at(2026, 11, 30))
+        var state = started([habit])
+        #expect(TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc).open == 1)
+        // On Dec 4 the Dec 2 card is answered Drop: the answer lands on Dec 2, the habit ends Dec 4.
+        Agenda.record(.dropped, for: habit.id, on: day(2026, 12, 2), at: at(2026, 12, 4, 9), in: &state)
+        #expect(TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc).open == 1)
+        #expect(TwoFutures.on(day(2026, 12, 5), in: state, calendar: utc).open == 0)
+    }
+
     @Test("Skipping the reset says hello once")
     func skipGreetsOnce() {
         var state = LifeState()

@@ -140,6 +140,7 @@ public enum PathPlanner {
             state.update(commitmentID) { commitment in
                 if !commitment.schedule.isRecurring {
                     commitment.status = .done
+                    commitment.endedAt = now
                 }
             }
             path.jumps[index].cardsBefore = markCardsDone(
@@ -189,6 +190,7 @@ public enum PathPlanner {
                     commitment.history.sort { $0.at < $1.at }
                 }
                 commitment.status = .active
+                commitment.endedAt = nil
             }
             // Cards show what they showed before the jump.
             for card in cardsBefore ?? [] {

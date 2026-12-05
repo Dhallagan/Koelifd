@@ -124,16 +124,21 @@ public enum Agenda {
             // Dropping a habit after doing it today retires it but keeps today's Done.
             if outcome == .dropped, commitment.checkIn(on: day)?.outcome == .done {
                 commitment.status = .dropped
+                commitment.endedAt = now
                 return
             }
             commitment.history.removeAll { $0.day == day }
             commitment.history.append(CheckIn(day: day, outcome: outcome, note: note.trimmed, at: now))
             switch outcome {
+            // `endedAt` keeps the real time it ended: answering an older card records the answer on
+            // that card's day, but the commitment was still open on the days in between.
             case .dropped:
                 commitment.status = .dropped
+                commitment.endedAt = now
             case .done:
                 if !commitment.schedule.isRecurring {
                     commitment.status = .done
+                    commitment.endedAt = now
                 }
             case .notToday:
                 break
