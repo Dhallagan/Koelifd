@@ -63,6 +63,9 @@ struct ParserTests {
         #expect(drafts == [.init(title: "Run", schedule: .weekly([2, 4]), checkInTime: TimeOfDay(hour: 7))])
         let three = parser.parse("Lift each Tuesday, Thursday and Saturday", today: wednesday)
         #expect(three.map(\.schedule) == [.weekly([3, 5, 7])])
+        let short = parser.parse("Lift each Tue, Thu and Sat at 7am", today: wednesday)
+        #expect(short == [.init(title: "Lift", schedule: .weekly([3, 5, 7]), checkInTime: TimeOfDay(hour: 7))])
+        #expect(parser.parse("Run every Mon and Wed", today: wednesday).map(\.schedule) == [.weekly([2, 4])])
     }
 
     @Test("Filler like 'I need to' is stripped")

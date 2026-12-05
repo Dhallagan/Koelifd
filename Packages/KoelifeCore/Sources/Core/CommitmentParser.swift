@@ -150,7 +150,7 @@ public struct CommitmentParser: Sendable {
         ) {
             // "every Monday and Wednesday", "each Tue, Thu" keep every day named.
             let list = groups[1]
-            let names = try? NSRegularExpression(pattern: Self.dayNames, options: .caseInsensitive)
+            let names = try? NSRegularExpression(pattern: #"\b"# + Self.dayNames, options: .caseInsensitive)
             let days = names?.matches(in: list, range: NSRange(list.startIndex..., in: list)).compactMap { match in
                 Range(match.range, in: list).map { Self.weekday(String(list[$0])) }
             } ?? []
@@ -201,7 +201,9 @@ public struct CommitmentParser: Sendable {
         return nil
     }
 
-    private static let dayNames = "sunday|monday|tuesday|wednesday|thursday|friday|saturday"
+    /// Full names first, so "tuesday" never stops at "tue".
+    private static let dayNames =
+        "(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues|tue|wed|thurs|thur|thu|fri|sat)"
 
     private func next(weekday: Int, from day: DayKey, allowToday: Bool) -> DayKey {
         var cursor = allowToday ? day : day.adding(days: 1, calendar: calendar)
