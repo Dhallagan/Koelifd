@@ -20,9 +20,12 @@ struct MorningView: View {
     }
 
     private var answer: Binding<String> {
-        Binding(
-            get: { store.state.reset?.answers[prompt.id] ?? "" },
-            set: { store.setAnswer($0, for: prompt.id) }
+        // Captured now, so a dictation result that lands after Next or Back still goes to the
+        // question it was spoken for.
+        let id = prompt.id
+        return Binding(
+            get: { store.state.reset?.answers[id] ?? "" },
+            set: { store.setAnswer($0, for: id) }
         )
     }
 
