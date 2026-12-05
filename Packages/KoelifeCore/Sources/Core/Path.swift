@@ -185,7 +185,7 @@ public enum PathPlanner {
 
     /// After making a jump, the step's cards show Done: open ones, and the card whose "Tomorrow"
     /// today's Done replaced (the latest one answered Tomorrow). Returns what they showed.
-    private static func markCardsDone(for id: UUID, replacing displaced: CheckIn?, in state: inout LifeState) -> [CardAnswer] {
+    private static func markCardsDone(for id: UUID, replacing displaced: CheckIn?, in state: inout LifeState) -> [PathMap.CardAnswer] {
         var replacedCard: Int?
         if displaced?.outcome == .notToday {
             replacedCard = state.thread.lastIndex { message in
@@ -193,11 +193,11 @@ public enum PathPlanner {
                 return cardID == id && answer == .notToday
             }
         }
-        var before: [CardAnswer] = []
+        var before: [PathMap.CardAnswer] = []
         for message in state.thread.indices {
             guard case let .checkIn(cardID, askedDay, answer) = state.thread[message].kind, cardID == id,
                   answer == nil || message == replacedCard else { continue }
-            before.append(CardAnswer(messageID: state.thread[message].id, answer: answer))
+            before.append(PathMap.CardAnswer(messageID: state.thread[message].id, answer: answer))
             state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: .done)
         }
         return before
