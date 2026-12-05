@@ -151,7 +151,10 @@ struct CheckInCard: View {
     /// The open card on top of what a swipe reveals.
     private var card: some View {
         ZStack {
-            swipeReveal
+            // Only in the view tree mid-swipe, so the hidden labels never reach accessibility audits.
+            if drag != 0 {
+                swipeReveal
+            }
             OpenCard {
                 TodoRow(commitment.title, state: .open, toggle: { respond(.done) }, meta: {
                     Text(question).font(.notes).foregroundStyle(.secondary)
@@ -214,24 +217,15 @@ struct CheckInCard: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        answerButton("Done", symbol: "checkmark.square.fill", color: Theme.Colors.accent, id: "checkin.done") { respond(.done) }
-        answerButton("Tomorrow", symbol: "calendar", color: Theme.Colors.someday, id: "checkin.tomorrow") { respond(.notToday) }
-        answerButton("Drop", symbol: "xmark.square", color: .secondary, id: "checkin.drop") { respond(.dropped) }
-    }
-
-    /// The label may wrap and grow with Dynamic Type instead of being truncated, at a 44pt minimum target.
-    private func answerButton(
-        _ title: LocalizedStringKey, symbol: String, color: Color, id: String, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-        }
-        .foregroundStyle(color)
-        .accessibilityIdentifier(id)
+        Button("Done", systemImage: "checkmark.square.fill") { respond(.done) }
+            .foregroundStyle(Theme.Colors.accent)
+            .accessibilityIdentifier("checkin.done")
+        Button("Tomorrow", systemImage: "calendar") { respond(.notToday) }
+            .foregroundStyle(Theme.Colors.someday)
+            .accessibilityIdentifier("checkin.tomorrow")
+        Button("Drop", systemImage: "xmark.square") { respond(.dropped) }
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("checkin.drop")
     }
 }
 
