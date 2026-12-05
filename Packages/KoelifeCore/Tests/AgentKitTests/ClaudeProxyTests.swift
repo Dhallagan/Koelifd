@@ -28,13 +28,15 @@ private final class FakeProxy: Sendable {
         lock.lock()
         requests.append(request)
         lock.unlock()
+        let url = request.url ?? URL(fileURLWithPath: "/")
         let response = HTTPURLResponse(
-            url: request.url ?? URL(fileURLWithPath: "/"),
+            url: url,
             statusCode: status,
             httpVersion: nil,
             headerFields: nil
         )
-        return (Data(body.utf8), response ?? URLResponse())
+        let fallback = URLResponse(url: url, mimeType: nil, expectedContentLength: 0, textEncodingName: nil)
+        return (Data(body.utf8), response.map { $0 as URLResponse } ?? fallback)
     }
 }
 
