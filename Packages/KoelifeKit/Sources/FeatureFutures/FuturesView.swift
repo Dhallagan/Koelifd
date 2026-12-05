@@ -233,8 +233,10 @@ struct NewCommitmentSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-                    Checkbox(.open)
+                // An empty vertical TextField has no text baseline, so align tops and nudge the box
+                // down to the first line's middle.
+                HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                    Checkbox(.open).padding(.top, 1)
                     TextField("Apply to Stripe by Friday at 6pm", text: $text, axis: .vertical)
                         .focused($focused)
                         .submitLabel(.done)

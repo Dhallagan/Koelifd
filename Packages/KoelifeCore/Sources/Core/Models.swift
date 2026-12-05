@@ -92,10 +92,13 @@ public enum Schedule: Codable, Sendable, Hashable {
         return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
     }
 
-    /// Whether the first ask falls on the day the commitment was made: a habit added after its
-    /// check-in time ("every day at 7am", added at 6:30 PM) starts tomorrow, not with a late "did you?".
+    /// Whether the first ask falls on the day the commitment was made: a habit or undated to-do added
+    /// after its check-in time ("every day at 7am", added at 6:30 PM) starts tomorrow, not with a late "did you?".
     public func startsOnCreationDay(_ commitment: Commitment, calendar: Calendar = .current) -> Bool {
-        guard isRecurring else { return true }
+        // A dated one-off is asked about on its day; a recurring habit or an undated to-do waits a day.
+        if case .once(due: _?) = self {
+            return true
+        }
         let day = DayKey(commitment.createdAt, calendar: calendar)
         return commitment.checkInTime.on(day, calendar: calendar) >= commitment.createdAt
     }

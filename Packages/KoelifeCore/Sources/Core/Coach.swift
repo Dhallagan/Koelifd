@@ -204,8 +204,23 @@ public enum CoachEngine {
             ))
             return
         }
-        let created = drafts.map {
-            Commitment(title: $0.title, schedule: $0.schedule, checkInTime: $0.checkInTime, createdAt: now)
+        // Saying something again (a brain dump that repeats a to-do) doesn't make a second copy.
+        var seen = Set(state.active.map { $0.title.lowercased() })
+        var repeated: [String] = []
+        var created: [Commitment] = []
+        for draft in drafts {
+            guard seen.insert(draft.title.lowercased()).inserted else {
+                repeated.append(draft.title)
+                continue
+            }
+            created.append(Commitment(title: draft.title, schedule: draft.schedule, checkInTime: draft.checkInTime, createdAt: now))
+        }
+        guard !created.isEmpty else {
+            let list = repeated.map { "• \($0)" }
+            state.thread.append(ThreadMessage(
+                at: now, author: .coach, text: (["I'm already holding you to that:"] + list).joined(separator: "\n")
+            ))
+            return
         }
         state.commitments += created
         let summary = created.map { "• \($0.title) · \($0.schedule.label.lowercasedFirst), I'll ask at \($0.checkInTime)" }
@@ -228,8 +243,16 @@ public enum CoachEngine {
     public static func undoAdded(messageID: UUID, in state: inout LifeState) {
         guard let index = state.thread.firstIndex(where: { $0.id == messageID }),
               case .added(let ids, false) = state.thread[index].kind else { return }
-        state.commitments.removeAll { ids.contains($0.id) && $0.history.isEmpty }
+        let removed = Set(state.commitments.filter { ids.contains($0.id) && $0.history.isEmpty }.map(\.id))
+        state.commitments.removeAll { removed.contains($0.id) }
         state.thread[index].kind = .added(commitmentIDs: ids, undone: true)
+        // Questions already asked about them go too, or they'd linger as plain messages.
+        state.thread.removeAll { message in
+            if case let .checkIn(id, _, _) = message.kind {
+                return removed.contains(id)
+            }
+            return false
+        }
     }
 
     // MARK: Wording

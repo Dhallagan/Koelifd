@@ -141,8 +141,10 @@ struct PlanFormView: View {
                 .accessibilityIdentifier("plan.month")
                 ListHeading("Koe will check in on")
                 ForEach(plan.commitments.indices, id: \.self) { index in
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-                        Checkbox(.open)
+                    // An empty vertical TextField has no text baseline, so align tops and nudge the box
+                    // down to the first line's middle.
+                    HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                        Checkbox(.open).padding(.top, 1)
                         TextField("e.g. Write 500 words every day at 9am", text: commitment(index), axis: .vertical)
                             .accessibilityIdentifier("plan.commitment.\(index)")
                     }

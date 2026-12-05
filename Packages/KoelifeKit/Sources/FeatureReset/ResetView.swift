@@ -100,7 +100,7 @@ struct ResetIntroView: View {
                     .accessibilityIdentifier("reset.skip")
             }
             .padding()
-            .background(Theme.Colors.ground.opacity(0.92).ignoresSafeArea(edges: .bottom))
+            .background(Theme.Colors.ground.ignoresSafeArea(edges: .bottom))
         }
         .background(Theme.Colors.ground)
     }

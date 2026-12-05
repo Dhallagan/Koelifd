@@ -335,4 +335,44 @@ struct NotificationPlanTests {
         }
         #expect(open.isEmpty)
     }
+
+    @Test("Saying a to-do again doesn't add a second copy")
+    func addSkipsRepeats() {
+        var state = started([Commitment(title: "Apply to Stripe", createdAt: at(2026, 12, 1))])
+        CoachEngine.add(
+            [
+                .init(title: "apply to Stripe", schedule: .once(due: nil), checkInTime: .evening),
+                .init(title: "Call mom", schedule: .once(due: nil), checkInTime: .evening),
+            ],
+            in: &state, at: at(2026, 12, 2)
+        )
+        #expect(state.active.map(\.title).sorted() == ["Apply to Stripe", "Call mom"])
+        CoachEngine.add([.init(title: "Call mom", schedule: .once(due: nil), checkInTime: .evening)], in: &state, at: at(2026, 12, 2))
+        #expect(state.active.count == 2)
+        #expect(state.thread.last?.text.hasPrefix("I'm already holding you to that") == true)
+    }
+
+    @Test("Undo takes back the check-ins already asked about what it removes")
+    func undoRemovesCards() throws {
+        var state = started()
+        CoachEngine.add([.init(title: "Call mom", schedule: .once(due: nil), checkInTime: .evening)], in: &state, at: at(2026, 12, 2, 9))
+        let added = try #require(state.thread.last)
+        CoachEngine.refresh(&state, at: at(2026, 12, 2, 19), calendar: utc)
+        #expect(state.thread.contains {
+            if case .checkIn = $0.kind {
+                true
+            } else {
+                false
+            }
+        })
+        CoachEngine.undoAdded(messageID: added.id, in: &state)
+        #expect(!state.thread.contains {
+            if case .checkIn = $0.kind {
+                true
+            } else {
+                false
+            }
+        })
+        #expect(state.active.isEmpty)
+    }
 }
