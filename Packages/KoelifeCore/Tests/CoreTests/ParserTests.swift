@@ -18,6 +18,14 @@ struct ParserTests {
         #expect(drafts[1].checkInTime == TimeOfDay(hour: 7))
     }
 
+    @Test("Separate sentences are separate commitments; times and decimals stay whole")
+    func sentences() {
+        let drafts = parser.parse("Call mom tomorrow. Submit the application by Friday.", today: wednesday)
+        #expect(drafts.map(\.title) == ["Call mom", "Submit the application"])
+        #expect(drafts.last?.schedule == .once(due: day(2026, 12, 4)))
+        #expect(parser.parse("Run 3.5 miles tomorrow at 7 p.m. sharp", today: wednesday).count == 1)
+    }
+
     @Test("'By Friday' on a Friday is today; 'next Friday' is a week out", arguments: [
         ("Submit the application by Friday", day(2026, 12, 4)),
         ("Submit the application this Friday", day(2026, 12, 4)),
