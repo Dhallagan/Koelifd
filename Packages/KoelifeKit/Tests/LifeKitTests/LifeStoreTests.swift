@@ -151,7 +151,8 @@ struct LifeStoreTests {
         let (other, notice) = await store.draftPath(destination: "Hedge fund systems CTO", startingPoint: "Financial systems lead")
         #expect(other.destination == "Hedge fund systems CTO")
         #expect(!other.jumps.contains { $0.title.lowercased().contains("angel") })
-        #expect(notice != nil)
+        // The scripted model reads as unavailable for other goals, so it's the template without an error notice.
+        #expect(notice == nil)
     }
 
     @Test("With Claude set up, Your Path maps even without Apple Intelligence, and other agents stay on-device")
