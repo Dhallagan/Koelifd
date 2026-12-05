@@ -102,6 +102,7 @@ struct CheckInCard: View {
 
     @State private var drag: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let threshold: CGFloat = 96
 
     private var tomorrowLabel: String {
@@ -176,12 +177,13 @@ struct CheckInCard: View {
                     Tag(commitment.checkInTime.description, symbol: "bell")
                 }
                 Divider()
-                // One row when the answers fit at this text size, a column when they don't,
-                // so no label is ever clipped.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Theme.Spacing.xl) { buttons }
-                    VStack(alignment: .leading, spacing: Theme.Spacing.m) { buttons }
-                }
+                // A row at the default text size and smaller, a column above it, so no label is
+                // clipped. AnyLayout keeps the buttons' identity when the size changes (ViewThatFits
+                // would rebuild them, which the Dynamic Type audit reports as unsupported).
+                let layout = typeSize > .large
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.m))
+                    : AnyLayout(HStackLayout(spacing: Theme.Spacing.xl))
+                layout { buttons }
             }
             .offset(x: drag)
             .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag) / 60), anchor: .bottom)
@@ -226,7 +228,7 @@ struct CheckInCard: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        // Each label keeps its full size; the row above switches to a column when they don't fit.
+        // Each label keeps its full size; the row above becomes a column at larger text sizes.
         Button("Done", systemImage: "checkmark.square.fill") { respond(.done) }
             .fixedSize()
             .foregroundStyle(Theme.Colors.accent)
