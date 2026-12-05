@@ -44,11 +44,16 @@ struct ResetIntroView: View {
     var body: some View {
         ScrollView {
             // The engraved well (App/Assets.xcassets/ResetHero, drawn by docs/design/art/vortex.js).
-            Image("ResetHero")
-                .resizable()
-                .scaledToFill()
-                .frame(height: 260)
+            // A fixed-height frame with the image as an overlay, so the fill never widens the
+            // scroll content past the screen (which pushed the text off the left edge).
+            Color.clear
                 .frame(maxWidth: .infinity)
+                .frame(height: 260)
+                .overlay {
+                    Image("ResetHero")
+                        .resizable()
+                        .scaledToFill()
+                }
                 .clipped()
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
