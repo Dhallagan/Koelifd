@@ -76,7 +76,7 @@ struct ResetIntroView: View {
                 TodoRow(String(localized: "Write your plan"), state: .open) {
                     Tag(String(localized: "Then Koe follows up"), symbol: "moon.fill", color: Theme.Colors.evening)
                 }
-                Label("Everything stays on this iPhone.", systemImage: "lock")
+                Label("Your answers are stored only on this iPhone.", systemImage: "lock")
                     .font(.meta)
                     .foregroundStyle(.secondary)
                     .padding(.top, Theme.Spacing.xl)

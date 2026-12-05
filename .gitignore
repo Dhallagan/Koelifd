@@ -24,3 +24,6 @@ fastlane/.env*
 AuthKey_*
 .env
 .env.*
+
+# Claude proxy settings (ADR 0003)
+App/Config/Secrets.local.xcconfig

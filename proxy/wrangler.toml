@@ -1,0 +1,9 @@
+# Koelife's backend proxy: the only place the Anthropic API key lives (ADR 0003).
+name = "koelife-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Secrets (never in this file):
+#   wrangler secret put ANTHROPIC_API_KEY   # from the Claude Console
+#   wrangler secret put APP_TOKEN           # any long random string; the same value goes in the app's Secrets.xcconfig

@@ -154,6 +154,20 @@ struct LifeStoreTests {
         #expect(notice != nil)
     }
 
+    @Test("With Claude set up, Your Path maps even without Apple Intelligence, and other agents stay on-device")
+    func claudeMapsPath() async {
+        var state = Samples.activeState(now: .now)
+        state.path = nil
+        let store = LifeStore.seeded(state, aiAvailable: false, usesClaude: true)
+        #expect(store.pathUsesClaude)
+        #expect(store.pathAIAvailable)
+        #expect(!store.aiAvailable)
+        let (path, notice) = await store.draftPath(destination: "Hedge fund systems CTO", startingPoint: "Engineer")
+        #expect(path.jumps.first?.title == "Learn how angel deals work") // the scripted stand-in for Claude
+        #expect(notice == nil)
+        #expect(!store.aiAvailable)
+    }
+
     @Test("Saving a path adds a commitment for its first jump; completing moves on")
     func pathSave() async throws {
         var state = LifeState()

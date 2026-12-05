@@ -37,7 +37,9 @@ struct KoelifeApp: App {
                 repository: FileLifeRepository(url: url),
                 clock: SystemClock(),
                 notifications: scheduler,
-                model: FoundationModelsProvider()
+                model: FoundationModelsProvider(),
+                // Claude with web search through our proxy, when Secrets.xcconfig sets it up (ADR 0003).
+                remotePaths: ClaudeProxyPathMapper.fromBundle(Bundle.main.infoDictionary)
             )
         }
         _store = State(initialValue: store)

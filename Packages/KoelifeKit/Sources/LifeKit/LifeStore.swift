@@ -22,6 +22,12 @@ public final class LifeStore {
     /// Set when the plan or capture agent is working.
     public private(set) var isThinking = false
     public private(set) var aiAvailable = false
+    /// Whether Your Path can be mapped by a model: Claude through the proxy when it's set up
+    /// (ADR 0003), otherwise the on-device model. Kept apart from `aiAvailable`, which the
+    /// on-device-only plan and capture agents use.
+    public private(set) var pathAIAvailable = false
+    /// True when Your Path is mapped by Claude through our proxy, so the editor can say what's sent.
+    public let pathUsesClaude: Bool
     /// Interrupt question opened from a notification.
     public var pendingInterruptID: String?
 
@@ -42,6 +48,7 @@ public final class LifeStore {
         clock: any DateProviding,
         notifications: any NotificationScheduling,
         model: any LanguageModelProvider,
+        remotePaths: (any RemotePathMapping)? = nil,
         initialState: LifeState = LifeState()
     ) {
         self.repository = repository
@@ -49,7 +56,8 @@ public final class LifeStore {
         self.notifications = notifications
         planAgent = PlanAgent(model: model)
         captureAgent = CaptureAgent(model: model, calendar: clock.calendar)
-        pathAgent = PathAgent(model: model)
+        pathAgent = PathAgent(model: model, remote: remotePaths)
+        pathUsesClaude = remotePaths != nil
         state = initialState
     }
 
@@ -85,6 +93,7 @@ public final class LifeStore {
             state = try await repository.load()
             loadState = .ready
             aiAvailable = await planAgent.isAvailable()
+            pathAIAvailable = await pathAgent.isAvailable()
             refresh()
         } catch {
             logger.error("Load failed: \(error.localizedDescription, privacy: .public)")
@@ -93,9 +102,10 @@ public final class LifeStore {
     }
 
     /// Previews and seeded states start already loaded.
-    func markReady(aiAvailable: Bool) {
+    func markReady(aiAvailable: Bool, pathAIAvailable: Bool? = nil) {
         loadState = .ready
         self.aiAvailable = aiAvailable
+        self.pathAIAvailable = pathAIAvailable ?? aiAvailable
     }
 
     /// Brings the coach up to date. Call on launch, foreground and notification taps.
@@ -297,43 +307,6 @@ public final class LifeStore {
         mutate(reschedule: false) { $0.settings.aiHelpEnabled = enabled }
     }
 
-    // MARK: Path
-
-    /// Drafts the jumps with the on-device model. Falls back to a template to fill by hand.
-    /// Returns the draft to edit (nothing is saved until `savePath`) and an optional notice.
-    public func draftPath(destination: String, startingPoint: String) async -> (PathMap, String?) {
-        let fallback = PathPlanner.template(destination: destination, startingPoint: startingPoint, at: now)
-        // Apple Intelligence can be turned on or off while the app runs: ask again before each map.
-        aiAvailable = await pathAgent.isAvailable()
-        guard aiAvailable, state.settings.aiHelpEnabled else { return (fallback, nil) }
-        isThinking = true
-        defer { isThinking = false }
-        do {
-            let path = try await pathAgent.suggest(
-                destination: destination, startingPoint: startingPoint,
-                context: PathPlanner.context(from: state), now: now
-            )
-            return (path, nil)
-        } catch AgentError.unavailable {
-            aiAvailable = false
-            return (fallback, nil)
-        } catch {
-            return (fallback, String(localized: "Couldn't map it right now, so here's a template. Make each jump yours."))
-        }
-    }
-
-    public func savePath(_ path: PathMap) {
-        mutate { PathPlanner.set(path, in: &$0, at: self.now, calendar: self.calendar) }
-    }
-
-    public func completeJump(_ id: UUID) {
-        mutate { PathPlanner.complete(id, in: &$0, at: self.now, calendar: self.calendar) }
-    }
-
-    public func reopenJump(_ id: UUID) {
-        mutate { PathPlanner.reopen(id, in: &$0, at: self.now, calendar: self.calendar) }
-    }
-
     // MARK: Plumbing
 
     /// Applies a change, then saves (debounced) and reschedules notifications.
@@ -398,4 +371,44 @@ public struct NoNotifications: NotificationScheduling {
     }
 
     public func replaceAll(with _: [PlannedNotification]) async {}
+}
+
+// MARK: Your Path
+
+public extension LifeStore {
+    /// Drafts the jumps with Claude through the proxy when it's set up (ADR 0003), else the on-device model. Falls back to a template to
+    /// fill by hand.
+    /// Returns the draft to edit (nothing is saved until `savePath`) and an optional notice.
+    func draftPath(destination: String, startingPoint: String) async -> (PathMap, String?) {
+        let fallback = PathPlanner.template(destination: destination, startingPoint: startingPoint, at: now)
+        // Apple Intelligence can be turned on or off while the app runs: ask again before each map.
+        pathAIAvailable = await pathAgent.isAvailable()
+        guard pathAIAvailable, state.settings.aiHelpEnabled else { return (fallback, nil) }
+        isThinking = true
+        defer { isThinking = false }
+        do {
+            let path = try await pathAgent.suggest(
+                destination: destination, startingPoint: startingPoint,
+                context: PathPlanner.context(from: state), now: now
+            )
+            return (path, nil)
+        } catch AgentError.unavailable {
+            pathAIAvailable = false
+            return (fallback, nil)
+        } catch {
+            return (fallback, String(localized: "Couldn't map it right now, so here's a template. Make each jump yours."))
+        }
+    }
+
+    func savePath(_ path: PathMap) {
+        mutate { PathPlanner.set(path, in: &$0, at: self.now, calendar: self.calendar) }
+    }
+
+    func completeJump(_ id: UUID) {
+        mutate { PathPlanner.complete(id, in: &$0, at: self.now, calendar: self.calendar) }
+    }
+
+    func reopenJump(_ id: UUID) {
+        mutate { PathPlanner.reopen(id, in: &$0, at: self.now, calendar: self.calendar) }
+    }
 }

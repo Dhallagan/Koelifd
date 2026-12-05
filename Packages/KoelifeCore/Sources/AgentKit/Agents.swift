@@ -157,6 +157,8 @@ func keyValueLines(_ text: String) -> [(String, String)] {
 public struct PathAgent: Sendable {
     public static let promptVersion = "path-v1"
     public static let timeoutSeconds = 20.0
+    /// Claude searches the web for people who made the same move first, so it gets longer.
+    public static let remoteTimeoutSeconds = 90.0
 
     public static let instructions = """
     You map the path from where someone is today to where they want to be.
@@ -171,17 +173,36 @@ public struct PathAgent: Sendable {
     """
 
     private let model: any LanguageModelProvider
+    private let remote: (any RemotePathMapping)?
 
-    public init(model: any LanguageModelProvider) {
+    /// `remote` (Claude through the proxy) is tried first; the on-device model is the fallback.
+    public init(model: any LanguageModelProvider, remote: (any RemotePathMapping)? = nil) {
         self.model = model
+        self.remote = remote
     }
 
     public func isAvailable() async -> Bool {
-        await model.isAvailable()
+        if remote != nil {
+            return true
+        }
+        return await model.isAvailable()
     }
 
     public func suggest(destination: String, startingPoint: String, context: String, now: Date) async throws -> PathMap {
-        guard await model.isAvailable() else { throw AgentError.unavailable }
+        if let remote {
+            do {
+                let reply = try await withTimeout(seconds: Self.remoteTimeoutSeconds) {
+                    try await remote.map(destination: destination, startingPoint: startingPoint, context: context)
+                }
+                let jumps = Self.parse(reply)
+                if jumps.count >= 2 {
+                    return PathMap(destination: destination, startingPoint: startingPoint, jumps: jumps, createdAt: now)
+                }
+            } catch {
+                // Offline, proxy down or slow: try the on-device model below.
+            }
+        }
+        guard await model.isAvailable() else { throw remote == nil ? AgentError.unavailable : AgentError.timedOut }
         let prompt = Self.prompt(destination: destination, startingPoint: startingPoint, context: context)
         let model = model
         let reply = try await withTimeout(seconds: Self.timeoutSeconds) {

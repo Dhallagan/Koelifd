@@ -10,7 +10,7 @@
         static let ids = [
             "reset.intro", "reset.morning", "reset.day", "reset.evening",
             "coach.active", "coach.empty", "coach.no-ai",
-            "futures.active", "path.empty", "path.active",
+            "futures.active", "path.empty", "path.active", "path.claude",
         ]
 
         static func requestedState(in arguments: [String]) -> String {
@@ -41,6 +41,11 @@
                 var state = Samples.activeState(now: now)
                 state.path = nil
                 return seeded(state)
+            case "path.claude":
+                // Your Path with Claude set up (ADR 0003) and no Apple Intelligence; Claude is scripted.
+                var state = Samples.activeState(now: now)
+                state.path = nil
+                return LifeStore.seeded(state, aiAvailable: false, usesClaude: true, now: now)
             default: return seeded(LifeState())
             }
         }

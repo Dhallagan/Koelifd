@@ -198,8 +198,15 @@ struct PathEditor: View {
                             .accessibilityIdentifier("path.stale")
                     } else if let notice {
                         Text(notice)
-                    } else if !store.aiAvailable {
+                    } else if !store.pathAIAvailable {
                         Text("On-device AI isn't available here, so you'll get a template to make your own.")
+                    } else if store.pathUsesClaude, store.state.settings.aiHelpEnabled {
+                        // Privacy: say exactly what leaves the phone before it does (ADR 0003).
+                        Text("""
+                        Map it sends your goal, where you are, and your vision, identity and year goal \
+                        to Claude to find how people made this move. Nothing else leaves this iPhone.
+                        """)
+                        .accessibilityIdentifier("path.claude-note")
                     }
                 }
                 if draft != nil {

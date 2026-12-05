@@ -14,7 +14,7 @@ Skipping the reset goes straight to the TabView with an empty thread.
 
 ## Screens (after Things 3, see design-system.md; renders in the project library: koelife-v3-things.png)
 
-**Reset intro.** "★ One honest day" title, gray notes, then a to-do list: heading "Today" (Morning; Answer a few autopilot checks) and "This evening" (Write your plan), each with a tag. "Everything stays on this iPhone." Primary "Start my reset", link "Skip, I already know my plan".
+**Reset intro.** "★ One honest day" title, gray notes, then a to-do list: heading "Today" (Morning; Answer a few autopilot checks) and "This evening" (Write your plan), each with a tag. "Your answers are stored only on this iPhone." Primary "Start my reset", link "Skip, I already know my plan".
 
 **Morning.** "Morning" + a dot pager, an ink heading for the section ("The life you refuse" / "The life you want" / "Who you're becoming"), the question in bold, then a plain notes-style answer (no box). Back, and Next / "Finish the morning".
 

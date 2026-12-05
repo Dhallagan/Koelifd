@@ -26,6 +26,10 @@ targets:
     platform: iOS
     sources:
       - path: App
+        excludes: [Config/*.xcconfig]
+    configFiles:
+      Debug: App/Config/Secrets.xcconfig
+      Release: App/Config/Secrets.xcconfig
     dependencies:
       - package: KoelifeCore
         products: [Core, Persistence, AgentKit]
@@ -35,6 +39,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.koelife.Koelife
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: App/Info.plist   # only the proxy keys; Xcode merges the generated ones
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Koelife
