@@ -30,10 +30,23 @@ public struct CommitmentParser: Sendable {
     func split(_ text: String) -> [String] {
         var parts: [String] = []
         for line in text.components(separatedBy: CharacterSet(charactersIn: "\n;•")) {
-            parts += splitClauses(line)
+            for sentence in Self.sentences(in: line) {
+                parts += splitClauses(sentence)
+            }
         }
         return parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) }
             .filter { !$0.isEmpty }
+    }
+
+    /// "Call mom tomorrow. Submit the application by Friday." is two actions. Splits after a sentence
+    /// end, keeping "9 p.m." and "3.5 miles" whole.
+    static func sentences(in line: String) -> [String] {
+        var text = line.replacingOccurrences(of: #"\b([aApP])\.[mM]\.?"#, with: "$1m", options: .regularExpression)
+        let decimalPoint = "\u{2024}"
+        text = text.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1" + decimalPoint + "$2", options: .regularExpression)
+        return text.replacingOccurrences(of: #"([.?!])\s+"#, with: "$1\n", options: .regularExpression)
+            .components(separatedBy: "\n")
+            .map { $0.replacingOccurrences(of: decimalPoint, with: ".") }
     }
 
     /// Splits on commas and "and" only when the next clause starts like a new action,
