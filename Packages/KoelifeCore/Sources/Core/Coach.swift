@@ -139,7 +139,10 @@ public enum CoachEngine {
     ) {
         // A finished or dropped commitment can't be answered again (an old card, a stale notification).
         guard let commitment = state.commitment(commitmentID), commitment.status == .active else { return }
-        Agenda.record(outcome, for: commitmentID, on: day, at: now, in: &state)
+        // "Tomorrow" on an older card means the day after the tap, so it's recorded today;
+        // Done and Drop keep the day they were asked about.
+        let recordDay = outcome == .notToday ? max(day, DayKey(now, calendar: calendar)) : day
+        Agenda.record(outcome, for: commitmentID, on: recordDay, at: now, in: &state)
         // Mark the open check-in bubbles for this day as answered; once the commitment is
         // finished, retire its cards from earlier days too.
         let finished = state.commitment(commitmentID)?.status != .active
@@ -147,7 +150,7 @@ public enum CoachEngine {
             guard case let .checkIn(id, askedDay, previous) = state.thread[index].kind, id == commitmentID else { continue }
             // Same day: show the latest answer, even if it revises an earlier one (Tomorrow, then Done).
             // Other days: only retire cards still waiting, once the commitment is finished.
-            if askedDay == day || (finished && previous == nil) {
+            if askedDay == day || askedDay == recordDay || (finished && previous == nil) {
                 state.thread[index].kind = .checkIn(commitmentID: id, day: askedDay, answer: outcome)
             }
         }
@@ -161,7 +164,7 @@ public enum CoachEngine {
         state.thread.append(ThreadMessage(
             at: now,
             author: .coach,
-            text: reply(to: outcome, for: commitment, in: state, day: day, calendar: calendar)
+            text: reply(to: outcome, for: commitment, in: state, day: recordDay, calendar: calendar)
         ))
         state.coach.awaitingReasonFor = outcome == .notToday ? commitmentID : nil
     }

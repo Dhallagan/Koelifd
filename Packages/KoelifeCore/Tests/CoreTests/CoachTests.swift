@@ -280,4 +280,31 @@ struct NotificationPlanTests {
         let futures = TwoFutures.on(day(2026, 12, 6), in: started([commitment]), calendar: utc)
         #expect(futures.forAntiVision == 1)
     }
+
+    @Test("Tomorrow on an older card follows up the day after the tap")
+    func lateTomorrowFromCard() {
+        let commitment = Commitment(title: "Review the week", schedule: .weekly([6]), createdAt: at(2026, 11, 30))
+        var state = started([commitment])
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 4, 18), author: .coach, text: "Did you review the week?",
+            kind: .checkIn(commitmentID: commitment.id, day: day(2026, 12, 4), answer: nil)
+        ))
+        CoachEngine.answer(
+            .notToday,
+            commitmentID: commitment.id,
+            day: day(2026, 12, 4),
+            in: &state,
+            at: at(2026, 12, 6, 10),
+            calendar: utc
+        )
+        #expect(state.commitment(commitment.id)?.checkIn(on: day(2026, 12, 6))?.outcome == .notToday)
+        #expect(Agenda.items(for: day(2026, 12, 7), in: state, calendar: utc).map(\.id) == [commitment.id])
+        let open = state.thread.filter {
+            if case .checkIn(_, _, .none) = $0.kind {
+                return true
+            }
+            return false
+        }
+        #expect(open.isEmpty)
+    }
 }
