@@ -40,6 +40,11 @@ public struct PathMap: Codable, Sendable, Equatable {
         public var isDone: Bool {
             doneAt != nil
         }
+
+        /// What the coach follows up on: the first step, or the jump itself when there's none.
+        public var action: String {
+            firstStep.isBlank ? title : firstStep
+        }
     }
 
     /// A check-in card's answer before making a jump changed it.
@@ -97,7 +102,9 @@ public enum PathPlanner {
         path.jumps = Array(path.jumps.filter { !$0.title.isBlank }.prefix(PathMap.maxJumps))
         // Any change to the current jump's wording, even just its date or time, re-reads the step.
         let previous = path.current.flatMap { current in state.path?.jumps.first { $0.id == current.id } }
-        let stepChanged = previous.map { $0.firstStep != path.current?.firstStep || $0.title != path.current?.title } ?? false
+        // Compare the action itself (the first step, or the title when there's none), so renaming
+        // the milestone alone doesn't restart a step.
+        let stepChanged = previous.map { $0.action != path.current?.action } ?? false
         withdrawObsoleteSteps(keeping: path.current?.commitmentID, from: state.path, in: &state)
         // Unlink steps that were dropped or deleted. A first step already done stays done (it can
         // finish before its jump does), unless its wording changed and it is a new action.
@@ -224,7 +231,7 @@ public enum PathPlanner {
     static func followCurrent(in state: inout LifeState, at now: Date, calendar: Calendar, stepChanged: Bool = false) {
         guard var path = state.path, let jump = path.current,
               let index = path.jumps.firstIndex(where: { $0.id == jump.id }) else { return }
-        let action = jump.firstStep.isBlank ? jump.title : jump.firstStep
+        let action = jump.action
         let today = DayKey(now, calendar: calendar)
         var draft = CommitmentParser(calendar: calendar).parse(action, today: today).first
             ?? CommitmentParser.Draft(title: action.trimmed, schedule: .once(due: nil), checkInTime: .evening)

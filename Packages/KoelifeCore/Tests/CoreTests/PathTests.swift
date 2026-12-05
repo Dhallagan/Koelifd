@@ -166,6 +166,21 @@ struct PathTests {
         #expect(state.thread[card].kind == .checkIn(commitmentID: id, day: today, answer: .notToday))
     }
 
+    @Test("Renaming a jump keeps its finished first step")
+    func renameKeepsDoneStep() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let id = try #require(state.path?.current?.commitmentID)
+        let count = state.commitments.count
+        Agenda.record(.done, for: id, on: DayKey(year: 2026, month: 12, day: 3), at: at(2026, 12, 3), in: &state)
+        state.update(id) { $0.status = .done }
+        var renamed = try #require(state.path)
+        renamed.jumps[0].title += " (renamed)"
+        PathPlanner.set(renamed, in: &state, at: at(2026, 12, 4), calendar: utc)
+        #expect(state.commitments.count == count)
+        #expect(state.path?.current?.commitmentID == id)
+    }
+
     @Test("Mapping the path again withdraws the old current step")
     func remapWithdraws() throws {
         var state = started()
