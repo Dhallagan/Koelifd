@@ -16,6 +16,9 @@ public struct PathMap: Codable, Sendable, Equatable {
         /// True when making this jump is what finished its first step, so reopening the jump
         /// undoes only that. Optional so older saved paths decode unchanged.
         public var finishedStep: Bool?
+        /// True when the first step is a commitment the user already had (linked, not created), so
+        /// changing or deleting the jump lets go of it instead of withdrawing it.
+        public var borrowedStep: Bool?
         /// The same-day answer (and reason) that making the jump replaced, restored on reopen.
         public var displacedCheckIn: CheckIn?
         /// Conversation cards making the jump changed, with the answer each showed before.
@@ -114,8 +117,10 @@ public enum PathPlanner {
             guard let id = path.jumps[index].commitmentID else { continue }
             let status = state.commitment(id)?.status
             let reworded = path.jumps[index].id == path.current?.id && stepChanged
-            if status == nil || status == .dropped || (status == .done && reworded) {
+            let borrowed = path.jumps[index].borrowedStep == true
+            if status == nil || status == .dropped || (status == .done && reworded) || (borrowed && reworded) {
                 path.jumps[index].commitmentID = nil
+                path.jumps[index].borrowedStep = nil
             }
         }
         state.path = path
@@ -194,7 +199,7 @@ public enum PathPlanner {
         }
         if let previous, previous.id != path.current?.id,
            let nextIndex = path.jumps.firstIndex(where: { $0.id == previous.id }),
-           let id = previous.commitmentID, let next = state.commitment(id),
+           previous.borrowedStep != true, let id = previous.commitmentID, let next = state.commitment(id),
            next.status == .active, next.history.isEmpty
         {
             state.commitments.removeAll { $0.id == id }
@@ -226,10 +231,11 @@ public enum PathPlanner {
 
     /// Steps the old path was following that the new one no longer asks about (the jump was
     /// deleted, or the path was mapped again) stop being followed up. A step with answers is
-    /// dropped so its history stays; an unanswered one is removed.
+    /// dropped so its history stays; an unanswered one is removed. A commitment the path only
+    /// borrowed is the user's own and keeps going.
     static func withdrawObsoleteSteps(keeping kept: UUID?, from old: PathMap?, in state: inout LifeState) {
         guard let old else { return }
-        for jump in old.jumps where !jump.isDone {
+        for jump in old.jumps where !jump.isDone && jump.borrowedStep != true {
             guard let id = jump.commitmentID, id != kept, let commitment = state.commitment(id),
                   commitment.status == .active else { continue }
             if commitment.history.isEmpty {
@@ -273,6 +279,7 @@ public enum PathPlanner {
             $0.status == .active && !linked.contains($0.id) && $0.title.lowercased() == draft.title.lowercased()
         }) {
             path.jumps[index].commitmentID = same.id
+            path.jumps[index].borrowedStep = true
             state.path = path
             return
         }

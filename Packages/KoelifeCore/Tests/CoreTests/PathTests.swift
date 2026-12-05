@@ -102,7 +102,7 @@ struct PathTests {
     }
 
     @Test("A jump whose first step you already follow links to it instead of copying it")
-    func linksExistingCommitment() {
+    func linksExistingCommitment() throws {
         var state = started()
         let existing = Commitment(title: "Read 3 term sheets", schedule: .once(due: nil), createdAt: at(2026, 12, 1))
         state.commitments.append(existing)
@@ -110,6 +110,16 @@ struct PathTests {
         PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
         #expect(state.path?.current?.commitmentID == existing.id)
         #expect(state.commitments.count == before)
+        // Mapping the path again lets go of the borrowed commitment; it stays the user's own.
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.commitment(existing.id)?.status == .active)
+        // Rewording the step follows a new commitment and leaves the borrowed one alone.
+        var path = try #require(state.path)
+        path.jumps[0].firstStep = "Read 5 term sheets"
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.commitment(existing.id)?.title == "Read 3 term sheets")
+        #expect(state.commitment(existing.id)?.status == .active)
+        #expect(state.path?.current?.commitmentID != existing.id)
     }
 
     @Test("Making a jump retires its open check-in cards; reopening restores them")
