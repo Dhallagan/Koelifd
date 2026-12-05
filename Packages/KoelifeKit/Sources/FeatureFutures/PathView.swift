@@ -179,7 +179,8 @@ struct PathEditor: View {
                             let (path, message) = await store.draftPath(destination: destination, startingPoint: startingPoint)
                             draft = path
                             notice = message
-                            mappedFor = destination
+                            // The goal this request mapped, even if the field changed while it ran.
+                            mappedFor = path.destination
                         }
                     } label: {
                         Label(
