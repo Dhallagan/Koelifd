@@ -222,7 +222,7 @@ public final class LifeStore {
 
     public func say(_ text: String) async {
         var drafts: [CommitmentParser.Draft] = []
-        let awaitingReason = state.coach.awaitingReasonFor != nil
+        let awaitingReason = state.pendingReasonFor != nil
         mutate { drafts = CoachEngine.userSaid(text, in: &$0, at: self.now, calendar: self.calendar) }
         guard !awaitingReason else { return }
         if aiAvailable, state.settings.aiHelpEnabled {
@@ -261,7 +261,7 @@ public final class LifeStore {
     public func brainDump(_ text: String, seconds: Int = 0) async {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        guard state.coach.awaitingReasonFor == nil else { return await say(text) }
+        guard state.pendingReasonFor == nil else { return await say(text) }
         var sorted = BrainDump.sort(text, today: today, calendar: calendar)
         mutate { $0.thread.append(ThreadMessage(at: self.now, author: .user, text: text, kind: .voiceNote(seconds: seconds))) }
         if aiAvailable, state.settings.aiHelpEnabled {

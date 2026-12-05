@@ -180,8 +180,9 @@ public enum CoachEngine {
         let text = text.trimmed
         guard !text.isEmpty else { return [] }
         state.thread.append(ThreadMessage(at: now, author: .user, text: text))
-        if let id = state.coach.awaitingReasonFor, let commitment = state.commitment(id) {
-            state.coach.awaitingReasonFor = nil
+        let pending = state.pendingReasonFor
+        state.coach.awaitingReasonFor = nil
+        if let id = pending, let commitment = state.commitment(id) {
             let today = DayKey(now, calendar: calendar)
             state.update(id) { entry in
                 if let index = entry.history.lastIndex(where: { $0.day <= today && $0.outcome == .notToday }) {
@@ -343,6 +344,14 @@ extension String {
 }
 
 public extension LifeState {
+    /// The commitment Koe is waiting on a reason for, only while that question still applies:
+    /// it's still active and its latest answer is still "Tomorrow".
+    var pendingReasonFor: UUID? {
+        guard let id = coach.awaitingReasonFor, let commitment = commitment(id),
+              commitment.status == .active, commitment.history.last?.outcome == .notToday else { return nil }
+        return id
+    }
+
     /// Marks a commitment's unanswered check-in cards with `outcome`, so a finished or withdrawn
     /// commitment never leaves Done / Tomorrow / Drop on screen that can't be answered.
     mutating func retireOpenCards(for commitmentID: UUID, as outcome: Outcome) {

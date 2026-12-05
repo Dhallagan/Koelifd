@@ -138,7 +138,7 @@ public struct CoachView: View {
     }
 
     private var placeholder: String {
-        store.state.coach.awaitingReasonFor == nil
+        store.state.pendingReasonFor == nil
             ? (dictation == nil ? String(localized: "Tell Koe what you'll do…") : String(localized: "Type, or tap the mic and talk…"))
             : String(localized: "What got in the way?")
     }

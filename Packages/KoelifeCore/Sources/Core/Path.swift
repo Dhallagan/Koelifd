@@ -111,6 +111,9 @@ public enum PathPlanner {
             Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
             state.update(commitmentID) { $0.status = .done }
             state.retireOpenCards(for: commitmentID, as: .done)
+            if state.coach.awaitingReasonFor == commitmentID {
+                state.coach.awaitingReasonFor = nil
+            }
         }
         state.path = path
         let next = path.current

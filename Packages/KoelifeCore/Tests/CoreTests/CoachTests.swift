@@ -281,6 +281,26 @@ struct NotificationPlanTests {
         #expect(futures.forAntiVision == 1)
     }
 
+    @Test("A reason question for a step that got finished doesn't swallow the next message")
+    func staleReasonIsIgnored() {
+        let commitment = Commitment(title: "Email Dana", schedule: .once(due: nil), createdAt: at(2026, 12, 1))
+        var state = started([commitment])
+        CoachEngine.answer(
+            .notToday,
+            commitmentID: commitment.id,
+            day: day(2026, 12, 2),
+            in: &state,
+            at: at(2026, 12, 2, 18),
+            calendar: utc
+        )
+        #expect(state.pendingReasonFor == commitment.id)
+        Agenda.record(.done, for: commitment.id, on: day(2026, 12, 2), at: at(2026, 12, 2, 19), in: &state)
+        #expect(state.pendingReasonFor == nil)
+        let drafts = CoachEngine.userSaid("Call mom tomorrow", in: &state, at: at(2026, 12, 2, 20), calendar: utc)
+        #expect(drafts.map(\.title) == ["Call mom"])
+        #expect(state.coach.awaitingReasonFor == nil)
+    }
+
     @Test("Tomorrow on an older card follows up the day after the tap")
     func lateTomorrowFromCard() {
         let commitment = Commitment(title: "Review the week", schedule: .weekly([6]), createdAt: at(2026, 11, 30))
