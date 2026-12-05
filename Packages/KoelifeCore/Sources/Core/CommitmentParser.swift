@@ -68,7 +68,10 @@ public struct CommitmentParser: Sendable {
 
     static func startsWithAction(_ clause: String) -> Bool {
         var words = clause.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
-        let lead: Set = ["i", "i'll", "i’ll", "need", "to", "gotta", "should", "will", "also", "then", "must", "want", "remind", "me"]
+        let lead: Set = [
+            "i", "i'll", "i’ll", "need", "to", "have", "has", "gotta", "should", "will", "also", "then", "must", "want",
+            "remind", "me", "i'm", "i’m", "going", "gonna",
+        ]
         while let first = words.first, lead.contains(first) {
             words.removeFirst()
         }
@@ -242,6 +245,10 @@ public struct CommitmentParser: Sendable {
             "remember",
             "remind",
             "me",
+            "i'm",
+            "i’m",
+            "going",
+            "gonna",
         ]
         // Strip leading filler like "I need to", "remind me to", "I should".
         while let first = words.first, fillers.contains(first.lowercased()) {

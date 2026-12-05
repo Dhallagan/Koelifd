@@ -30,4 +30,21 @@ struct PathHistoryTests {
         #expect(state.commitment(next)?.status == .active)
         #expect(state.commitment(first)?.status == .dropped)
     }
+
+    @Test("Moving a habit's check-in time doesn't make its first day count after the fact")
+    func timeEditKeepsPastPies() throws {
+        var state = started()
+        let path = PathMap(
+            destination: "Runner",
+            startingPoint: "",
+            jumps: [.init(title: "Run a 10k", firstStep: "Run every day at 7am"), .init(title: "Race")],
+            createdAt: at(2026, 12, 1)
+        )
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 1, 18), calendar: utc)
+        let before = TwoFutures.on(day(2026, 12, 1), in: state, calendar: utc)
+        var edited = try #require(state.path)
+        edited.jumps[0].firstStep = "Run every day at 9pm"
+        PathPlanner.set(edited, in: &state, at: at(2026, 12, 2, 9), calendar: utc)
+        #expect(TwoFutures.on(day(2026, 12, 1), in: state, calendar: utc) == before)
+    }
 }

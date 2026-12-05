@@ -273,7 +273,15 @@ public enum PathPlanner {
         _ existing: Commitment, as draft: CommitmentParser.Draft, in state: inout LifeState, at now: Date, calendar: Calendar
     ) -> Bool {
         let today = DayKey(now, calendar: calendar)
-        guard existing.schedule != draft.schedule, wasAskedBefore(existing, today: today, calendar: calendar) else {
+        var updated = existing
+        updated.schedule = draft.schedule
+        updated.checkInTime = draft.checkInTime
+        // The check-in time decides whether the creation day counted, so a time-only edit can change
+        // the past too: retire when either version would have come due before today.
+        let changesTiming = existing.schedule != draft.schedule || existing.checkInTime != draft.checkInTime
+        let touchesPast = wasAskedBefore(existing, today: today, calendar: calendar)
+            || wasAskedBefore(updated, today: today, calendar: calendar)
+        guard changesTiming, touchesPast else {
             state.update(existing.id) {
                 $0.title = draft.title
                 $0.schedule = draft.schedule

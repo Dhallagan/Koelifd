@@ -26,6 +26,16 @@ struct BrainDumpTests {
         #expect(sorted.commitments.count == 1)
     }
 
+    @Test("“I have to” starts a to-do, and splits two of them")
+    func haveTo() {
+        #expect(BrainDump.sort("I have to call mom.", today: wednesday, calendar: utc).commitments.map(\.title) == ["Call mom"])
+        let two = BrainDump.sort(
+            "I have to call mom tomorrow and I have to submit application by Friday", today: wednesday, calendar: utc
+        )
+        #expect(two.commitments.count == 2)
+        #expect(two.commitments.last?.schedule == .once(due: day(2026, 12, 4)))
+    }
+
     @Test("Filler-only and very short fragments are dropped, not kept as thoughts")
     func filler() {
         let sorted = BrainDump.sort("Um. Uh, okay. Yeah.", today: wednesday, calendar: utc)
