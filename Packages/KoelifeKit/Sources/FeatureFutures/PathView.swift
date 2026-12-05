@@ -149,9 +149,12 @@ struct PathEditor: View {
     @State private var startingPoint: String
     @State private var draft: PathMap?
     @State private var notice: String?
+    /// The goal the jumps were mapped for, to notice when the goal changes under them.
+    @State private var mappedFor: String?
 
     init(store: LifeStore, existing: PathMap?) {
         self.store = store
+        _mappedFor = State(initialValue: existing?.destination)
         _destination = State(initialValue: existing?.destination ?? store.state.direction.yearGoal)
         _startingPoint = State(initialValue: existing?.startingPoint ?? "")
         _draft = State(initialValue: existing)
@@ -176,6 +179,7 @@ struct PathEditor: View {
                             let (path, message) = await store.draftPath(destination: destination, startingPoint: startingPoint)
                             draft = path
                             notice = message
+                            mappedFor = destination
                         }
                     } label: {
                         Label(
@@ -186,7 +190,12 @@ struct PathEditor: View {
                     .disabled(destination.trimmingCharacters(in: .whitespaces).isEmpty || store.isThinking)
                     .accessibilityIdentifier("path.draft")
                 } footer: {
-                    if let notice {
+                    if isStale, let mappedFor {
+                        // Jumps for one goal saved under another read as nonsense (angel-investor jumps under "CTO").
+                        Text("These jumps were mapped for “\(mappedFor)”. Tap Map it again so they fit your new goal, or edit them below.")
+                            .foregroundStyle(Theme.Colors.deadline)
+                            .accessibilityIdentifier("path.stale")
+                    } else if let notice {
                         Text(notice)
                     } else if !store.aiAvailable {
                         Text("On-device AI isn't available here, so you'll get a template to make your own.")
@@ -229,6 +238,13 @@ struct PathEditor: View {
         } footer: {
             Text("Koe checks in on the first step of the next jump. Drag to reorder.")
         }
+    }
+
+    /// The goal was changed (not just retyped) since the jumps were mapped.
+    private var isStale: Bool {
+        guard draft != nil, let mappedFor else { return false }
+        let normalize = { (text: String) in text.lowercased().filter { $0.isLetter || $0.isNumber } }
+        return normalize(mappedFor) != normalize(destination)
     }
 
     private func save() {

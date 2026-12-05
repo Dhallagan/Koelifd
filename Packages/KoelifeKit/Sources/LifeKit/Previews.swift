@@ -28,7 +28,10 @@ public extension LifeStore {
     /// A store loaded with exactly `state`, for seeded UI-test states.
     static func seeded(_ state: LifeState, aiAvailable: Bool = true, now: Date = .now) -> LifeStore {
         let model: any LanguageModelProvider = ScriptedLanguageModel(
-            keyed: ["JUMP:": Samples.pathReply, "IDENTITY:": Samples.planReply], available: aiAvailable
+            keyed: ["JUMP:": Samples.pathReply, "IDENTITY:": Samples.planReply],
+            // The sample path is about angel investing; any other goal gets the template to fill in.
+            keyedOnlyFor: ["JUMP:": ["WANTS TO BE: angel", "WANTS TO BE: an angel", "WANTS TO BE: investor", "WANTS TO BE: an investor"]],
+            available: aiAvailable
         )
         let store = LifeStore(
             repository: MemoryRepository(state), clock: FixedClock(now),

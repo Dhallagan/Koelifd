@@ -143,6 +143,17 @@ struct LifeStoreTests {
         #expect(template.jumps.count == 4)
     }
 
+    @Test("The sample store only gives the angel-investor path to an angel-investor goal")
+    func samplePathFitsGoal() async {
+        let store = LifeStore.preview()
+        let (angel, _) = await store.draftPath(destination: "An angel investor", startingPoint: "PM")
+        #expect(angel.jumps.first?.title == "Learn how angel deals work")
+        let (other, notice) = await store.draftPath(destination: "Hedge fund systems CTO", startingPoint: "Financial systems lead")
+        #expect(other.destination == "Hedge fund systems CTO")
+        #expect(!other.jumps.contains { $0.title.lowercased().contains("angel") })
+        #expect(notice != nil)
+    }
+
     @Test("Saving a path adds a commitment for its first jump; completing moves on")
     func pathSave() async throws {
         var state = LifeState()

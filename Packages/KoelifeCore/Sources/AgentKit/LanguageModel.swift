@@ -38,11 +38,18 @@ public actor ScriptedLanguageModel: LanguageModelProvider {
     private let available: Bool
     /// Replies chosen by a marker in the instructions (e.g. "JUMP:" for the path agent). Not consumed.
     private let keyed: [String: String]
+    /// For a keyed reply, words the prompt must contain (any one, case-insensitive) for it to apply.
+    /// Otherwise the call fails like an unavailable model, so a canned answer never answers a
+    /// different question (the sample angel-investor path for someone who typed another goal).
+    private let keyedOnlyFor: [String: [String]]
     public private(set) var receivedPrompts: [String] = []
 
-    public init(replies: [String] = [], keyed: [String: String] = [:], available: Bool = true) {
+    public init(
+        replies: [String] = [], keyed: [String: String] = [:], keyedOnlyFor: [String: [String]] = [:], available: Bool = true
+    ) {
         self.replies = replies
         self.keyed = keyed
+        self.keyedOnlyFor = keyedOnlyFor
         self.available = available
     }
 
@@ -54,6 +61,9 @@ public actor ScriptedLanguageModel: LanguageModelProvider {
         guard available else { throw AgentError.unavailable }
         receivedPrompts.append(prompt)
         if let match = keyed.first(where: { instructions.contains($0.key) }) {
+            if let words = keyedOnlyFor[match.key], !words.contains(where: { prompt.lowercased().contains($0.lowercased()) }) {
+                throw AgentError.unavailable
+            }
             return match.value
         }
         return replies.isEmpty ? "" : replies.removeFirst()
