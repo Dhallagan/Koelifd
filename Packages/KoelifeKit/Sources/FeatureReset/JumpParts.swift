@@ -359,18 +359,18 @@ struct FuturesLines: View {
     var body: some View {
         Canvas { context, size in
             let start = CGPoint(x: 6, y: size.height * 0.68)
-            var up = Path()
-            up.move(to: start)
-            up.addCurve(
+            var climb = Path()
+            climb.move(to: start)
+            climb.addCurve(
                 to: CGPoint(x: size.width - 10, y: 10),
                 control1: CGPoint(x: size.width * 0.4, y: size.height * 0.62),
                 control2: CGPoint(x: size.width * 0.7, y: size.height * 0.3)
             )
-            context.stroke(up, with: .color(Theme.Colors.accent), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.5, 7]))
-            var down = Path()
-            down.move(to: start)
-            down.addLine(to: CGPoint(x: size.width - 10, y: size.height - 8))
-            context.stroke(down, with: .color(Theme.Colors.someday), style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
+            context.stroke(climb, with: .color(Theme.Colors.accent), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.5, 7]))
+            var slide = Path()
+            slide.move(to: start)
+            slide.addLine(to: CGPoint(x: size.width - 10, y: size.height - 8))
+            context.stroke(slide, with: .color(Theme.Colors.someday), style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
             context.fill(Path(ellipseIn: CGRect(x: start.x - 6, y: start.y - 6, width: 12, height: 12)), with: .color(Theme.Colors.accent))
             let goal = CGRect(x: size.width - 19, y: 1, width: 18, height: 18)
             context.fill(Path(roundedRect: goal, cornerRadius: 4), with: .color(Theme.Colors.card))
