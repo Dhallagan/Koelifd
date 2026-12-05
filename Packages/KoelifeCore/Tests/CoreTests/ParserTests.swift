@@ -55,6 +55,8 @@ struct ParserTests {
         #expect(parser.parse("Run every morning at 6", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 6)])
         #expect(parser.parse("Call mom at 8 tonight", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 20)])
         #expect(parser.parse("Call mom at 5", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 17)])
+        #expect(parser.parse("Read every night at 12", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 0)])
+        #expect(parser.parse("Call mom at 12", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 12)])
     }
 
     @Test("Every weekday named in a weekly habit is kept")

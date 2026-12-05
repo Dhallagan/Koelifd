@@ -118,7 +118,9 @@ public struct CommitmentParser: Sendable {
             if meridiem == "am", hour == 12 {
                 hour = 0
             }
-            if meridiem.isEmpty, hour < 12 {
+            if meridiem.isEmpty, hour == 12, ["night", "tonight"].contains(where: { raw.lowercased().contains($0) }) {
+                hour = 0 // "every night at 12" is midnight, not noon
+            } else if meridiem.isEmpty, hour < 12 {
                 // A bare hour: "every morning at 6" is 6 AM, "at 8 tonight" is 8 PM,
                 // and otherwise "at 5" usually means 5 PM.
                 let lower = raw.lowercased()
