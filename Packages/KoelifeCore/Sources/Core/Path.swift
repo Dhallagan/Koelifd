@@ -266,6 +266,29 @@ public enum PathPlanner {
         }
     }
 
+    /// Applies an edited first step. A step that already came due on earlier days and now gets a new
+    /// schedule is retired as of now instead (rewriting its schedule would rewrite those days' pies);
+    /// returns true then, so the caller follows the new step as a fresh commitment.
+    private static func retireIfRescheduled(
+        _ existing: Commitment, as draft: CommitmentParser.Draft, in state: inout LifeState, at now: Date, calendar: Calendar
+    ) -> Bool {
+        let today = DayKey(now, calendar: calendar)
+        guard existing.schedule != draft.schedule, wasAskedBefore(existing, today: today, calendar: calendar) else {
+            state.update(existing.id) {
+                $0.title = draft.title
+                $0.schedule = draft.schedule
+                $0.checkInTime = draft.checkInTime
+            }
+            return false
+        }
+        state.update(existing.id) {
+            $0.status = .dropped
+            $0.endedAt = now
+        }
+        state.retireOpenCards(for: existing.id, as: .dropped)
+        return true
+    }
+
     /// Whether the commitment came due on some day before `today` (so it showed as open then).
     private static func wasAskedBefore(_ commitment: Commitment, today: DayKey, calendar: Calendar) -> Bool {
         var day = DayKey(commitment.createdAt, calendar: calendar)
@@ -304,23 +327,9 @@ public enum PathPlanner {
             // The first step was edited: follow the new wording and date, keeping the history.
             // An unchanged step keeps its schedule, so re-saving doesn't push the default due date out.
             guard existing.title != draft.title || stepChanged else { return }
-            let today = DayKey(now, calendar: calendar)
-            let reschedules = existing.schedule != draft.schedule
-            guard reschedules, wasAskedBefore(existing, today: today, calendar: calendar) else {
-                state.update(id) {
-                    $0.title = draft.title
-                    $0.schedule = draft.schedule
-                    $0.checkInTime = draft.checkInTime
-                }
+            if !retireIfRescheduled(existing, as: draft, in: &state, at: now, calendar: calendar) {
                 return
             }
-            // It already came due on earlier days: rewriting its schedule would rewrite those days' pies.
-            // Retire it as of now (its past stays as it was) and follow the new step as a fresh commitment.
-            state.update(id) {
-                $0.status = .dropped
-                $0.endedAt = now
-            }
-            state.retireOpenCards(for: id, as: .dropped)
             path.jumps[index].commitmentID = nil
             state.path = path
         }
