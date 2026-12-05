@@ -117,6 +117,10 @@ struct WeekView: View {
     let week: TwoFutures
     let days: [(label: String, share: Double?)]
 
+    private var isEmpty: Bool {
+        week.forVision + week.forAntiVision == 0
+    }
+
     private var percent: Int {
         Int((week.needle * 100).rounded())
     }
@@ -124,16 +128,26 @@ struct WeekView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             HStack(spacing: Theme.Spacing.m) {
-                ProgressPie(week.needle, size: 40)
+                // No answers yet is an empty pie, not a half-full one.
+                ProgressPie(isEmpty ? 0 : week.needle, size: 40)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(percent)% toward").font(.title2.bold().monospacedDigit())
-                        .contentTransition(.numericText(value: Double(percent)))
-                    Text("\(week.forVision) kept · \(week.forAntiVision) moved").font(.meta).foregroundStyle(.secondary)
+                    if isEmpty {
+                        Text("No check-ins yet").font(.title2.bold())
+                        Text("Answer Koe's first check-in to start the week.").font(.meta).foregroundStyle(.secondary)
+                    } else {
+                        Text("\(percent)% toward").font(.title2.bold().monospacedDigit())
+                            .contentTransition(.numericText(value: Double(percent)))
+                        Text("\(week.forVision) kept · \(week.forAntiVision) moved").font(.meta).foregroundStyle(.secondary)
+                    }
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("This week")
-            .accessibilityValue("\(percent) percent toward the life you want: \(week.forVision) kept, \(week.forAntiVision) moved")
+            .accessibilityValue(
+                isEmpty
+                    ? String(localized: "No check-ins yet")
+                    : String(localized: "\(percent) percent toward the life you want: \(week.forVision) kept, \(week.forAntiVision) moved")
+            )
             .accessibilityIdentifier("futures.needle")
             HStack(spacing: 0) {
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in

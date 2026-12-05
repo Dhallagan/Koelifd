@@ -387,4 +387,12 @@ struct NotificationPlanTests {
         #expect(TwoFutures.on(day(2026, 11, 30), in: state, calendar: utc).kept == 0.5)
         #expect(TwoFutures.on(day(2026, 12, 1), in: state, calendar: utc).kept == 1)
     }
+
+    @Test("Skipping the reset says hello once")
+    func skipGreetsOnce() {
+        var state = LifeState()
+        ResetFlow.skip(&state, at: at(2026, 12, 5, 15), calendar: utc)
+        CoachEngine.refresh(&state, at: at(2026, 12, 5, 15), calendar: utc)
+        #expect(state.thread.count == 1)
+    }
 }

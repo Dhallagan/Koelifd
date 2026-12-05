@@ -303,6 +303,8 @@ public final class LifeStore {
     /// Returns the draft to edit (nothing is saved until `savePath`) and an optional notice.
     public func draftPath(destination: String, startingPoint: String) async -> (PathMap, String?) {
         let fallback = PathPlanner.template(destination: destination, startingPoint: startingPoint, at: now)
+        // Apple Intelligence can be turned on or off while the app runs: ask again before each map.
+        aiAvailable = await pathAgent.isAvailable()
         guard aiAvailable, state.settings.aiHelpEnabled else { return (fallback, nil) }
         isThinking = true
         defer { isThinking = false }
@@ -312,6 +314,9 @@ public final class LifeStore {
                 context: PathPlanner.context(from: state), now: now
             )
             return (path, nil)
+        } catch AgentError.unavailable {
+            aiAvailable = false
+            return (fallback, nil)
         } catch {
             return (fallback, String(localized: "Couldn't map it right now, so here's a template. Make each jump yours."))
         }

@@ -6,12 +6,16 @@
     public struct FoundationModelsProvider: LanguageModelProvider {
         public init() {}
 
+        /// Ready to answer now: Apple Intelligence on, the model downloaded, the device eligible.
         public func isAvailable() async -> Bool {
-            SystemLanguageModel.default.isAvailable
+            if case .available = SystemLanguageModel.default.availability {
+                return true
+            }
+            return false
         }
 
         public func complete(instructions: String, prompt: String) async throws -> String {
-            guard SystemLanguageModel.default.isAvailable else { throw AgentError.unavailable }
+            guard await isAvailable() else { throw AgentError.unavailable }
             let session = LanguageModelSession(instructions: instructions)
             let response = try await session.respond(to: prompt)
             return response.content

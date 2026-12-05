@@ -176,6 +176,10 @@ public struct PathAgent: Sendable {
         self.model = model
     }
 
+    public func isAvailable() async -> Bool {
+        await model.isAvailable()
+    }
+
     public func suggest(destination: String, startingPoint: String, context: String, now: Date) async throws -> PathMap {
         guard await model.isAvailable() else { throw AgentError.unavailable }
         let prompt = Self.prompt(destination: destination, startingPoint: startingPoint, context: context)

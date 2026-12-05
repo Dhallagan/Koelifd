@@ -154,8 +154,10 @@ public enum ResetFlow {
     }
 
     /// Skips the reset and goes straight to the coach.
-    public static func skip(_ state: inout LifeState, at now: Date, calendar _: Calendar = .current) {
+    public static func skip(_ state: inout LifeState, at now: Date, calendar: Calendar = .current) {
         state.settings.onboardingDone = true
+        // This is today's first message; the morning briefing would be a second hello right under it.
+        state.coach.lastBriefing = DayKey(now, calendar: calendar)
         state.thread.append(ThreadMessage(
             at: now, author: .coach,
             text: "No reset for now. Tell me what you've been meaning to do, and I'll hold you to it. "
