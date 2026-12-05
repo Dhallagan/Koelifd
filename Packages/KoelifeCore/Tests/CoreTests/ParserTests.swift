@@ -68,6 +68,13 @@ struct ParserTests {
         #expect(parser.parse("Run every Mon and Wed", today: wednesday).map(\.schedule) == [.weekly([2, 4])])
     }
 
+    @Test("A comma after a schedule or deadline keeps it")
+    func commaAfterSchedule() {
+        #expect(parser.parse("Run every Monday, before breakfast", today: wednesday).map(\.schedule) == [.weekly([2])])
+        let submit = parser.parse("Submit the application by Friday, after work", today: wednesday)
+        #expect(submit.map(\.schedule) == [.once(due: day(2026, 12, 4))])
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)

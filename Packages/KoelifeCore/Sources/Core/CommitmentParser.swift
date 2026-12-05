@@ -132,7 +132,7 @@ public struct CommitmentParser: Sendable {
 
         // Recurrence, then a one-off due date.
         if let groups =
-            remove(#"\s(?:every ?day|daily|each day|every single day|(?:every|each) (morning|afternoon|evening|night))(?=\s)"#)
+            remove(#"\s(?:every ?day|daily|each day|every single day|(?:every|each) (morning|afternoon|evening|night))(?=[\s,.;:!?])"#)
         {
             schedule = .daily
             if time == nil {
@@ -143,10 +143,10 @@ public struct CommitmentParser: Sendable {
                 default: break
                 }
             }
-        } else if remove(#"\s(?:(?:on |every )?weekdays|every weekday)(?=\s)"#) != nil {
+        } else if remove(#"\s(?:(?:on |every )?weekdays|every weekday)(?=[\s,.;:!?])"#) != nil {
             schedule = .weekdays
         } else if let groups = remove(
-            #"\s(?:every|each) ((?:"# + Self.dayNames + #")s?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:"# + Self.dayNames + #")s?)*)(?=\s)"#
+            #"\s(?:every|each) ((?:"# + Self.dayNames + #")s?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:"# + Self.dayNames + #")s?)*)(?=[\s,.;:!?])"#
         ) {
             // "every Monday and Wednesday", "each Tue, Thu" keep every day named.
             let list = groups[1]
@@ -161,11 +161,11 @@ public struct CommitmentParser: Sendable {
 
         // Loose time-of-day words.
         if time == nil {
-            if remove(#"\s(?:in the |this )?morning(?=\s)"#) != nil {
+            if remove(#"\s(?:in the |this )?morning(?=[\s,.;:!?])"#) != nil {
                 time = TimeOfDay(hour: 9)
-            } else if remove(#"\s(?:in the |this )?afternoon(?=\s)"#) != nil {
+            } else if remove(#"\s(?:in the |this )?afternoon(?=[\s,.;:!?])"#) != nil {
                 time = TimeOfDay(hour: 15)
-            } else if remove(#"\s(?:in the evening|this evening)(?=\s)"#) != nil || raw.lowercased().contains("tonight") {
+            } else if remove(#"\s(?:in the evening|this evening)(?=[\s,.;:!?])"#) != nil || raw.lowercased().contains("tonight") {
                 time = TimeOfDay(hour: 20)
             }
         }
@@ -176,26 +176,26 @@ public struct CommitmentParser: Sendable {
     }
 
     private func dueDate(remove: (String) -> [String]?, today: DayKey) -> DayKey? {
-        if remove(#"\s(?:by |before )?(?:today|tonight|this evening|eod|end of day)(?=\s)"#) != nil {
+        if remove(#"\s(?:by |before )?(?:today|tonight|this evening|eod|end of day)(?=[\s,.;:!?])"#) != nil {
             return today
         }
-        if remove(#"\s(?:by |before |on )?tomorrow(?=\s)"#) != nil {
+        if remove(#"\s(?:by |before |on )?tomorrow(?=[\s,.;:!?])"#) != nil {
             return today.adding(days: 1, calendar: calendar)
         }
-        if remove(#"\s(?:by |before )?(?:end of (?:the )?week|this weekend)(?=\s)"#) != nil {
+        if remove(#"\s(?:by |before )?(?:end of (?:the )?week|this weekend)(?=[\s,.;:!?])"#) != nil {
             return next(weekday: 6, from: today, allowToday: true) // Friday
         }
-        if remove(#"\s(?:by |before )?next week(?=\s)"#) != nil {
+        if remove(#"\s(?:by |before )?next week(?=[\s,.;:!?])"#) != nil {
             return next(weekday: 2, from: today.adding(days: 1, calendar: calendar), allowToday: true)
         }
         let weekdays = "sunday|monday|tuesday|wednesday|thursday|friday|saturday|mon|tue|tues|wed|thu|thur|thurs|fri"
         // "by/on/this Friday" said on a Friday means today; "next Friday" or a bare "Friday" means the next one.
-        if let groups = remove(#"\s(by |before |on |this |next )?("# + weekdays + #")(?=\s)"#) {
+        if let groups = remove(#"\s(by |before |on |this |next )?("# + weekdays + #")(?=[\s,.;:!?])"#) {
             let qualifier = groups[1].trimmingCharacters(in: .whitespaces).lowercased()
             let allowToday = ["by", "on", "this"].contains(qualifier)
             return next(weekday: Self.weekday(groups[2]), from: today, allowToday: allowToday)
         }
-        if let groups = remove(#"\sin (\d{1,2}) days?(?=\s)"#), let count = Int(groups[1]) {
+        if let groups = remove(#"\sin (\d{1,2}) days?(?=[\s,.;:!?])"#), let count = Int(groups[1]) {
             return today.adding(days: count, calendar: calendar)
         }
         return nil
