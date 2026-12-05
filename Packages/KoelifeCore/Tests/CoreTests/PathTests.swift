@@ -300,4 +300,18 @@ struct PathTests {
         PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 4), calendar: utc)
         #expect(TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc) == before)
     }
+
+    @Test("Reopening a jump keeps earlier days' pies when the next step was already open then")
+    func reopenKeepsPastPies() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let first = try #require(state.path?.current)
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 2, 10), calendar: utc)
+        let next = try #require(state.path?.current?.commitmentID)
+        state.update(next) { $0.schedule = .once(due: nil) }
+        let before = TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc)
+        PathPlanner.reopen(first.id, in: &state, at: at(2026, 12, 4), calendar: utc)
+        #expect(TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc) == before)
+        #expect(state.commitment(next)?.status == .dropped)
+    }
 }

@@ -202,7 +202,17 @@ public enum PathPlanner {
            previous.borrowedStep != true, let id = previous.commitmentID, let next = state.commitment(id),
            next.status == .active, next.history.isEmpty
         {
-            state.commitments.removeAll { $0.id == id }
+            // Like withdrawing a step: one that was asked about on past days is dropped with its
+            // end date so those days' pies stay put; one never asked about leaves no trace.
+            if wasAskedBefore(next, today: DayKey(now, calendar: calendar), calendar: calendar) {
+                state.update(id) {
+                    $0.status = .dropped
+                    $0.endedAt = now
+                }
+                state.retireOpenCards(for: id, as: .dropped)
+            } else {
+                state.commitments.removeAll { $0.id == id }
+            }
             path.jumps[nextIndex].commitmentID = nil
         }
         state.path = path
