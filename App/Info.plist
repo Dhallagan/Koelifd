@@ -6,5 +6,9 @@
 	<string>$(KOELIFE_PROXY_HOST)</string>
 	<key>KoelifeProxyToken</key>
 	<string>$(KOELIFE_PROXY_TOKEN)</string>
+	<key>KoelifeAnthropicKey</key>
+	<string>$(KOELIFE_ANTHROPIC_KEY)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

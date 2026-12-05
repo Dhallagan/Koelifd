@@ -121,4 +121,39 @@ struct ClaudeProxyTests {
         #expect(await agent.isAvailable())
         #expect(await !PathAgent(model: ScriptedLanguageModel(available: false)).isAvailable())
     }
+
+    @Test("Direct mode calls the Claude API with web search and continues a paused turn")
+    func directContinuesPause() async throws {
+        let paused = #"{"stop_reason":"pause_turn","content":[{"type":"server_tool_use","id":"s1","name":"web_search","input":{}}]}"#
+        let done = try String(bytes: JSONSerialization.data(withJSONObject: [
+            "stop_reason": "end_turn", "content": [["type": "text", "text": claudeReply]],
+        ]), encoding: .utf8) ?? ""
+        let pausedProxy = FakeProxy(body: paused)
+        let doneProxy = FakeProxy(body: done)
+        let calls = FakeProxy(body: "")
+        let mapper = AnthropicDirectPathMapper(apiKey: "sk-ant-test") { request in
+            let count = calls.sent.count
+            _ = calls.send(request)
+            return count == 0 ? pausedProxy.send(request) : doneProxy.send(request)
+        }
+        let reply = try await mapper.map(destination: "Hedge fund CTO", startingPoint: "Engineer", context: "")
+        #expect(PathAgent.parse(reply).count == 2)
+        #expect(calls.sent.count == 2)
+        let first = try #require(calls.sent.first)
+        #expect(first.url?.absoluteString == "https://api.anthropic.com/v1/messages")
+        #expect(first.value(forHTTPHeaderField: "x-api-key") == "sk-ant-test")
+        let body = try #require(first.httpBody.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect(body["model"] as? String == "claude-opus-5-5")
+        let tools = try #require(body["tools"] as? [[String: Any]])
+        #expect(tools.first?["type"] as? String == "web_search_20260318")
+        let second = try #require(calls.sent.last?.httpBody.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        #expect((second["messages"] as? [Any])?.count == 2)
+    }
+
+    @Test("Direct mode stays off without a real-looking key")
+    func directFromBundle() {
+        #expect(AnthropicDirectPathMapper.fromBundle(["KoelifeAnthropicKey": ""]) == nil)
+        #expect(AnthropicDirectPathMapper.fromBundle(["KoelifeAnthropicKey": "$(KOELIFE_ANTHROPIC_KEY)"]) == nil)
+        #expect(AnthropicDirectPathMapper.fromBundle(["KoelifeAnthropicKey": "sk-ant-abc"]) != nil)
+    }
 }

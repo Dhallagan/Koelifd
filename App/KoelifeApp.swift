@@ -13,6 +13,15 @@ import VoiceInput
 /// Composition root: the only place that wires concrete implementations together.
 @main
 struct KoelifeApp: App {
+    /// Claude for Your Path: the proxy when it's set up, else the key in Secrets.local.xcconfig (ADR 0003).
+    private static func claudePaths() -> (any RemotePathMapping)? {
+        let info = Bundle.main.infoDictionary
+        if let proxy = ClaudeProxyPathMapper.fromBundle(info) {
+            return proxy
+        }
+        return AnthropicDirectPathMapper.fromBundle(info)
+    }
+
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store: LifeStore
     @State private var dictation: Dictation
@@ -39,7 +48,7 @@ struct KoelifeApp: App {
                 notifications: scheduler,
                 model: FoundationModelsProvider(),
                 // Claude with web search through our proxy, when Secrets.xcconfig sets it up (ADR 0003).
-                remotePaths: ClaudeProxyPathMapper.fromBundle(Bundle.main.infoDictionary)
+                remotePaths: Self.claudePaths()
             )
         }
         _store = State(initialValue: store)
