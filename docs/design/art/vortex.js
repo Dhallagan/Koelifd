@@ -52,33 +52,54 @@ function engraveVortex(ctx, W, H, o) {
     for (let k = -4; k <= 4; k++) { const yy = by * H + k * br * W * 0.2, half = Math.sqrt(Math.max(0, (br * W) ** 2 - (k * br * W * 0.2) ** 2));
       if (k < -1) { ctx.beginPath(); ctx.moveTo(bx * W - half * 0.7, yy); ctx.lineTo(bx * W + half * 0.2 * (k + 2), yy); ctx.stroke(); } }
   }
-  // the jumper: an original diving figure, head first toward the core, cut like the rest
+  // the jumper: an original engraved figure in free fall, head first toward the core,
+  // cut like the rest (inspired by, not traced from, the engraved diver in the reference)
   if (o.figure) { const [fx, fy, fl, fa] = o.figure; const L = fl * W;
     ctx.save(); ctx.translate(fx * W, fy * H); ctx.rotate(fa); ctx.translate(-0.5 * L, 0);
-    const P = (x, y) => [x * L, y * L];
-    // spread out in free fall, seen from above: arms bent forward, legs bent back
-    const limbs = [
-      [[0.68, -0.08], [0.69, -0.25], [0.87, -0.32]],
-      [[0.68, 0.08], [0.69, 0.25], [0.87, 0.32]],
-      [[0.40, -0.05], [0.21, -0.17], [0.03, -0.12]],
-      [[0.40, 0.05], [0.21, 0.17], [0.03, 0.12]],
+    // limbs as tapered strokes: [[x, y, halfWidth], ...] in body lengths, +x toward the head, -y is the back
+    // side view of a dive: arms together past the head, body long, legs together with a soft knee
+    const parts = [
+      [[0.4, 0.0, 0.07], [0.5, 0.02, 0.065], [0.63, 0.0, 0.095]],                       // torso: hips, waist, chest
+      [[0.66, 0.03, 0.04], [0.71, 0.045, 0.036]],                                     // neck
+      [[0.63, -0.06, 0.042], [0.8, -0.1, 0.032], [0.97, -0.09, 0.024]],                // arms, over and past the head
+      [[0.64, -0.03, 0.038], [0.8, -0.065, 0.03], [0.96, -0.06, 0.022]],
+      [[0.42, -0.02, 0.065], [0.22, -0.05, 0.046], [0.05, -0.02, 0.03]],               // legs, a soft knee
+      [[0.41, 0.03, 0.062], [0.23, 0.02, 0.044], [0.07, 0.045, 0.029]],
     ];
-    const torso = [P(0.71, -0.095), P(0.71, 0.095), P(0.39, 0.065), P(0.39, -0.065)];
-    const shape = (extra) => {
-      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      for (const l of limbs) { ctx.lineWidth = L * 0.075 + extra; ctx.beginPath();
-        ctx.moveTo(...P(...l[0])); ctx.lineTo(...P(...l[1])); ctx.lineTo(...P(...l[2])); ctx.stroke(); }
-      ctx.lineWidth = extra + L * 0.03; ctx.beginPath(); ctx.moveTo(...torso[0]);
-      for (const q of torso.slice(1)) ctx.lineTo(...q); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(...P(0.83, 0), L * 0.075 + extra / 2, 0, 7); ctx.fill();
-    };
-    ctx.fillStyle = paper; ctx.strokeStyle = paper; shape(W * 0.024);   // a paper halo cuts it out of the lines
-    ctx.fillStyle = ink; ctx.strokeStyle = ink; shape(0);
-    // engraved light along the lit edge: short paper cuts parallel to the body
-    ctx.strokeStyle = paper; ctx.lineWidth = L * 0.009; ctx.lineCap = 'round';
-    for (let k = 0; k < 2; k++) { const y = -0.05 + k * 0.025;
-      ctx.beginPath(); ctx.moveTo(...P(0.42, y + 0.01)); ctx.lineTo(...P(0.6 - k * 0.05, y)); ctx.stroke(); }
-    ctx.beginPath(); ctx.arc(...P(0.83, 0), L * 0.048, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+    const pt = (x, y) => [x * L, y * L];
+    // each piece is its own closed shape, so overlaps never cancel out
+    const shapes = [];
+    for (const part of parts) {
+      const left = [], right = [];
+      for (let i = 0; i < part.length; i++) {
+        const [x, y, w] = part[i]; const [nx, ny] = part[Math.min(i + 1, part.length - 1)], [px, py] = part[Math.max(i - 1, 0)];
+        const dx = nx - px, dy = ny - py, n = Math.hypot(dx, dy) || 1;
+        left.push(pt(x - (dy / n) * w, y + (dx / n) * w)); right.push(pt(x + (dy / n) * w, y - (dx / n) * w));
+      }
+      const limb = new Path2D(); limb.moveTo(...left[0]); for (const q of left.slice(1)) limb.lineTo(...q);
+      for (const q of right.reverse()) limb.lineTo(...q); limb.closePath(); shapes.push(limb);
+      for (const [x, y, w] of part) { const joint = new Path2D(); joint.arc(...pt(x, y), w * L, 0, 7); shapes.push(joint); }
+    }
+    const oval = (x, y, rx, ry, rot) => { const e = new Path2D(); e.ellipse(...pt(x, y), rx * L, ry * L, rot, 0, 7); shapes.push(e); };
+    oval(0.775, 0.05, 0.075, 0.066, 0.2);    // head, tucked under the arms
+    oval(0.99, -0.08, 0.04, 0.024, 0);        // hands together
+    oval(0.02, -0.005, 0.05, 0.022, 0.1);     // pointed feet
+    // a paper halo cuts the figure out of the lines
+    ctx.strokeStyle = paper; ctx.fillStyle = paper; ctx.lineWidth = W * 0.03; ctx.lineJoin = 'round';
+    for (const sh of shapes) { ctx.stroke(sh); ctx.fill(sh); }
+    // the figure, engraved on its own layer: ink, then fine paper cuts along the body on the lit back
+    const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
+    const g = layer.getContext('2d'); g.setTransform(ctx.getTransform());
+    g.fillStyle = ink; for (const sh of shapes) g.fill(sh);
+    g.globalCompositeOperation = 'source-atop'; g.strokeStyle = paper; g.lineCap = 'round';
+    for (let y = -0.32; y < 0.32; y += 0.016) {
+      const lit = Math.max(0, Math.min(1, (0.03 - y) / 0.22));
+      if (lit <= 0) continue;
+      g.lineWidth = L * 0.008 * lit;
+      g.beginPath(); g.moveTo(...pt(-0.1, y + 0.03)); g.bezierCurveTo(...pt(0.3, y - 0.02), ...pt(0.7, y - 0.03), ...pt(1.1, y + 0.01)); g.stroke();
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0); ctx.restore();
+    ctx.restore();
     ctx.restore();
   }
 }
