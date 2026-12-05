@@ -118,6 +118,17 @@ struct RootView: View {
                     }
                 }
                 .tint(Theme.Colors.accent)
+                // The full 1-day reset, opened from the coach after the jump ("go deeper").
+                .fullScreenCover(isPresented: Bindable(store).isDeepResetOpen) {
+                    ResetView(store: store)
+                        .overlay(alignment: .topTrailing) {
+                            Button("Later") { store.isDeepResetOpen = false }
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, Theme.Spacing.xl)
+                                .padding(.top, Theme.Spacing.s)
+                                .accessibilityIdentifier("reset.later")
+                        }
+                }
             } else {
                 ResetView(store: store)
             }

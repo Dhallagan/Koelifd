@@ -4,8 +4,8 @@ State IDs are `feature.state` and match `App/Debug/StateSeeder.swift`. Launch an
 
 | Feature | File | States | Status |
 | --- | --- | --- | --- |
-| 1-Day Reset | [features/reset.md](features/reset.md) | 7 | live, not yet verified on a simulator |
-| Koe, the coach | [features/coach.md](features/coach.md) | 7 | live, not yet verified |
+| 1-Day Reset | [features/reset.md](features/reset.md) | 11 | live, not yet verified on a simulator |
+| Koe, the coach | [features/coach.md](features/coach.md) | 8 | live, not yet verified |
 | Two Futures | [features/futures.md](features/futures.md) | 4 | live, not yet verified |
 | Your Path | [features/path.md](features/path.md) | 5 | live, not yet verified |
 

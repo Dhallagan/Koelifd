@@ -45,6 +45,10 @@ public struct CoachView: View {
                             MessageView(message: message, store: store, openFutures: openFutures)
                                 .id(message.id)
                         }
+                        if showsDeeperCard {
+                            DeeperCard(inProgress: store.deepResetInProgress) { store.openDeepReset() }
+                                .padding(.top, Theme.Spacing.s)
+                        }
                         if store.isThinking {
                             StatusRow(.reading).id("status").padding(.top, Theme.Spacing.s)
                         } else if let next = nextCheckIn {
@@ -72,6 +76,12 @@ public struct CoachView: View {
             .navigationTitle("Koe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if !store.hasDoneDeepReset {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("The full reset", systemImage: "sun.horizon") { store.openDeepReset() }
+                            .accessibilityIdentifier("coach.deeper")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Commitments", systemImage: "checklist") { showingCommitments = true }
                         .accessibilityIdentifier("coach.commitments")
@@ -122,6 +132,12 @@ public struct CoachView: View {
         }
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.s)
+    }
+
+    /// "Go deeper" sits under the first day's messages (and while a reset is under way); after that
+    /// the toolbar's sun keeps it one tap away until the full reset is done.
+    private var showsDeeperCard: Bool {
+        !store.hasDoneDeepReset && (store.deepResetInProgress || store.state.thread.count < 8)
     }
 
     /// The latest messages, with their positions in the whole thread.
@@ -200,6 +216,34 @@ struct EmptyThread: View {
         .multilineTextAlignment(.center)
         .padding(Theme.Spacing.xxl)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// After the 60-second jump: the full 1-day reset, offered as an invitation, never a gate.
+struct DeeperCard: View {
+    let inProgress: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Label(
+                    inProgress ? LocalizedStringKey("Continue the full 1-day reset") : LocalizedStringKey("Go deeper: the full 1-day reset"),
+                    systemImage: "sun.horizon.fill"
+                )
+                    .font(.subheadline.weight(.semibold))
+                Text("A morning of hard questions, a few autopilot checks, an evening plan. About 45 minutes, whenever you're ready.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Spacing.l)
+            .background(Theme.Colors.well, in: .rect(cornerRadius: Theme.Radius.card))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("coach.deeper.card")
     }
 }
 

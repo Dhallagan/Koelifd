@@ -8,6 +8,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 | `coach.checkin.answered` | `coach.active`, tap `checkin.done` | Card collapses to a checked row with "N days in a row"; "You: Done" bubble and a coach reply |
 | `coach.awaiting-reason` | `coach.active`, tap `checkin.tomorrow` | Coach asks "What got in the way?"; input placeholder changes; the next message is saved as a reason, no Tracking card |
 | `coach.captured` | `coach.active`, type "call mom tomorrow" + `coach.send` | Tracking card "Call mom · By Thu Dec 3 · 6:00 PM" with `tracking.undo` |
+| `coach.after-jump` | `coach.after-jump` | Koe's first message quotes the picks and names the first move's check-in time; Added card; "Go deeper: the full 1-day reset" card (`coach.deeper.card`) and a sun button (`coach.deeper`) top left |
 | `coach.empty` | `coach.empty` | Listening tile + "Brain dump to Koe." centered; input enabled; mic (`coach.braindump`) shown while the field is empty |
 | `coach.braindump` | `coach.empty`, tap `coach.braindump` | Full screen: Listening tile, timer, words streaming into `braindump.transcript`; `braindump.done` and `braindump.cancel` |
 | `coach.braindump.sorted` | `coach.braindump`, tap `braindump.done` | "Brain dump · m:ss" block, Reading tile, then Added card with `tracking.undo` and an "Also on your mind" message |
