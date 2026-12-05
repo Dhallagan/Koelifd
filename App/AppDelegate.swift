@@ -1,0 +1,99 @@
+import Core
+import LifeKit
+import UIKit
+import UserNotifications
+
+/// Receives notification taps and Done / Tomorrow / Drop actions and routes them to the store.
+@MainActor
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    /// Set by the app once the store exists. Responses that arrived earlier are applied then.
+    var store: LifeStore? {
+        didSet { Task { await drainPending() } }
+    }
+
+    /// Done / Tomorrow / Drop taps that came in before the store was set or loaded (cold launch).
+    private var pending: [PendingResponse] = []
+
+    private struct PendingResponse {
+        let category: String
+        let reference: String
+        let action: String
+        let delivered: Date
+    }
+
+    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories(UserNotificationScheduler.categories)
+        return true
+    }
+
+    nonisolated func userNotificationCenter(
+        _: UNUserNotificationCenter,
+        willPresent _: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        await refresh()
+        return [.banner, .sound]
+    }
+
+    nonisolated func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let content = response.notification.request.content
+        await route(
+            category: content.categoryIdentifier,
+            reference: content.userInfo["reference"] as? String ?? "",
+            action: response.actionIdentifier,
+            delivered: response.notification.date
+        )
+    }
+
+    private func refresh() {
+        store?.refresh()
+    }
+
+    private func drainPending() async {
+        guard let store, !pending.isEmpty else { return }
+        if store.loadState != .ready {
+            await store.load()
+        }
+        let queued = pending
+        pending.removeAll()
+        for response in queued {
+            await route(category: response.category, reference: response.reference, action: response.action, delivered: response.delivered)
+        }
+    }
+
+    private func route(category: String, reference: String, action: String, delivered: Date) async {
+        guard let store else {
+            pending.append(PendingResponse(category: category, reference: reference, action: action, delivered: delivered))
+            return
+        }
+        // A cold launch from a notification action can land before the saved state is read.
+        if store.loadState != .ready {
+            await store.load()
+        }
+        guard store.loadState == .ready else { return }
+        switch category {
+        case PlannedNotification.Category.checkIn.rawValue:
+            answerCheckIn(reference: reference, action: action, delivered: delivered, in: store)
+        case PlannedNotification.Category.interrupt.rawValue:
+            store.pendingInterruptID = reference
+        default:
+            store.refresh()
+        }
+        // Background actions can be the last thing that runs before suspension.
+        await store.flush()
+    }
+
+    private func answerCheckIn(reference: String, action: String, delivered: Date, in store: LifeStore) {
+        guard let id = UUID(uuidString: reference) else { return }
+        let day = DayKey(delivered, calendar: store.calendar)
+        switch action {
+        case UserNotificationScheduler.doneAction: store.answer(.done, commitmentID: id, day: day)
+        case UserNotificationScheduler.tomorrowAction:
+            // "Tomorrow" means the day after the tap, even when answering an older notification.
+            store.answer(.notToday, commitmentID: id, day: max(day, store.today))
+        case UserNotificationScheduler.dropAction: store.answer(.dropped, commitmentID: id, day: day)
+        default: store.refresh()
+        }
+    }
+}
