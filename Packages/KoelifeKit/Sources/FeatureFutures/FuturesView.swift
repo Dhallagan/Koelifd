@@ -36,6 +36,8 @@ public struct FuturesView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ListTitle("Two Futures", symbol: "star.fill", color: Theme.Colors.star)
 
+                    TwoPathsSection(store: store, mapPath: { editingPath = true })
+
                     ListHeading("The life you're building")
                     Text(headline(store.state.direction.vision, fallback: "Write the life you want in a reset."))
                         .font(.notes)

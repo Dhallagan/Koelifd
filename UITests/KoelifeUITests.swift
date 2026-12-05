@@ -65,8 +65,13 @@ final class KoelifeUITests: XCTestCase {
         let save = app.buttons["path.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
+        // With a path, Two Futures draws old you vs new you above the path row.
+        XCTAssertTrue(app.descendants(matching: .any)["futures.chart"].firstMatch.waitForExistence(timeout: 3))
         let open = app.buttons["path.open"]
         XCTAssertTrue(open.waitForExistence(timeout: 3))
+        if !open.isHittable {
+            app.swipeUp()
+        }
         open.tap()
         XCTAssertTrue(app.buttons["path.complete"].waitForExistence(timeout: 3))
     }
