@@ -138,7 +138,9 @@ struct BrainDumpView: View {
         Task {
             let text = await dictation.stop()
             dismiss()
-            await store.brainDump(text, seconds: seconds)
+            if let text {
+                await store.brainDump(text, seconds: seconds)
+            }
         }
     }
 }

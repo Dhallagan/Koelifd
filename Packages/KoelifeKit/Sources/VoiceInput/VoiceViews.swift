@@ -27,8 +27,8 @@ public struct DictateButton: View {
                     Task {
                         // The last words can land in the same update that ends listening, after
                         // `isMine` is already false, so apply the final transcript here too.
-                        let final = await dictation.stop()
-                        if let prefix {
+                        // A superseded stop returns nil: the words already streamed in stay.
+                        if let final = await dictation.stop(), let prefix {
                             text = Dictation.join(prefix, final)
                         }
                     }

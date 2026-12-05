@@ -73,9 +73,17 @@ public enum Agenda {
         return false
     }
 
+    /// The first day the commitment can be asked about: its creation day, or the next one when it
+    /// was made after that day's check-in time (see `Schedule.startsOnCreationDay`).
+    static func firstAskDay(_ commitment: Commitment, calendar: Calendar) -> DayKey {
+        let created = DayKey(commitment.createdAt, calendar: calendar)
+        return commitment.schedule.startsOnCreationDay(commitment, calendar: calendar)
+            ? created : created.adding(days: 1, calendar: calendar)
+    }
+
     /// Consecutive previous due days answered "not today" or not answered at all.
     public static func missedInARow(_ commitment: Commitment, before day: DayKey, calendar: Calendar = .current) -> Int {
-        let start = DayKey(commitment.createdAt, calendar: calendar)
+        let start = firstAskDay(commitment, calendar: calendar)
         var count = 0
         var cursor = day.adding(days: -1, calendar: calendar)
         var guardDays = 0
@@ -93,7 +101,7 @@ public enum Agenda {
 
     /// Current run of consecutive due days marked done (for recurring commitments).
     public static func streak(_ commitment: Commitment, today: DayKey, calendar: Calendar = .current) -> Int {
-        let start = DayKey(commitment.createdAt, calendar: calendar)
+        let start = firstAskDay(commitment, calendar: calendar)
         var day = commitment.checkIn(on: today)?.outcome == .done ? today : today.adding(days: -1, calendar: calendar)
         var count = 0
         var guardDays = 0

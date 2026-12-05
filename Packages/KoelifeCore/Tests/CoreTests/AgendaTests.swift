@@ -29,6 +29,8 @@ struct AgendaTests {
         let today = Agenda.items(for: day(2026, 12, 2), in: state, calendar: utc).map(\.commitment.title)
         #expect(today == ["Read", "Apply"])
         #expect(Agenda.items(for: day(2026, 12, 3), in: state, calendar: utc).map(\.commitment.title).contains("Write"))
+        // The skipped first evening isn't a miss.
+        #expect(Agenda.missedInARow(late, before: day(2026, 12, 3), calendar: utc) == 0)
     }
 
     @Test("One-off shows from its due date until done, and is overdue after")
