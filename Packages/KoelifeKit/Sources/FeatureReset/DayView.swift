@@ -73,7 +73,7 @@ struct DayView: View {
             Button { store.startEvening() } label: {
                 Text(answered == 0 ? "Skip to the evening" : "I'm ready for the evening").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .inkButton()
             .controlSize(.large)
             .padding()
             .accessibilityIdentifier("day.evening")
@@ -118,7 +118,7 @@ struct InterruptSheet: View {
             } label: {
                 Text("Save and get back to it").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .inkButton()
             .controlSize(.large)
             .accessibilityIdentifier("interrupt.save")
         }

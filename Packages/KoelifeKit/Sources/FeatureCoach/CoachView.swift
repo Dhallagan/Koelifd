@@ -104,7 +104,7 @@ public struct CoachView: View {
                     // Voice is the default way in: an empty field shows the mic, not a dead send button.
                     Button("Brain dump", systemImage: "mic.fill") { showingBrainDump = true }
                         .labelStyle(.iconOnly)
-                        .buttonStyle(.glassProminent)
+                        .inkButton()
                         .buttonBorderShape(.circle)
                         .controlSize(.large)
                         .disabled(store.isThinking)
@@ -112,7 +112,7 @@ public struct CoachView: View {
                 } else {
                     Button("Send", systemImage: "arrow.up", action: send)
                         .labelStyle(.iconOnly)
-                        .buttonStyle(.glassProminent)
+                        .inkButton()
                         .buttonBorderShape(.circle)
                         .controlSize(.large)
                         .disabled(draftIsEmpty || store.isThinking)

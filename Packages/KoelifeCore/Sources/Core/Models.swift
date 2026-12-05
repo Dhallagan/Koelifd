@@ -39,6 +39,8 @@ public enum Schedule: Codable, Sendable, Hashable {
     case weekdays
     /// On specific weekdays (1 = Sunday … 7 = Saturday, like `Calendar`).
     case weekly(Set<Int>)
+    /// On one day of the month (1–31); a short month asks on its last day instead.
+    case monthly(day: Int)
 
     private static func shortDate(_ date: Date) -> String {
         let formatter = DateFormatter()
@@ -66,6 +68,10 @@ public enum Schedule: Codable, Sendable, Hashable {
             return (2 ... 6).contains(weekday)
         case let .weekly(days):
             return days.contains(calendar.component(.weekday, from: day.date(calendar: calendar)))
+        case let .monthly(dayOfMonth):
+            let date = day.date(calendar: calendar)
+            let length = calendar.range(of: .day, in: .month, for: date)?.count ?? 31
+            return calendar.component(.day, from: date) == min(max(dayOfMonth, 1), length)
         }
     }
 
@@ -76,7 +82,22 @@ public enum Schedule: Codable, Sendable, Hashable {
         case .weekdays: "Weekdays"
         case let .weekly(days):
             "Every " + days.sorted().map { Calendar.current.shortWeekdaySymbols[($0 - 1) % 7] }.joined(separator: ", ")
+        case let .monthly(day): "Monthly on the " + Self.ordinal(day)
         }
+    }
+
+    private static func ordinal(_ number: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
+    }
+
+    /// Whether the first ask falls on the day the commitment was made: a habit added after its
+    /// check-in time ("every day at 7am", added at 6:30 PM) starts tomorrow, not with a late "did you?".
+    public func startsOnCreationDay(_ commitment: Commitment, calendar: Calendar = .current) -> Bool {
+        guard isRecurring else { return true }
+        let day = DayKey(commitment.createdAt, calendar: calendar)
+        return commitment.checkInTime.on(day, calendar: calendar) >= commitment.createdAt
     }
 }
 

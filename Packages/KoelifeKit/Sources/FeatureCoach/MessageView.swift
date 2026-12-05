@@ -279,7 +279,7 @@ struct FuturesBubble: View {
         Button(action: open) {
             OpenCard {
                 HStack(spacing: Theme.Spacing.m) {
-                    ProgressPie(futures.needle, color: Theme.Colors.star, size: 28)
+                    ProgressPie(futures.kept ?? 0, color: Theme.Colors.star, size: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
                         Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)

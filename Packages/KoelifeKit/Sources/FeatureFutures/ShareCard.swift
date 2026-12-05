@@ -56,7 +56,7 @@ struct ShareCard: View {
             }
             .padding(.top, Theme.Spacing.xl)
             HStack(spacing: Theme.Spacing.s) {
-                ProgressPie(futures.needle, size: 22)
+                ProgressPie(futures.kept ?? 0, size: 22)
                 Text("\(futures.forVision) of \(total) kept").font(.title3.weight(.semibold))
             }
             .padding(.top, Theme.Spacing.l)
@@ -88,7 +88,7 @@ struct ShareSheet: View {
                     ShareLink(item: image, preview: SharePreview(card.title, image: image)) {
                         Label("Share today", systemImage: "square.and.arrow.up").frame(maxWidth: 280)
                     }
-                    .buttonStyle(.glassProminent)
+                    .inkButton()
                     .controlSize(.large)
                     .accessibilityIdentifier("share.link")
                 }

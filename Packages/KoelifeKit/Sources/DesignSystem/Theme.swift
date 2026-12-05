@@ -119,6 +119,9 @@ public struct Checkbox: View {
             }
         }
         .frame(width: size, height: size)
+        // Sit on a text baseline like a glyph, so the box lines up with the first line beside it.
+        .alignmentGuide(.firstTextBaseline) { $0.height * 0.8 }
+        .alignmentGuide(.lastTextBaseline) { $0.height * 0.8 }
         .accessibilityHidden(true)
     }
 }
@@ -303,9 +306,8 @@ public struct MagicPlus: View {
         Button(action: action) {
             Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 56, height: 56)
         }
-        .buttonStyle(.glassProminent)
+        .inkButton()
         .buttonBorderShape(.circle)
-        .tint(Theme.Colors.accent)
         .accessibilityLabel(Text(label))
     }
 }
@@ -354,5 +356,15 @@ public struct InlineBanner: View {
         .padding(Theme.Spacing.m)
         .background(Theme.Colors.well, in: .rect(cornerRadius: Theme.Radius.card, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+public extension View {
+    /// The one filled button: ink glass with paper text. The system's white label would vanish on
+    /// the light ink of dark mode, so the label takes `onAccent`.
+    func inkButton() -> some View {
+        buttonStyle(.glassProminent)
+            .tint(Theme.Colors.accent)
+            .foregroundStyle(Theme.Colors.onAccent)
     }
 }

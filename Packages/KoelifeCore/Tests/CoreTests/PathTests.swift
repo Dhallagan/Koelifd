@@ -94,6 +94,22 @@ struct PathTests {
         #expect(state.commitment(nextCommitment) == nil)
         #expect(state.path?.jumps[1].commitmentID == nil)
         #expect(state.active.count == 1)
+        #expect(!state.thread.contains { $0.text.hasPrefix("Jump done") })
+        // Doing it again says it once and doesn't duplicate the next step.
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5, 10), calendar: utc)
+        #expect(state.thread.count { $0.text.hasPrefix("Jump done") } == 1)
+        #expect(state.active.count == 1)
+    }
+
+    @Test("A jump whose first step you already follow links to it instead of copying it")
+    func linksExistingCommitment() {
+        var state = started()
+        let existing = Commitment(title: "Read 3 term sheets", schedule: .once(due: nil), createdAt: at(2026, 12, 1))
+        state.commitments.append(existing)
+        let before = state.commitments.count
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        #expect(state.path?.current?.commitmentID == existing.id)
+        #expect(state.commitments.count == before)
     }
 
     @Test("Making a jump retires its open check-in cards; reopening restores them")

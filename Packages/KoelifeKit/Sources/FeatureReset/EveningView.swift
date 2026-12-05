@@ -58,7 +58,7 @@ struct WritingStep: View {
             HStack {
                 Spacer()
                 Button("Next", action: next)
-                    .buttonStyle(.glassProminent)
+                    .inkButton()
                     .controlSize(.large)
                     .accessibilityIdentifier("evening.next")
             }
@@ -158,7 +158,7 @@ struct PlanFormView: View {
                 }
                 Text(plan.isReady
                     ? "Say when, like \"every weekday at 7am\" or \"by Friday\". Koe asks at that time."
-                    : "Still needed: \(plan.missing.formatted(.list(type: .and)))")
+                    : "Still needed:\n\(plan.missing.map { "• \($0)" }.joined(separator: "\n"))")
                     .font(.meta)
                     .foregroundStyle(.secondary)
                     .padding(.top, Theme.Spacing.s)
@@ -171,7 +171,7 @@ struct PlanFormView: View {
             Button { store.finishReset() } label: {
                 Text("Start following up").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .inkButton()
             .controlSize(.large)
             .disabled(!plan.isReady)
             .padding()

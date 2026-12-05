@@ -77,6 +77,23 @@ struct ParserTests {
         #expect(submit.map(\.schedule) == [.once(due: day(2026, 12, 4))])
     }
 
+    @Test("Monthly habits stay monthly", arguments: [
+        ("Move $500 to savings every month", 2),
+        ("Pay rent on the 1st of every month", 1),
+        ("Review the budget monthly on the 15th", 15),
+        ("Call grandma each month on the 3rd", 3),
+    ])
+    func monthly(text: String, dayOfMonth: Int) {
+        let drafts = parser.parse(text, today: wednesday)
+        #expect(drafts.map(\.schedule) == [.monthly(day: dayOfMonth)])
+        #expect(drafts.first.map { !$0.title.lowercased().contains("month") } == true)
+    }
+
+    @Test("'In a month' is not a monthly habit")
+    func inAMonth() {
+        #expect(parser.parse("Finish the book in a month", today: wednesday).first?.schedule != .monthly(day: 2))
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)

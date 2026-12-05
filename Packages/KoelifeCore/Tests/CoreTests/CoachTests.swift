@@ -84,6 +84,7 @@ struct CoachTests {
         }
         #expect(nudges.count == 1)
         #expect(nudges[0].text.contains("Scrolling through the best hours of my life."))
+        #expect(!nudges[0].text.contains(".\"."))
     }
 
     @Test("Evening review posts a Two Futures card once")
@@ -299,6 +300,13 @@ struct NotificationPlanTests {
         let drafts = CoachEngine.userSaid("Call mom tomorrow", in: &state, at: at(2026, 12, 2, 20), calendar: utc)
         #expect(drafts.map(\.title) == ["Call mom"])
         #expect(state.coach.awaitingReasonFor == nil)
+    }
+
+    @Test("A day's pie counts what's still open")
+    func keptCountsOpen() {
+        let futures = TwoFutures(day: day(2026, 12, 2), forVision: 1, forAntiVision: 0, open: 2)
+        #expect(futures.kept == 1.0 / 3.0)
+        #expect(TwoFutures(day: day(2026, 12, 2), forVision: 0, forAntiVision: 0, open: 0).kept == nil)
     }
 
     @Test("Tomorrow on an older card follows up the day after the tap")

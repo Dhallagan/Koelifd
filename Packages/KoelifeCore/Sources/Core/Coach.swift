@@ -266,7 +266,9 @@ public enum CoachEngine {
         var text = "\"\(item.commitment.title)\" has slipped \(item.missedInARow) days running."
         let antiVision = ResetSession.headline(direction.antiVision, maxLength: 90)
         if !antiVision.isEmpty {
-            text += " You wrote that you refuse this future: \"\(antiVision)\"."
+            // A quote that already ends a sentence ends ours too (no `."."`).
+            let end = antiVision.last.map { ".!?…".contains($0) } == true ? "" : "."
+            text += " You wrote that you refuse this future: \"\(antiVision)\"\(end)"
         }
         text += " Make it smaller, move it, or drop it. Which one?"
         return text
@@ -317,6 +319,13 @@ public struct TwoFutures: Sendable, Equatable {
             }
         }
         return (yes, against)
+    }
+
+    /// 0…1: kept out of everything on the day, still-open items included, so "1 of 3 kept"
+    /// draws a third of a pie. Nil when there was nothing on the day.
+    public var kept: Double? {
+        let total = forVision + forAntiVision + open
+        return total == 0 ? nil : Double(forVision) / Double(total)
     }
 
     /// 0…1: share of votes for the life you want. 0.5 when there's nothing yet.

@@ -29,7 +29,11 @@ public enum Agenda {
         let yesterday = day.adding(days: -1, calendar: calendar)
         return state.active
             .filter { commitment in
-                guard DayKey(commitment.createdAt, calendar: calendar) <= day else { return false }
+                let created = DayKey(commitment.createdAt, calendar: calendar)
+                guard created <= day else { return false }
+                if created == day, !commitment.schedule.startsOnCreationDay(commitment, calendar: calendar) {
+                    return false
+                }
                 // "Tomorrow" means tomorrow, even for a weekly or weekday commitment that isn't due then.
                 return commitment.schedule.isDue(on: day, calendar: calendar)
                     || commitment.checkIn(on: yesterday)?.outcome == .notToday

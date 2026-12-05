@@ -124,7 +124,7 @@ struct JumpRow: View {
                     Button { complete() } label: {
                         Text("I made this jump").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .inkButton()
                     .accessibilityIdentifier("path.complete")
                 }
                 .padding(.vertical, Theme.Spacing.s)

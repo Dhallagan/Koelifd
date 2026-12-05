@@ -85,12 +85,14 @@ struct ResetIntroView: View {
             .padding(.top, Theme.Spacing.xl)
         }
         .ignoresSafeArea(edges: .top)
+        // At large text sizes the buttons are tall; a hard edge keeps the plan from showing through them.
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: Theme.Spacing.m) {
                 Button { store.startReset() } label: {
                     Text("Start my reset").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .inkButton()
                 .controlSize(.large)
                 .accessibilityIdentifier("reset.start")
                 Button("Skip, I already know my plan") { store.skipReset() }
@@ -98,6 +100,7 @@ struct ResetIntroView: View {
                     .accessibilityIdentifier("reset.skip")
             }
             .padding()
+            .background(Theme.Colors.ground.opacity(0.92).ignoresSafeArea(edges: .bottom))
         }
         .background(Theme.Colors.ground)
     }

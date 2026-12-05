@@ -66,7 +66,7 @@ struct MorningView: View {
                         store.moveMorning(by: 1)
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .inkButton()
                 .controlSize(.large)
                 .accessibilityIdentifier("morning.next")
             }

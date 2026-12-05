@@ -204,7 +204,7 @@ struct TodayVotes: View {
     }
 }
 
-/// Per-day share of kept commitments for the current Monday-to-Sunday week (nil = nothing yet).
+/// Per-day share of the day's commitments kept (open ones count against it) for the current Monday-to-Sunday week (nil = nothing yet).
 enum WeekVotes {
     static func days(endingOn today: DayKey, in state: LifeState, calendar: Calendar) -> [(label: String, share: Double?)] {
         var mondayFirst = calendar
@@ -218,9 +218,7 @@ enum WeekVotes {
             let weekday = calendar.component(.weekday, from: day.date(calendar: calendar))
             let label = symbols[(weekday - 1) % symbols.count]
             guard day <= today else { return (label, nil) }
-            let votes = TwoFutures.on(day, in: state, calendar: calendar)
-            let total = votes.forVision + votes.forAntiVision
-            return (label, total == 0 ? nil : Double(votes.forVision) / Double(total))
+            return (label, TwoFutures.on(day, in: state, calendar: calendar).kept)
         }
     }
 }

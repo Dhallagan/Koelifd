@@ -10,6 +10,27 @@ struct AgendaTests {
         #expect(!Schedule.weekdays.isDue(on: day(2026, 12, 5), calendar: utc)) // Sat
     }
 
+    @Test("Monthly asks on its day, or the last day of a short month")
+    func monthlySchedule() {
+        #expect(Schedule.monthly(day: 5).isDue(on: day(2026, 12, 5), calendar: utc))
+        #expect(!Schedule.monthly(day: 5).isDue(on: day(2026, 12, 6), calendar: utc))
+        #expect(Schedule.monthly(day: 31).isDue(on: day(2027, 2, 28), calendar: utc))
+        #expect(!Schedule.monthly(day: 31).isDue(on: day(2027, 2, 27), calendar: utc))
+    }
+
+    @Test("A habit added after its check-in time starts tomorrow")
+    func lateHabitStartsTomorrow() {
+        var late = Commitment(title: "Write", schedule: .daily, createdAt: at(2026, 12, 2, 18))
+        late.checkInTime = TimeOfDay(hour: 7)
+        var early = Commitment(title: "Read", schedule: .daily, createdAt: at(2026, 12, 2, 6))
+        early.checkInTime = TimeOfDay(hour: 7)
+        let once = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 2)), createdAt: at(2026, 12, 2, 18))
+        let state = started([late, early, once])
+        let today = Agenda.items(for: day(2026, 12, 2), in: state, calendar: utc).map(\.commitment.title)
+        #expect(today == ["Read", "Apply"])
+        #expect(Agenda.items(for: day(2026, 12, 3), in: state, calendar: utc).map(\.commitment.title).contains("Write"))
+    }
+
     @Test("One-off shows from its due date until done, and is overdue after")
     func oneOff() {
         let apply = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 4)), createdAt: at(2026, 12, 1))

@@ -20,6 +20,8 @@ public struct PathMap: Codable, Sendable, Equatable {
         public var displacedCheckIn: CheckIn?
         /// Conversation cards making the jump changed, with the answer each showed before.
         public var cardsBefore: [CardAnswer]?
+        /// Koe's "Jump done" message, taken back if the jump is reopened.
+        public var doneMessageID: UUID?
 
         public init(
             id: UUID = UUID(),
@@ -129,7 +131,12 @@ public enum PathPlanner {
             path.jumps[index].finishedStep = true
             path.jumps[index].displacedCheckIn = state.commitment(commitmentID)?.history.last { $0.day == day }
             Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
-            state.update(commitmentID) { $0.status = .done }
+            // A habit the jump borrowed (linked from the plan) keeps going; a one-off step is finished.
+            state.update(commitmentID) { commitment in
+                if !commitment.schedule.isRecurring {
+                    commitment.status = .done
+                }
+            }
             path.jumps[index].cardsBefore = markCardsDone(
                 for: commitmentID, replacing: path.jumps[index].displacedCheckIn, in: &state
             )
@@ -137,11 +144,13 @@ public enum PathPlanner {
                 state.coach.awaitingReasonFor = nil
             }
         }
-        state.path = path
         let next = path.current
-        let message = next.map { "Jump done: \(path.jumps[index].title). Next up: \($0.title)." }
+        let text = next.map { "Jump done: \(path.jumps[index].title). Next up: \($0.title)." }
             ?? "That was the last jump. You're there: \(path.destination). Time to map the next one?"
-        state.thread.append(ThreadMessage(at: now, author: .coach, text: message))
+        let message = ThreadMessage(at: now, author: .coach, text: text)
+        state.thread.append(message)
+        path.jumps[index].doneMessageID = message.id
+        state.path = path
         followCurrent(in: &state, at: now, calendar: calendar)
     }
 
@@ -159,8 +168,13 @@ public enum PathPlanner {
         path.jumps[index].finishedStep = nil
         path.jumps[index].displacedCheckIn = nil
         path.jumps[index].cardsBefore = nil
+        // Take back Koe's "Jump done" message, so doing it again doesn't say it twice.
+        if let doneMessage = path.jumps[index].doneMessageID {
+            state.thread.removeAll { $0.id == doneMessage }
+            path.jumps[index].doneMessageID = nil
+        }
         // A step the user finished on their own stays done; only undo what `complete` did.
-        if finishedStep, let id = path.jumps[index].commitmentID, state.commitment(id)?.status == .done {
+        if finishedStep, let id = path.jumps[index].commitmentID, state.commitment(id)?.status != .dropped {
             let day = DayKey(doneAt, calendar: calendar)
             state.update(id) { commitment in
                 commitment.history.removeAll { $0.day == day && $0.outcome == .done }
@@ -251,6 +265,15 @@ public enum PathPlanner {
                     $0.checkInTime = draft.checkInTime
                 }
             }
+            return
+        }
+        // Already following the same action (from the plan, or a jump made before): link it, don't duplicate it.
+        let linked = Set(path.jumps.compactMap(\.commitmentID))
+        if let same = state.commitments.first(where: {
+            $0.status == .active && !linked.contains($0.id) && $0.title.lowercased() == draft.title.lowercased()
+        }) {
+            path.jumps[index].commitmentID = same.id
+            state.path = path
             return
         }
         let commitment = Commitment(

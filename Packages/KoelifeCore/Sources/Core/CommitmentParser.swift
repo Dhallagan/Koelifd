@@ -157,6 +157,13 @@ public struct CommitmentParser: Sendable {
                 Range(match.range, in: list).map { Self.weekday(String(list[$0])) }
             } ?? []
             schedule = .weekly(Set(days))
+        } else if let groups = remove(
+            #"\s(?:(?:on )?the (\d{1,2})(?:st|nd|rd|th)? of )?(?:every|each) month(?: on the (\d{1,2})(?:st|nd|rd|th)?)?(?=[\s,.;:!?])"#
+        ) ?? remove(#"\smonthly(?: on the (\d{1,2})(?:st|nd|rd|th)?)?(?=[\s,.;:!?])"#).map({ ["", "", $0[1]] }) {
+            // "every month", "monthly on the 15th", "on the 1st of each month". No day named: today's.
+            let named = Int(groups[1]) ?? Int(groups[2])
+            let day = named ?? calendar.component(.day, from: today.date(calendar: calendar))
+            schedule = .monthly(day: min(max(day, 1), 31))
         } else if let due = dueDate(remove: remove, today: today) {
             schedule = .once(due: due)
         }
