@@ -375,4 +375,16 @@ struct NotificationPlanTests {
         })
         #expect(state.active.isEmpty)
     }
+
+    @Test("Finishing something later doesn't change an earlier day's pie")
+    func pastDayKeepsOpen() {
+        let first = Commitment(title: "Apply", createdAt: at(2026, 11, 30))
+        let second = Commitment(title: "Call", createdAt: at(2026, 11, 30))
+        var state = started([first, second])
+        Agenda.record(.done, for: first.id, on: day(2026, 11, 30), at: at(2026, 11, 30, 19), in: &state)
+        #expect(TwoFutures.on(day(2026, 11, 30), in: state, calendar: utc).kept == 0.5)
+        Agenda.record(.done, for: second.id, on: day(2026, 12, 1), at: at(2026, 12, 1, 19), in: &state)
+        #expect(TwoFutures.on(day(2026, 11, 30), in: state, calendar: utc).kept == 0.5)
+        #expect(TwoFutures.on(day(2026, 12, 1), in: state, calendar: utc).kept == 1)
+    }
 }

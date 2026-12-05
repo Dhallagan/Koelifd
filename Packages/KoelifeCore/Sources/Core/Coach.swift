@@ -318,7 +318,15 @@ public struct TwoFutures: Sendable, Equatable {
         let answers = state.commitments.compactMap { $0.checkIn(on: day)?.outcome }
         let yes = answers.filter { $0 == .done }.count
         let against = answers.filter { $0 == .notToday }.count
-        let open = Agenda.items(for: day, in: state, calendar: calendar).filter { $0.answeredToday == nil }.count
+        // What was still open that day: a commitment finished or dropped later was active then,
+        // so finishing it today doesn't rewrite an earlier day's pie.
+        var asOfDay = state
+        for index in asOfDay.commitments.indices where asOfDay.commitments[index].status != .active {
+            if let ended = asOfDay.commitments[index].history.map(\.day).max(), ended > day {
+                asOfDay.commitments[index].status = .active
+            }
+        }
+        let open = Agenda.items(for: day, in: asOfDay, calendar: calendar).filter { $0.answeredToday == nil }.count
         return Self(day: day, forVision: yes, forAntiVision: against, open: open)
     }
 

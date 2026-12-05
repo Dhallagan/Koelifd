@@ -126,8 +126,13 @@ public final class Dictation {
     /// Stops listening, waits for the last words to settle, and returns the whole transcript.
     @discardableResult
     public func stop() async -> String {
+        // Capture this session: if it is cancelled and another one starts while the last words
+        // settle, this stop must neither read nor change the new session's transcript.
+        let mine = session
+        let running = task
         await engine.stop()
-        await task?.value
+        await running?.value
+        guard session == mine else { return "" }
         if pending.isEmpty == false {
             settled = Self.join(settled, pending)
             pending = ""
