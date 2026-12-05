@@ -152,16 +152,20 @@ public struct CoachView: View {
 struct Timestamp: View {
     let date: Date
 
+    private var day: String {
+        Calendar.current.isDateInToday(date)
+            ? String(localized: "Today")
+            : date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+
     var body: some View {
-        HStack(spacing: 4) {
-            Text(Calendar.current.isDateInToday(date) ? String(localized: "Today") : date
-                .formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-            Text(date.formatted(date: .omitted, time: .shortened))
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.top, Theme.Spacing.m)
+        // One text, so it wraps at large sizes instead of truncating the day.
+        Text(verbatim: "\(day) \(date.formatted(date: .omitted, time: .shortened))")
+            .multilineTextAlignment(.center)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Theme.Spacing.m)
     }
 }
 
