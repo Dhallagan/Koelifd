@@ -95,4 +95,15 @@ struct AgendaTests {
         #expect(Agenda.items(for: day(2026, 12, 5), in: state, calendar: utc).map(\.id) == [commitment.id])
         #expect(Agenda.items(for: day(2026, 12, 6), in: state, calendar: utc).isEmpty)
     }
+
+    @Test("Dropping a habit after doing it today keeps today's Done")
+    func dropKeepsTodaysDone() {
+        let habit = Commitment(title: "Write", schedule: .daily, createdAt: at(2026, 12, 1))
+        var state = started([habit])
+        let today = day(2026, 12, 2)
+        Agenda.record(.done, for: habit.id, on: today, at: at(2026, 12, 2, 9), in: &state)
+        Agenda.record(.dropped, for: habit.id, on: today, at: at(2026, 12, 2, 10), in: &state)
+        #expect(state.commitment(habit.id)?.status == .dropped)
+        #expect(state.commitment(habit.id)?.history.map(\.outcome) == [.done])
+    }
 }

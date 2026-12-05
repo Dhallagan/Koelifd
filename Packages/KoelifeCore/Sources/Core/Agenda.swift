@@ -109,6 +109,11 @@ public enum Agenda {
         _ outcome: Outcome, note: String = "", for id: UUID, on day: DayKey, at now: Date, in state: inout LifeState
     ) {
         state.update(id) { commitment in
+            // Dropping a habit after doing it today retires it but keeps today's Done.
+            if outcome == .dropped, commitment.checkIn(on: day)?.outcome == .done {
+                commitment.status = .dropped
+                return
+            }
             commitment.history.removeAll { $0.day == day }
             commitment.history.append(CheckIn(day: day, outcome: outcome, note: note.trimmed, at: now))
             switch outcome {
