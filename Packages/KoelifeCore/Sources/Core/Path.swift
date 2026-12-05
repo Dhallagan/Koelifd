@@ -303,14 +303,26 @@ public enum PathPlanner {
         if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .active {
             // The first step was edited: follow the new wording and date, keeping the history.
             // An unchanged step keeps its schedule, so re-saving doesn't push the default due date out.
-            if existing.title != draft.title || stepChanged {
+            guard existing.title != draft.title || stepChanged else { return }
+            let today = DayKey(now, calendar: calendar)
+            let reschedules = existing.schedule != draft.schedule
+            guard reschedules, wasAskedBefore(existing, today: today, calendar: calendar) else {
                 state.update(id) {
                     $0.title = draft.title
                     $0.schedule = draft.schedule
                     $0.checkInTime = draft.checkInTime
                 }
+                return
             }
-            return
+            // It already came due on earlier days: rewriting its schedule would rewrite those days' pies.
+            // Retire it as of now (its past stays as it was) and follow the new step as a fresh commitment.
+            state.update(id) {
+                $0.status = .dropped
+                $0.endedAt = now
+            }
+            state.retireOpenCards(for: id, as: .dropped)
+            path.jumps[index].commitmentID = nil
+            state.path = path
         }
         // Already following the same action (from the plan, or a jump made before): link it, don't duplicate it.
         let linked = Set(path.jumps.compactMap(\.commitmentID))
