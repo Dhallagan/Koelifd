@@ -93,7 +93,6 @@ struct CheckInCard: View {
 
     @State private var drag: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
     private let threshold: CGFloat = 96
 
     private var tomorrowLabel: String {
@@ -168,11 +167,12 @@ struct CheckInCard: View {
                     Tag(commitment.checkInTime.description, symbol: "bell")
                 }
                 Divider()
-                // Stack the answers from the larger text sizes up, so no label is clipped.
-                let layout = typeSize >= .xLarge
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.m))
-                    : AnyLayout(HStackLayout(spacing: Theme.Spacing.xl))
-                layout { buttons }
+                // One row when the answers fit at this text size, a column when they don't,
+                // so no label is ever clipped.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Spacing.xl) { buttons }
+                    VStack(alignment: .leading, spacing: Theme.Spacing.m) { buttons }
+                }
             }
             .offset(x: drag)
             .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag) / 60), anchor: .bottom)
