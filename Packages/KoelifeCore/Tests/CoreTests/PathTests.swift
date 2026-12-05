@@ -41,6 +41,20 @@ struct PathTests {
         #expect(state.commitments.count == 1)
     }
 
+    @Test("Changing only the first step's date or time updates its check-in")
+    func scheduleOnlyEdit() throws {
+        var state = started()
+        var path = investorPath()
+        path.jumps[0].firstStep = "Submit application tomorrow at 9am"
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 2), calendar: utc)
+        let id = try #require(state.path?.current?.commitmentID)
+        var edited = try #require(state.path)
+        edited.jumps[0].firstStep = "Submit application in 3 days at 5pm"
+        PathPlanner.set(edited, in: &state, at: at(2026, 12, 2), calendar: utc)
+        #expect(state.commitment(id)?.schedule == .once(due: day(2026, 12, 5)))
+        #expect(state.commitment(id)?.checkInTime == TimeOfDay(hour: 17))
+    }
+
     @Test("Blank jumps are dropped and the path is capped")
     func cleans() {
         var path = investorPath()

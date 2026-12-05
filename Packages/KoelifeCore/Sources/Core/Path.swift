@@ -77,6 +77,9 @@ public enum PathPlanner {
     public static func set(_ path: PathMap, in state: inout LifeState, at now: Date, calendar: Calendar = .current) {
         var path = path
         path.jumps = Array(path.jumps.filter { !$0.title.isBlank }.prefix(PathMap.maxJumps))
+        // Any change to the current jump's wording, even just its date or time, re-reads the step.
+        let previous = path.current.flatMap { current in state.path?.jumps.first { $0.id == current.id } }
+        let stepChanged = previous.map { $0.firstStep != path.current?.firstStep || $0.title != path.current?.title } ?? false
         withdrawObsoleteSteps(keeping: path.current?.commitmentID, from: state.path, in: &state)
         let withdrawn = Set(state.commitments.filter { $0.status != .active }.map(\.id))
         for index in path.jumps.indices where !path.jumps[index].isDone {
@@ -85,7 +88,7 @@ public enum PathPlanner {
             }
         }
         state.path = path
-        followCurrent(in: &state, at: now, calendar: calendar)
+        followCurrent(in: &state, at: now, calendar: calendar, stepChanged: stepChanged)
     }
 
     /// Marks a jump done, finishes its commitment, and starts following the next one.
@@ -148,7 +151,7 @@ public enum PathPlanner {
     }
 
     /// Ensures the current jump's first step exists as an active commitment.
-    static func followCurrent(in state: inout LifeState, at now: Date, calendar: Calendar) {
+    static func followCurrent(in state: inout LifeState, at now: Date, calendar: Calendar, stepChanged: Bool = false) {
         guard var path = state.path, let jump = path.current,
               let index = path.jumps.firstIndex(where: { $0.id == jump.id }) else { return }
         let action = jump.firstStep.isBlank ? jump.title : jump.firstStep
@@ -160,8 +163,8 @@ public enum PathPlanner {
         }
         if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .active {
             // The first step was edited: follow the new wording and date, keeping the history.
-            // An unchanged title keeps its schedule, so re-saving doesn't push the default due date out.
-            if existing.title != draft.title {
+            // An unchanged step keeps its schedule, so re-saving doesn't push the default due date out.
+            if existing.title != draft.title || stepChanged {
                 state.update(id) {
                     $0.title = draft.title
                     $0.schedule = draft.schedule
