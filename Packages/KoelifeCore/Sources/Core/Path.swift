@@ -143,8 +143,10 @@ public enum PathPlanner {
                     commitment.endedAt = now
                 }
             }
+            // A borrowed habit keeps going: only today's card is answered; older days stay open to answer.
+            let onlyDay = state.commitment(commitmentID)?.schedule.isRecurring == true ? day : nil
             path.jumps[index].cardsBefore = markCardsDone(
-                for: commitmentID, replacing: path.jumps[index].displacedCheckIn, in: &state
+                for: commitmentID, onlyDay: onlyDay, replacing: path.jumps[index].displacedCheckIn, in: &state
             )
             if state.coach.awaitingReasonFor == commitmentID {
                 state.coach.awaitingReasonFor = nil
@@ -223,7 +225,9 @@ public enum PathPlanner {
 
     /// After making a jump, the step's cards show Done: open ones, and the card whose "Tomorrow"
     /// today's Done replaced (the latest one answered Tomorrow). Returns what they showed.
-    private static func markCardsDone(for id: UUID, replacing displaced: CheckIn?, in state: inout LifeState) -> [PathMap.CardAnswer] {
+    private static func markCardsDone(
+        for id: UUID, onlyDay: DayKey?, replacing displaced: CheckIn?, in state: inout LifeState
+    ) -> [PathMap.CardAnswer] {
         var replacedCard: Int?
         if displaced?.outcome == .notToday {
             replacedCard = state.thread.lastIndex { message in
@@ -234,7 +238,7 @@ public enum PathPlanner {
         var before: [PathMap.CardAnswer] = []
         for message in state.thread.indices {
             guard case let .checkIn(cardID, askedDay, answer) = state.thread[message].kind, cardID == id,
-                  answer == nil || message == replacedCard else { continue }
+                  answer == nil || message == replacedCard, onlyDay == nil || askedDay == onlyDay else { continue }
             before.append(PathMap.CardAnswer(messageID: state.thread[message].id, answer: answer))
             state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: .done)
         }

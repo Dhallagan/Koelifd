@@ -47,4 +47,33 @@ struct PathHistoryTests {
         PathPlanner.set(edited, in: &state, at: at(2026, 12, 2, 9), calendar: utc)
         #expect(TwoFutures.on(day(2026, 12, 1), in: state, calendar: utc) == before)
     }
+
+    @Test("Making a jump that borrows a habit answers only today's card")
+    func borrowedHabitKeepsOlderCards() throws {
+        var state = started()
+        let habit = Commitment(title: "Read 10 pages", schedule: .daily, createdAt: at(2026, 11, 30))
+        state.commitments.append(habit)
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 1, 20), author: .coach, text: "Did you read?",
+            kind: .checkIn(commitmentID: habit.id, day: day(2026, 12, 1), answer: nil)
+        ))
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 2, 20), author: .coach, text: "Did you read?",
+            kind: .checkIn(commitmentID: habit.id, day: day(2026, 12, 2), answer: nil)
+        ))
+        let path = PathMap(
+            destination: "Writer", startingPoint: "",
+            jumps: [.init(title: "Read widely", firstStep: "Read 10 pages"), .init(title: "Publish")],
+            createdAt: at(2026, 12, 1)
+        )
+        PathPlanner.set(path, in: &state, at: at(2026, 12, 1, 9), calendar: utc)
+        let jump = try #require(state.path?.current)
+        #expect(jump.commitmentID == habit.id)
+        PathPlanner.complete(jump.id, in: &state, at: at(2026, 12, 2, 21), calendar: utc)
+        let answers = state.thread.compactMap { message -> Outcome?? in
+            guard case let .checkIn(_, _, answer) = message.kind else { return nil }
+            return answer
+        }
+        #expect(answers == [nil, .done])
+    }
 }
