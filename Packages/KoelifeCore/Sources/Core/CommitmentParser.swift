@@ -118,9 +118,15 @@ public struct CommitmentParser: Sendable {
             if meridiem == "am", hour == 12 {
                 hour = 0
             }
-            if meridiem.isEmpty, hour < 7 {
-                hour += 12
-            } // "at 5" usually means 5 PM
+            if meridiem.isEmpty, hour < 12 {
+                // A bare hour: "every morning at 6" is 6 AM, "at 8 tonight" is 8 PM,
+                // and otherwise "at 5" usually means 5 PM.
+                let lower = raw.lowercased()
+                let evening = ["evening", "night", "tonight", "afternoon"].contains { lower.contains($0) }
+                if evening || (hour < 7 && !lower.contains("morning")) {
+                    hour += 12
+                }
+            }
             time = TimeOfDay(hour: hour, minute: minute)
         }
 
@@ -139,8 +145,16 @@ public struct CommitmentParser: Sendable {
             }
         } else if remove(#"\s(?:(?:on |every )?weekdays|every weekday)(?=\s)"#) != nil {
             schedule = .weekdays
-        } else if let groups = remove(#"\s(?:every|each) (sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?(?=\s)"#) {
-            schedule = .weekly([Self.weekday(groups[1])])
+        } else if let groups = remove(
+            #"\s(?:every|each) ((?:"# + Self.dayNames + #")s?(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:"# + Self.dayNames + #")s?)*)(?=\s)"#
+        ) {
+            // "every Monday and Wednesday", "each Tue, Thu" keep every day named.
+            let list = groups[1]
+            let names = try? NSRegularExpression(pattern: Self.dayNames, options: .caseInsensitive)
+            let days = names?.matches(in: list, range: NSRange(list.startIndex..., in: list)).compactMap { match in
+                Range(match.range, in: list).map { Self.weekday(String(list[$0])) }
+            } ?? []
+            schedule = .weekly(Set(days))
         } else if let due = dueDate(remove: remove, today: today) {
             schedule = .once(due: due)
         }
@@ -186,6 +200,8 @@ public struct CommitmentParser: Sendable {
         }
         return nil
     }
+
+    private static let dayNames = "sunday|monday|tuesday|wednesday|thursday|friday|saturday"
 
     private func next(weekday: Int, from day: DayKey, allowToday: Bool) -> DayKey {
         var cursor = allowToday ? day : day.adding(days: 1, calendar: calendar)

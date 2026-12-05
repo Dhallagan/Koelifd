@@ -50,6 +50,21 @@ struct ParserTests {
         #expect(write.map(\.checkInTime) == [TimeOfDay(hour: 7)])
     }
 
+    @Test("Morning and evening words decide a bare hour")
+    func bareHourContext() {
+        #expect(parser.parse("Run every morning at 6", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 6)])
+        #expect(parser.parse("Call mom at 8 tonight", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 20)])
+        #expect(parser.parse("Call mom at 5", today: wednesday).map(\.checkInTime) == [TimeOfDay(hour: 17)])
+    }
+
+    @Test("Every weekday named in a weekly habit is kept")
+    func weeklyDayList() {
+        let drafts = parser.parse("Run every Monday and Wednesday at 7am", today: wednesday)
+        #expect(drafts == [.init(title: "Run", schedule: .weekly([2, 4]), checkInTime: TimeOfDay(hour: 7))])
+        let three = parser.parse("Lift each Tuesday, Thursday and Saturday", today: wednesday)
+        #expect(three.map(\.schedule) == [.weekly([3, 5, 7])])
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)
