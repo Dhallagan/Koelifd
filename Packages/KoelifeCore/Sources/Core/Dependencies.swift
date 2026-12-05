@@ -79,7 +79,9 @@ public enum NotificationPlanner {
     /// Check-ins name the commitment ("Did you apply to Stripe?"), a product decision so they can be
     /// answered from the notification. Journal answers, reasons and notes are never included.
     public static func plan(for state: LifeState, from now: Date, days: Int = 14, calendar: Calendar = .current) -> [PlannedNotification] {
-        guard state.hasStarted else { return resetPlan(for: state, from: now) }
+        // A full reset under way after the 60-second jump still sends its autopilot checks (spec 0003).
+        let interrupts = resetPlan(for: state, from: now)
+        guard state.hasStarted else { return interrupts }
         var result: [PlannedNotification] = []
         let today = DayKey(now, calendar: calendar)
         for offset in 0 ..< days {
@@ -108,9 +110,9 @@ public enum NotificationPlanner {
             }
         }
         let byDate: (PlannedNotification, PlannedNotification) -> Bool = { $0.date < $1.date }
-        let checkIns = result.filter { $0.category == .checkIn }.sorted(by: byDate).prefix(limit)
-        let coach = result.filter { $0.category != .checkIn }.sorted(by: byDate).prefix(limit - checkIns.count)
-        return (Array(checkIns) + Array(coach)).sorted(by: byDate)
+        let checkIns = result.filter { $0.category == .checkIn }.sorted(by: byDate).prefix(limit - interrupts.count)
+        let coach = result.filter { $0.category != .checkIn }.sorted(by: byDate).prefix(limit - interrupts.count - checkIns.count)
+        return (interrupts + Array(checkIns) + Array(coach)).sorted(by: byDate)
     }
 
     /// During reset day: the interrupt questions at the planned times.
