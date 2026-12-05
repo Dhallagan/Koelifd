@@ -202,7 +202,8 @@ struct FlowLayout: Layout {
             var x = bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height))
+                let fitted = ProposedViewSize(width: min(size.width, bounds.width), height: size.height)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: fitted)
                 x += min(size.width, bounds.width) + spacing
             }
             y += row.height + spacing
@@ -321,14 +322,12 @@ struct JumpCard: View {
 
     @MainActor
     func rendered() -> Image? {
-        let renderer = ImageRenderer(
-            content: self
-                .frame(width: 360)
-                .padding(20)
-                .background(Theme.Colors.well)
-                .environment(\.colorScheme, .light)
-                .environment(\.dynamicTypeSize, .large)
-        )
+        let content = frame(width: 360)
+            .padding(20)
+            .background(Theme.Colors.well)
+            .environment(\.colorScheme, .light)
+            .environment(\.dynamicTypeSize, .large)
+        let renderer = ImageRenderer(content: content)
         renderer.scale = 3
         return renderer.uiImage.map { Image(uiImage: $0) }
     }

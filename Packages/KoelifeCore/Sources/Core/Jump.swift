@@ -78,7 +78,9 @@ public enum Jump {
                 result.append(option.moves[pass])
                 added = true
             }
-            if !added { break }
+            if !added {
+                break
+            }
             pass += 1
         }
         return result

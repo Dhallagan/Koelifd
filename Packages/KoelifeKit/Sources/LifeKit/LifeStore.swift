@@ -419,7 +419,7 @@ public extension LifeStore {
 
 // MARK: 60-second jump
 
-// An extension in this file so it can reach the store's private scheduling.
+/// An extension in this file so it can reach the store's private scheduling.
 public extension LifeStore {
     /// Finishes the jump and starts the coach. `askNotifications` is true only after the soft ask
     /// ("Turn on check-ins"), so the system prompt never appears cold.

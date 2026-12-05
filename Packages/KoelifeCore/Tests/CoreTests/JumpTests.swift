@@ -7,7 +7,8 @@ struct JumpTests {
     @Test("Old you and new you read as sentences from the picks")
     func lines() {
         #expect(Jump.oldYou(["ap.desk", "ap.scroll"]) == "Same job, same desk and scrolling the best hours away")
-        #expect(Jump.newYou(["w.own", "w.make", "w.evenings"]) == "I work for myself, make things every day and have evenings that are mine")
+        let newYou = Jump.newYou(["w.own", "w.make", "w.evenings"])
+        #expect(newYou == "I work for myself, make things every day and have evenings that are mine")
         #expect(Jump.newYou([], own: "move to Lisbon") == "I move to Lisbon")
         #expect(Jump.oldYou([]) == "")
         #expect(Jump.identity(["w.body"]) == "I am someone who chose to have a strong body.")
@@ -64,7 +65,9 @@ struct JumpTests {
     @Test("A full reset later replaces the jump's direction and keeps the first move")
     func deeperLater() {
         var state = LifeState()
-        ResetFlow.finishJump(&state, autopilot: [], wants: ["w.body"], firstMove: "Walk 30 minutes every day", at: at(2026, 12, 2), calendar: utc)
+        ResetFlow.finishJump(
+            &state, autopilot: [], wants: ["w.body"], firstMove: "Walk 30 minutes every day", at: at(2026, 12, 2), calendar: utc
+        )
         var session = ResetSession(startedAt: at(2026, 12, 3), phase: .evening)
         session.answers["v1"] = "Strong, rested, building my own studio."
         session.plan = PlanDraft(

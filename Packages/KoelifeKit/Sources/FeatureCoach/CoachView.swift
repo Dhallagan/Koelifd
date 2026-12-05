@@ -224,13 +224,14 @@ struct DeeperCard: View {
     let inProgress: Bool
     let open: () -> Void
 
+    private var title: LocalizedStringKey {
+        inProgress ? "Continue the full 1-day reset" : "Go deeper: the full 1-day reset"
+    }
+
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Label(
-                    inProgress ? LocalizedStringKey("Continue the full 1-day reset") : LocalizedStringKey("Go deeper: the full 1-day reset"),
-                    systemImage: "sun.horizon.fill"
-                )
+                Label(title, systemImage: "sun.horizon.fill")
                     .font(.subheadline.weight(.semibold))
                 Text("A morning of hard questions, a few autopilot checks, an evening plan. About 45 minutes, whenever you're ready.")
                     .font(.footnote)
