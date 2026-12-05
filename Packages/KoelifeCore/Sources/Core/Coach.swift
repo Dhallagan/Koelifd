@@ -341,3 +341,15 @@ extension String {
         return first.lowercased() + dropFirst()
     }
 }
+
+public extension LifeState {
+    /// Marks a commitment's unanswered check-in cards with `outcome`, so a finished or withdrawn
+    /// commitment never leaves Done / Tomorrow / Drop on screen that can't be answered.
+    mutating func retireOpenCards(for commitmentID: UUID, as outcome: Outcome) {
+        for index in thread.indices {
+            if case let .checkIn(id, day, nil) = thread[index].kind, id == commitmentID {
+                thread[index].kind = .checkIn(commitmentID: id, day: day, answer: outcome)
+            }
+        }
+    }
+}

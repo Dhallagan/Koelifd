@@ -9,6 +9,15 @@ struct MessageView: View {
     let store: LifeStore
     let openFutures: () -> Void
 
+    /// A card left open on a finished or withdrawn commitment shows how it ended, not buttons.
+    private static func closed(_ commitment: Commitment) -> Outcome? {
+        switch commitment.status {
+        case .active: nil
+        case .done: .done
+        case .dropped: .dropped
+        }
+    }
+
     var body: some View {
         switch message.kind {
         case .text:
@@ -16,7 +25,7 @@ struct MessageView: View {
         case let .checkIn(commitmentID, day, answer):
             if let commitment = store.state.commitment(commitmentID) {
                 CheckInCard(
-                    commitment: commitment, question: message.text, answer: answer,
+                    commitment: commitment, question: message.text, answer: answer ?? Self.closed(commitment),
                     streak: Agenda.streak(commitment, today: day, calendar: store.calendar)
                 ) { outcome in
                     store.answer(outcome, commitmentID: commitmentID, day: day)

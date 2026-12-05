@@ -129,6 +129,27 @@ struct PathTests {
         #expect(state.active.first?.id == state.path?.current?.commitmentID)
     }
 
+    @Test("Mapping again drops an answered step and retires its open card")
+    func remapRetiresCards() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let old = try #require(state.path?.current?.commitmentID)
+        Agenda.record(.notToday, for: old, on: DayKey(year: 2026, month: 12, day: 2), at: at(2026, 12, 2), in: &state)
+        let asked = DayKey(year: 2026, month: 12, day: 3)
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 3),
+            author: .coach,
+            text: "Did you do it?",
+            kind: .checkIn(commitmentID: old, day: asked, answer: nil)
+        ))
+        let card = state.thread.count - 1
+        var remapped = investorPath()
+        remapped.jumps = [.init(title: "Write about angel deals", firstStep: "Publish one post by Sunday")]
+        PathPlanner.set(remapped, in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.commitment(old)?.status == .dropped)
+        #expect(state.thread[card].kind == .checkIn(commitmentID: old, day: asked, answer: .dropped))
+    }
+
     @Test("A jump with no first step and no date gets a one-week check-in")
     func defaultDue() throws {
         var state = started()

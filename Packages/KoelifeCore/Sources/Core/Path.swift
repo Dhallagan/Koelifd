@@ -99,12 +99,7 @@ public enum PathPlanner {
             let day = DayKey(now, calendar: calendar)
             Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
             state.update(commitmentID) { $0.status = .done }
-            // Retire its open check-in cards, so none keeps offering Done / Tomorrow / Drop.
-            for message in state.thread.indices {
-                if case let .checkIn(id, askedDay, nil) = state.thread[message].kind, id == commitmentID {
-                    state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: .done)
-                }
-            }
+            state.retireOpenCards(for: commitmentID, as: .done)
         }
         state.path = path
         let next = path.current
@@ -162,6 +157,7 @@ public enum PathPlanner {
                 state.commitments.removeAll { $0.id == id }
             } else {
                 state.update(id) { $0.status = .dropped }
+                state.retireOpenCards(for: id, as: .dropped)
             }
         }
     }
