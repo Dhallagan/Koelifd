@@ -295,6 +295,9 @@ public enum PathPlanner {
         if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .done {
             return // The first step is finished; the jump itself is still ahead.
         }
+        if jump.borrowedStep == true {
+            return // The user's own commitment: the path follows it, never rewrites it.
+        }
         if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .active {
             // The first step was edited: follow the new wording and date, keeping the history.
             // An unchanged step keeps its schedule, so re-saving doesn't push the default due date out.

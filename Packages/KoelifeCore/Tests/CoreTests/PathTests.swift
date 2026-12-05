@@ -314,4 +314,18 @@ struct PathTests {
         #expect(TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc) == before)
         #expect(state.commitment(next)?.status == .dropped)
     }
+
+    @Test("Saving the path unchanged leaves a borrowed habit's schedule alone")
+    func borrowedKeepsSchedule() throws {
+        var state = started()
+        var habit = Commitment(title: "Read 3 Term Sheets", schedule: .daily, createdAt: at(2026, 12, 1))
+        habit.checkInTime = TimeOfDay(hour: 21)
+        state.commitments.append(habit)
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        #expect(state.path?.current?.commitmentID == habit.id)
+        try PathPlanner.set(#require(state.path), in: &state, at: at(2026, 12, 3), calendar: utc)
+        #expect(state.commitment(habit.id)?.schedule == .daily)
+        #expect(state.commitment(habit.id)?.checkInTime == TimeOfDay(hour: 21))
+        #expect(state.commitment(habit.id)?.title == "Read 3 Term Sheets")
+    }
 }
