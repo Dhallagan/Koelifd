@@ -8,7 +8,6 @@ import SwiftUI
 /// against the autopilot line from your anti-vision. Ink only; the gap between them is what's at stake.
 struct TwoPathsSection: View {
     let store: LifeStore
-    let mapPath: () -> Void
     @State private var horizon: Trajectory.Horizon = .year
 
     private var trajectory: Trajectory? {
@@ -28,6 +27,9 @@ struct TwoPathsSection: View {
             .accessibilityIdentifier("futures.horizon")
 
             TwoPathsChart(trajectory: trajectory)
+                // The chart has a fixed height, so its labels stop growing at xxLarge. The rows below say the
+                // same thing in text that scales fully, and VoiceOver reads the chart's summary.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .frame(height: 260)
                 .padding(Theme.Spacing.m)
                 .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
@@ -36,15 +38,12 @@ struct TwoPathsSection: View {
 
             PaceRows(trajectory: trajectory, antiVision: store.state.direction.antiVision, now: store.now, calendar: store.calendar)
         } else {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Map your path to see two futures: where your jumps lead if you keep your word, and where autopilot leads.")
-                    .font(.notes)
-                    .foregroundStyle(.secondary)
-                Button("Map your path", systemImage: "point.topleft.down.to.point.bottomright.curvepath", action: mapPath)
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityIdentifier("futures.chart.map")
-            }
-            .padding(.top, Theme.Spacing.s)
+            // Your Path below has the one "Map my path" button; this just says what the chart will show.
+            Text("Map your path below to see two futures: where your jumps lead if you keep your word, and where autopilot leads.")
+                .font(.notes)
+                .foregroundStyle(.secondary)
+                .padding(.top, Theme.Spacing.s)
+                .accessibilityIdentifier("futures.chart.empty")
         }
     }
 }
@@ -93,7 +92,7 @@ struct TwoPathsChart: View {
                         Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9)
                     }
                     .annotation(
-                        position: .bottom,
+                        position: .top,
                         alignment: .trailing,
                         spacing: 4,
                         overflowResolution: .init(x: .fit(to: .chart), y: .disabled)
@@ -108,35 +107,73 @@ struct TwoPathsChart: View {
                             .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.checkbox))
                     }
                     .annotation(
-                        position: milestone.isDestination ? .leading : milestone.isDone ? .bottomTrailing : .topLeading,
+                        position: labelPosition(milestone),
                         alignment: .center,
-                        spacing: 4,
+                        spacing: 6,
                         overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                     ) {
                         Text(milestone.title)
                             .font(.caption.weight(milestone.isDestination ? .bold : .medium))
                             .foregroundStyle(ink)
                             .lineLimit(2)
-                            .frame(maxWidth: 130, alignment: milestone.isDestination ? .trailing : .leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 2)
                             .background(Theme.Colors.card.opacity(0.85), in: .rect(cornerRadius: 3))
+                            .frame(maxWidth: 170, alignment: labelPosition(milestone) == .top ? .center : .leading)
                     }
             }
         }
         .chartXScale(domain: trajectory.start ... trajectory.end)
-        .chartYScale(domain: 0 ... Double(trajectory.jumpCount) + 0.5)
+        // Headroom above the destination for its label.
+        .chartYScale(domain: 0 ... Double(trajectory.jumpCount) + 1)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+            AxisMarks(values: .automatic(desiredCount: 4)) { value in
                 AxisGridLine().foregroundStyle(Theme.Colors.checkboxStroke.opacity(0.5))
-                AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
-                    .foregroundStyle(gray)
+                AxisValueLabel {
+                    // A label on the chart's right edge gets cut off: skip it.
+                    if let date = value.as(Date.self), date < labelCutoff {
+                        Text(axisLabel(date)).foregroundStyle(gray)
+                    }
+                }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Old you, new you chart"))
         .accessibilityValue(Text(summary))
+    }
+
+    private var spansYears: Bool {
+        trajectory.end.timeIntervalSince(trajectory.start) > 2 * 365 * 86400
+    }
+
+    private var labelCutoff: Date {
+        trajectory.end.addingTimeInterval(-trajectory.end.timeIntervalSince(trajectory.start) * 0.1)
+    }
+
+    /// "Oct ’27", or "2027" over years. "Oct 27" would read as a day, and "Oct 2027" doesn't fit four across.
+    private func axisLabel(_ date: Date) -> String {
+        if spansYears {
+            return date.formatted(.dateTime.year())
+        }
+        return "\(date.formatted(.dateTime.month(.abbreviated))) ’\(date.formatted(.dateTime.year(.twoDigits)))"
+    }
+
+    /// Done jumps label below-right. Open jumps label to the right, level with the box, in the empty space under
+    /// the rising line, unless the box is past the middle and the label won't fit; then above it, like the destination.
+    private func labelPosition(_ milestone: Trajectory.Milestone) -> AnnotationPosition {
+        if milestone.isDone {
+            return .bottomTrailing
+        }
+        if milestone.isDestination {
+            return .top
+        }
+        let span = trajectory.end.timeIntervalSince(trajectory.start)
+        let fraction = span > 0 ? milestone.date.timeIntervalSince(trajectory.start) / span : 0
+        // Rough label width as a share of a phone-width plot (about 6.5pt a character, 2 lines of 170pt).
+        let width = min(170, Double(milestone.title.count) * 6.5) / 320
+        return fraction + width > 0.95 ? .top : .trailing
     }
 
     /// What the chart says, for VoiceOver.
@@ -150,7 +187,7 @@ struct TwoPathsChart: View {
         if !ahead.isEmpty {
             parts.append(String(localized: "At your pace: \(ahead.joined(separator: "; "))."))
         }
-        parts.append(String(localized: "On autopilot, you stay about where you are."))
+        parts.append(String(localized: "On autopilot, you slowly slide back from where you are today."))
         return parts.joined(separator: " ")
     }
 }
@@ -223,7 +260,7 @@ struct PaceRows: View {
 #Preview("Old you, new you") {
     ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-            TwoPathsSection(store: .preview(), mapPath: {})
+            TwoPathsSection(store: .preview())
         }
         .padding(.horizontal, Theme.Spacing.xl)
     }
@@ -237,7 +274,7 @@ struct PaceRows: View {
         return state
     }()
     VStack(alignment: .leading, spacing: 0) {
-        TwoPathsSection(store: .seeded(state), mapPath: {})
+        TwoPathsSection(store: .seeded(state))
     }
     .padding(.horizontal, Theme.Spacing.xl)
     .background(Theme.Colors.ground)
@@ -246,7 +283,7 @@ struct PaceRows: View {
 #Preview("Dark, large text") {
     ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-            TwoPathsSection(store: .preview(), mapPath: {})
+            TwoPathsSection(store: .preview())
         }
         .padding(.horizontal, Theme.Spacing.xl)
     }
