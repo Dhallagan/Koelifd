@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# sim — drive the Koelife app in the iOS Simulator for verification.
+# Agents and humans use the same commands. Read-only commands print JSON where possible.
+# Requires macOS with Xcode. UI commands need AXe (brew install cameroncooke/axe/axe).
+#
+#   scripts/sim doctor                     check toolchain, simulator, app build
+#   scripts/sim boot                       boot $SIM (default: newest iPhone)
+#   scripts/sim build                      build the app for the simulator
+#   scripts/sim launch [state]             (re)launch in -ui-testing mode, optionally seeded: launch reset.morning.q3
+#   scripts/sim snapshot                   accessibility tree as JSON (what the agent "sees")
+#   scripts/sim tap <identifier|label>     tap by accessibilityIdentifier, falling back to label
+#   scripts/sim type "<text>"              type into the focused field
+#   scripts/sim screenshot [name]          save PNG to build/evidence/<name>.png and print the path
+#   scripts/sim settle [seconds]           wait until the UI tree stops changing (default max 5s)
+#   scripts/sim appearance light|dark      switch appearance
+#   scripts/sim textsize <category>        e.g. accessibility-extra-extra-extra-large, large
+#   scripts/sim reset [--dry-run]          uninstall the app (wipes its data) on the simulator
+set -euo pipefail
+
+BUNDLE_ID="${BUNDLE_ID:-app.koelife.Koelife}"
+DD="build/DD"
+APP="$DD/Build/Products/Debug-iphonesimulator/Koelife.app"
+EVIDENCE="build/evidence"
+
+sim_name() {
+  if [[ -n "${SIM:-}" ]]; then echo "$SIM"; return; fi
+  xcrun simctl list devices available | grep -oE 'iPhone [0-9]+( Pro)?' | sort -V | tail -1
+}
+udid() {
+  local name; name="$(sim_name)"
+  xcrun simctl list devices available -j | python3 -c "
+import json,sys; n=sys.argv[1]
+for rt,ds in json.load(sys.stdin)['devices'].items():
+    for d in ds:
+        if d['name']==n and d['isAvailable']: print(d['udid']); sys.exit()" "$name"
+}
+need_axe() { command -v axe >/dev/null || { echo '{"error":"AXe not installed: brew install cameroncooke/axe/axe"}'; exit 2; }; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  doctor)
+    ok=true; out="{"
+    for t in xcodebuild xcrun xcodegen axe; do
+      if command -v "$t" >/dev/null; then out+="\"$t\":true,"; else out+="\"$t\":false,"; ok=false; fi
+    done
+    u="$(udid || true)"; out+="\"simulator\":\"$(sim_name)\",\"udid\":\"$u\","
+    [[ -d "$APP" ]] && out+="\"app_built\":true," || { out+="\"app_built\":false,"; ok=false; }
+    out+="\"ok\":$ok}"; echo "$out" ;;
+  boot)
+    u="$(udid)"; xcrun simctl boot "$u" 2>/dev/null || true; xcrun simctl bootstatus "$u" -b >/dev/null
+    echo "{\"booted\":\"$u\"}" ;;
+  build)
+    xcodegen generate >/dev/null
+    xcodebuild -scheme Koelife -destination "platform=iOS Simulator,name=$(sim_name)" \
+      -derivedDataPath "$DD" build -quiet
+    echo "{\"app\":\"$APP\"}" ;;
+  launch)
+    u="$(udid)"; state="${1:-}"
+    xcrun simctl install "$u" "$APP"
+    xcrun simctl terminate "$u" "$BUNDLE_ID" 2>/dev/null || true
+    args=(-ui-testing); [[ -n "$state" ]] && args+=(-seed-state "$state")
+    xcrun simctl launch "$u" "$BUNDLE_ID" "${args[@]}" >/dev/null
+    echo "{\"launched\":\"$BUNDLE_ID\",\"state\":\"$state\"}" ;;
+  snapshot)
+    need_axe; axe describe-ui --udid "$(udid)" ;;
+  tap)
+    need_axe; target="${1:?identifier or label}"; u="$(udid)"
+    axe tap --id "$target" --udid "$u" 2>/dev/null || axe tap --label "$target" --udid "$u"
+    echo "{\"tapped\":\"$target\"}" ;;
+  type)
+    need_axe; axe type "${1:?text}" --udid "$(udid)"; echo '{"typed":true}' ;;
+  screenshot)
+    mkdir -p "$EVIDENCE"; f="$EVIDENCE/${1:-$(date +%H%M%S)}.png"
+    xcrun simctl io "$(udid)" screenshot "$f" >/dev/null; echo "{\"screenshot\":\"$f\"}" ;;
+  settle)
+    need_axe; max="${1:-5}"; u="$(udid)"; prev=""; end=$((SECONDS+max))
+    while (( SECONDS < end )); do
+      cur="$(axe describe-ui --udid "$u" | shasum)"; [[ "$cur" == "$prev" ]] && break; prev="$cur"; sleep 0.5
+    done; echo '{"settled":true}' ;;
+  appearance)
+    xcrun simctl ui "$(udid)" appearance "${1:?light|dark}"; echo "{\"appearance\":\"$1\"}" ;;
+  textsize)
+    xcrun simctl ui "$(udid)" content_size "${1:?category}"; echo "{\"content_size\":\"$1\"}" ;;
+  reset)
+    if [[ "${1:-}" == "--dry-run" ]]; then echo "{\"would_uninstall\":\"$BUNDLE_ID\",\"udid\":\"$(udid)\"}"; exit 0; fi
+    xcrun simctl uninstall "$(udid)" "$BUNDLE_ID"; echo "{\"uninstalled\":\"$BUNDLE_ID\"}" ;;
+  *) sed -n '2,20p' "$0" ;;
+esac

@@ -1,0 +1,2 @@
+app_identifier("app.koelife.Koelife")
+# apple_id and team_id come from the environment (fastlane/.env, never committed).
