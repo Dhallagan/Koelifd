@@ -77,6 +77,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             answerCheckIn(reference: reference, action: action, delivered: delivered, in: store)
         case PlannedNotification.Category.interrupt.rawValue:
             store.pendingInterruptID = reference
+            // After the 60-second jump the reset runs full screen over the coach; open it so the question shows.
+            if store.state.hasStarted, store.deepResetInProgress {
+                store.isDeepResetOpen = true
+            }
         default:
             store.refresh()
         }

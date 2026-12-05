@@ -81,6 +81,24 @@ struct JumpTests {
     }
 }
 
+@Suite("60-second jump: notifications")
+struct JumpNotificationTests {
+    @Test("A full reset started after the jump still schedules its autopilot checks")
+    func interruptsAfterJump() {
+        var state = LifeState()
+        ResetFlow.finishJump(
+            &state, autopilot: [], wants: ["w.make"], firstMove: "Write 500 words every day", at: at(2026, 12, 2, 8), calendar: utc
+        )
+        var session = ResetSession(startedAt: at(2026, 12, 2, 9), phase: .day)
+        session.interruptTimes = [at(2026, 12, 2, 11), at(2026, 12, 2, 14)]
+        state.reset = session
+        let plan = NotificationPlanner.plan(for: state, from: at(2026, 12, 2, 10), calendar: utc)
+        #expect(plan.filter { $0.category == .interrupt }.count == 2)
+        #expect(plan.contains { $0.category == .checkIn })
+        #expect(plan.count <= NotificationPlanner.limit)
+    }
+}
+
 @Suite("60-second jump: check-in preview")
 struct JumpPreviewTests {
     @Test("The soft ask previews the real check-in wording")
