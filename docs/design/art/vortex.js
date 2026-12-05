@@ -1,5 +1,6 @@
 // Original engraved vortex, drawn line by line like a burin cut.
-// draw(ctx, W, H, opts): opts { cx, cy, squash, lines, bead, invert }
+// draw(ctx, W, H, opts): opts { cx, cy, squash, lines, bead, figure, invert }
+// figure: [x, y, length, angle] (fractions of W; angle in radians, the way the head points): you, diving in
 function engraveVortex(ctx, W, H, o) {
   const cx = o.cx * W, cy = o.cy * H, R = Math.hypot(W, H) * 0.75;
   const ink = o.invert ? '#F2F0EC' : '#141414', paper = o.invert ? '#141414' : '#F2F0EC';
@@ -50,5 +51,34 @@ function engraveVortex(ctx, W, H, o) {
     ctx.strokeStyle = paper; ctx.lineWidth = W * 0.0035;
     for (let k = -4; k <= 4; k++) { const yy = by * H + k * br * W * 0.2, half = Math.sqrt(Math.max(0, (br * W) ** 2 - (k * br * W * 0.2) ** 2));
       if (k < -1) { ctx.beginPath(); ctx.moveTo(bx * W - half * 0.7, yy); ctx.lineTo(bx * W + half * 0.2 * (k + 2), yy); ctx.stroke(); } }
+  }
+  // the jumper: an original diving figure, head first toward the core, cut like the rest
+  if (o.figure) { const [fx, fy, fl, fa] = o.figure; const L = fl * W;
+    ctx.save(); ctx.translate(fx * W, fy * H); ctx.rotate(fa); ctx.translate(-0.5 * L, 0);
+    const P = (x, y) => [x * L, y * L];
+    // spread out in free fall, seen from above: arms bent forward, legs bent back
+    const limbs = [
+      [[0.68, -0.08], [0.69, -0.25], [0.87, -0.32]],
+      [[0.68, 0.08], [0.69, 0.25], [0.87, 0.32]],
+      [[0.40, -0.05], [0.21, -0.17], [0.03, -0.12]],
+      [[0.40, 0.05], [0.21, 0.17], [0.03, 0.12]],
+    ];
+    const torso = [P(0.71, -0.095), P(0.71, 0.095), P(0.39, 0.065), P(0.39, -0.065)];
+    const shape = (extra) => {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (const l of limbs) { ctx.lineWidth = L * 0.075 + extra; ctx.beginPath();
+        ctx.moveTo(...P(...l[0])); ctx.lineTo(...P(...l[1])); ctx.lineTo(...P(...l[2])); ctx.stroke(); }
+      ctx.lineWidth = extra + L * 0.03; ctx.beginPath(); ctx.moveTo(...torso[0]);
+      for (const q of torso.slice(1)) ctx.lineTo(...q); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(...P(0.83, 0), L * 0.075 + extra / 2, 0, 7); ctx.fill();
+    };
+    ctx.fillStyle = paper; ctx.strokeStyle = paper; shape(W * 0.024);   // a paper halo cuts it out of the lines
+    ctx.fillStyle = ink; ctx.strokeStyle = ink; shape(0);
+    // engraved light along the lit edge: short paper cuts parallel to the body
+    ctx.strokeStyle = paper; ctx.lineWidth = L * 0.009; ctx.lineCap = 'round';
+    for (let k = 0; k < 2; k++) { const y = -0.05 + k * 0.025;
+      ctx.beginPath(); ctx.moveTo(...P(0.42, y + 0.01)); ctx.lineTo(...P(0.6 - k * 0.05, y)); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(...P(0.83, 0), L * 0.048, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+    ctx.restore();
   }
 }

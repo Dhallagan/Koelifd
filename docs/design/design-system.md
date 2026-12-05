@@ -71,7 +71,7 @@ Voice is a first-class way in (spec 0002). The coach input shows an ink mic when
 
 ## Icon and art
 
-App icon "The jump": an original engraved well of fine burin lines with one bead falling in (the bead from Koe's Waiting tile), light and dark variants in `AppIcon.appiconset`. The reset intro uses the same engraving as a hero (`ResetHero`). Both are drawn by `docs/design/art/vortex.js`, so they can be redrawn at any size. Inspired by, not copied from, the engraved header on Ben Louis's X profile; that image is not licensed for reuse.
+App icon "The jump": an original engraved well of fine burin lines with you diving in, a small figure spread out in free fall (Dylan asked for "the jump man", 2026-12-05; it replaced the bead). Light and dark variants are in `AppIcon.appiconset`, rendered by `vortex.js` with `figure: [0.3, 0.29, 0.3, 0.78]` on `cx 0.6, cy 0.6, squash 0.72, core 0.21, lines 900, turns 1.2, light -2.4, stars 140`. The reset intro uses the same engraving as a hero (`ResetHero`). Both are drawn by `docs/design/art/vortex.js`, so they can be redrawn at any size. Inspired by, not copied from, the engraved header on Ben Louis's X profile; that image is not licensed for reuse.
 
 ## Iconography
 
