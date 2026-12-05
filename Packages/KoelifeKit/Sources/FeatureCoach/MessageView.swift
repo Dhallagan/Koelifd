@@ -226,13 +226,17 @@ struct CheckInCard: View {
     }
 
     @ViewBuilder private var buttons: some View {
+        // Each label keeps its full size; the row above switches to a column when they don't fit.
         Button("Done", systemImage: "checkmark.square.fill") { respond(.done) }
+            .fixedSize()
             .foregroundStyle(Theme.Colors.accent)
             .accessibilityIdentifier("checkin.done")
         Button("Tomorrow", systemImage: "calendar") { respond(.notToday) }
+            .fixedSize()
             .foregroundStyle(Theme.Colors.someday)
             .accessibilityIdentifier("checkin.tomorrow")
         Button("Drop", systemImage: "xmark.square") { respond(.dropped) }
+            .fixedSize()
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("checkin.drop")
     }
