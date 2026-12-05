@@ -23,7 +23,7 @@ People read "fix your entire life in 1 day", feel it, and change nothing. The in
 2. As a reader, I can schedule 1–5 interrupts between two times; each arrives as a notification with one question, and tapping it opens the answer sheet.
    - AC-A3: Times are spread evenly; never more than 5. *(Notification plan suite)*
    - AC-A4: If notifications are denied, the day still works: I can answer the questions in the app. 
-   - AC-A5: Notifications never contain anything I wrote.
+   - AC-A5: Notifications never contain my journal answers, reasons or notes. Check-ins name the commitment itself ("Did you apply to Stripe?") so I can answer from the lock screen; decided 2026-12-05.
 3. As a reader, in the evening I write blockers, a compression sentence, and a plan: identity, year goal, month focus and 1–5 commitments in plain words ("Write 500 words every day at 9am").
    - AC-A6: "Start following up" is disabled until identity, year goal and at least one commitment are filled; the missing fields are named.
    - AC-A7: With on-device AI, "Help me write it" fills only empty fields from my own answers, within 20 seconds, or shows a message and lets me write it myself. *(LifeStoreTests.suggestion)*
@@ -68,7 +68,7 @@ See [docs/verification/features](../verification/features/). Each screen has loa
 
 - All data lives in one file on the device with file protection. No accounts, no analytics in v1.
 - AI runs on device (Apple Foundation Models). It only drafts; the user saves. User text is wrapped and the model is told never to follow instructions inside it.
-- Notifications contain questions, never user text.
+- Notifications contain questions. Check-ins name the commitment; journal answers, reasons and notes never appear.
 
 ## Non-goals (v1)
 

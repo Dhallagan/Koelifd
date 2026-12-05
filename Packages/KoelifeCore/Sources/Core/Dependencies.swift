@@ -76,7 +76,8 @@ public enum NotificationPlanner {
     /// commitment due Friday is asked about even if the app isn't opened before then; every launch,
     /// foreground and answer replaces the plan, which tops it back up.
     /// Check-ins win the 64-request budget over the briefing and review.
-    /// Notifications show the question only, never anything the user wrote.
+    /// Check-ins name the commitment ("Did you apply to Stripe?"), a product decision so they can be
+    /// answered from the notification. Journal answers, reasons and notes are never included.
     public static func plan(for state: LifeState, from now: Date, days: Int = 14, calendar: Calendar = .current) -> [PlannedNotification] {
         guard state.hasStarted else { return resetPlan(for: state, from: now) }
         var result: [PlannedNotification] = []
