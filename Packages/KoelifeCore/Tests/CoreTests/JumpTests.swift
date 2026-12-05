@@ -17,7 +17,9 @@ struct JumpTests {
     @Test("Suggested moves take one from each pick first, up to three")
     func moves() {
         let moves = Jump.suggestedMoves(for: ["w.make", "w.evenings"])
-        #expect(moves == ["Make something for 30 minutes every day", "Phone in the kitchen after 9 every day", "Write 500 words every day"])
+        #expect(moves == [
+            "Make something for 30 minutes every day", "Put my phone in the kitchen every night at 9pm", "Write 500 words every day",
+        ])
         #expect(Jump.suggestedMoves(for: []).count == 3)
         #expect(Jump.suggestedMoves(for: ["w.body", "w.money", "w.people", "w.own"]).count == 3)
     }
@@ -31,6 +33,10 @@ struct JumpTests {
                 #expect(!parser.parse(move, today: day(2026, 12, 2)).isEmpty, "\(move)")
             }
         }
+        // An evening habit is checked on after it's due, not at the 6 PM default.
+        let phone = parser.parse("Put my phone in the kitchen every night at 9pm", today: day(2026, 12, 2))
+        #expect(phone.first?.checkInTime == TimeOfDay(hour: 21))
+        #expect(phone.first?.schedule == .daily)
     }
 
     @Test("Finishing the jump starts the coach with direction, one commitment and a first message")

@@ -54,7 +54,7 @@ public enum Jump {
         ),
         JumpOption(
             id: "w.evenings", label: "Evenings that are mine", phrase: "have evenings that are mine",
-            moves: ["Phone in the kitchen after 9 every day", "Leave work by 6 every weekday"]
+            moves: ["Put my phone in the kitchen every night at 9pm", "Be done with work every weekday at 7pm"]
         ),
         JumpOption(
             id: "w.people", label: "People I love, close", phrase: "stay close to the people I love",
