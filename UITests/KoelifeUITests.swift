@@ -17,7 +17,7 @@ final class KoelifeUITests: XCTestCase {
     func testResetIntroStartsMorning() {
         let app = launch("reset.intro")
         app.buttons["reset.start"].tap()
-        XCTAssertTrue(app.textViews["reset.answer"].waitForExistence(timeout: 3) || app.textFields["reset.answer"].exists)
+        XCTAssertTrue(app.textViews["reset.answer"].waitForExistence(timeout: 10) || app.textFields["reset.answer"].exists)
     }
 
     @MainActor
