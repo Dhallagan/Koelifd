@@ -145,6 +145,9 @@ public struct Commitment: Codable, Sendable, Equatable, Identifiable {
     public var createdAt: Date
     /// Most recent last.
     public var history: [CheckIn]
+    /// When it stopped being followed without an answer that day (a path step withdrawn), so past
+    /// days still count it as open. Optional so older saved data decodes unchanged.
+    public var endedAt: Date?
 
     public init(
         id: UUID = UUID(),

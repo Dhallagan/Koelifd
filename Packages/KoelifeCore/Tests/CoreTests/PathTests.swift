@@ -285,4 +285,19 @@ struct PathTests {
         let decoded = try JSONDecoder().decode(LifeState.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(decoded.path == nil)
     }
+
+    @Test("Remapping keeps earlier days' pies: a withdrawn step still counted as open then")
+    func remapKeepsPastPies() {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        if let step = state.path?.current?.commitmentID {
+            state.update(step) { $0.schedule = .once(due: nil) }
+        }
+        let kept = Commitment(title: "Write", createdAt: at(2026, 12, 2))
+        state.commitments.append(kept)
+        Agenda.record(.done, for: kept.id, on: day(2026, 12, 3), at: at(2026, 12, 3, 19), in: &state)
+        let before = TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc)
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 4), calendar: utc)
+        #expect(TwoFutures.on(day(2026, 12, 3), in: state, calendar: utc) == before)
+    }
 }

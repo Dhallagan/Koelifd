@@ -110,7 +110,7 @@ public enum PathPlanner {
         // Compare the action itself (the first step, or the title when there's none), so renaming
         // the milestone alone doesn't restart a step.
         let stepChanged = previous.map { $0.action != path.current?.action } ?? false
-        withdrawObsoleteSteps(keeping: path.current?.commitmentID, from: state.path, in: &state)
+        withdrawObsoleteSteps(keeping: path.current?.commitmentID, from: state.path, in: &state, at: now, calendar: calendar)
         // Unlink steps that were dropped or deleted. A first step already done stays done (it can
         // finish before its jump does), unless its wording changed and it is a new action.
         for index in path.jumps.indices where !path.jumps[index].isDone {
@@ -233,18 +233,42 @@ public enum PathPlanner {
     /// deleted, or the path was mapped again) stop being followed up. A step with answers is
     /// dropped so its history stays; an unanswered one is removed. A commitment the path only
     /// borrowed is the user's own and keeps going.
-    static func withdrawObsoleteSteps(keeping kept: UUID?, from old: PathMap?, in state: inout LifeState) {
+    static func withdrawObsoleteSteps(
+        keeping kept: UUID?, from old: PathMap?, in state: inout LifeState, at now: Date, calendar: Calendar
+    ) {
         guard let old else { return }
         for jump in old.jumps where !jump.isDone && jump.borrowedStep != true {
             guard let id = jump.commitmentID, id != kept, let commitment = state.commitment(id),
                   commitment.status == .active else { continue }
-            if commitment.history.isEmpty {
+            // A step that was never asked about leaves no trace; one that was open on past days is
+            // dropped with its end date, so those days' pies stay as they were.
+            if commitment.history.isEmpty, !wasAskedBefore(commitment, today: DayKey(now, calendar: calendar), calendar: calendar) {
                 state.commitments.removeAll { $0.id == id }
             } else {
-                state.update(id) { $0.status = .dropped }
+                state.update(id) {
+                    $0.status = .dropped
+                    $0.endedAt = now
+                }
                 state.retireOpenCards(for: id, as: .dropped)
             }
         }
+    }
+
+    /// Whether the commitment came due on some day before `today` (so it showed as open then).
+    private static func wasAskedBefore(_ commitment: Commitment, today: DayKey, calendar: Calendar) -> Bool {
+        var day = DayKey(commitment.createdAt, calendar: calendar)
+        if !commitment.schedule.startsOnCreationDay(commitment, calendar: calendar) {
+            day = day.adding(days: 1, calendar: calendar)
+        }
+        var checked = 0
+        while day < today, checked < 366 {
+            if commitment.schedule.isDue(on: day, calendar: calendar) {
+                return true
+            }
+            day = day.adding(days: 1, calendar: calendar)
+            checked += 1
+        }
+        return false
     }
 
     /// Ensures the current jump's first step exists as an active commitment.

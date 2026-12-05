@@ -322,7 +322,10 @@ public struct TwoFutures: Sendable, Equatable {
         // so finishing it today doesn't rewrite an earlier day's pie.
         var asOfDay = state
         for index in asOfDay.commitments.indices where asOfDay.commitments[index].status != .active {
-            if let ended = asOfDay.commitments[index].history.map(\.day).max(), ended > day {
+            let commitment = asOfDay.commitments[index]
+            let lastAnswer = commitment.history.map(\.day).max()
+            let ended = [lastAnswer, commitment.endedAt.map { DayKey($0, calendar: calendar) }].compactMap(\.self).max()
+            if let ended, ended > day {
                 asOfDay.commitments[index].status = .active
             }
         }
