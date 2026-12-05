@@ -13,6 +13,9 @@ public struct PathMap: Codable, Sendable, Equatable {
         public var doneAt: Date?
         /// The coach commitment created for this jump's first step, if any.
         public var commitmentID: UUID?
+        /// True when making this jump is what finished its first step, so reopening the jump
+        /// undoes only that. Optional so older saved paths decode unchanged.
+        public var finishedStep: Bool?
 
         public init(
             id: UUID = UUID(),
@@ -101,6 +104,7 @@ public enum PathPlanner {
         path.jumps[index].doneAt = now
         if let commitmentID = path.jumps[index].commitmentID, state.commitment(commitmentID)?.status == .active {
             let day = DayKey(now, calendar: calendar)
+            path.jumps[index].finishedStep = true
             Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
             state.update(commitmentID) { $0.status = .done }
             state.retireOpenCards(for: commitmentID, as: .done)
@@ -121,7 +125,10 @@ public enum PathPlanner {
               let doneAt = path.jumps[index].doneAt else { return }
         let previous = path.current
         path.jumps[index].doneAt = nil
-        if let id = path.jumps[index].commitmentID, state.commitment(id)?.status == .done {
+        let finishedStep = path.jumps[index].finishedStep == true
+        path.jumps[index].finishedStep = nil
+        // A step the user finished on their own stays done; only undo what `complete` did.
+        if finishedStep, let id = path.jumps[index].commitmentID, state.commitment(id)?.status == .done {
             let day = DayKey(doneAt, calendar: calendar)
             state.update(id) { commitment in
                 commitment.history.removeAll { $0.day == day && $0.outcome == .done }

@@ -116,6 +116,20 @@ struct PathTests {
         #expect(state.thread[card].kind == .checkIn(commitmentID: id, day: asked, answer: nil))
     }
 
+    @Test("Reopening a jump keeps a first step the user finished on their own")
+    func reopenKeepsOwnDone() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let first = try #require(state.path?.current)
+        let id = try #require(first.commitmentID)
+        Agenda.record(.done, for: id, on: DayKey(year: 2026, month: 12, day: 5), at: at(2026, 12, 5), in: &state)
+        state.update(id) { $0.status = .done }
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5, 18), calendar: utc)
+        PathPlanner.reopen(first.id, in: &state, at: at(2026, 12, 5, 18), calendar: utc)
+        #expect(state.commitment(id)?.status == .done)
+        #expect(state.commitment(id)?.history.count == 1)
+    }
+
     @Test("Mapping the path again withdraws the old current step")
     func remapWithdraws() throws {
         var state = started()
