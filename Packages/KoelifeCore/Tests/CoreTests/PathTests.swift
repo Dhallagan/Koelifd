@@ -145,6 +145,27 @@ struct PathTests {
         #expect(state.commitment(id)?.history.first?.note == "Too tired")
     }
 
+    @Test("Making a jump updates a same-day Tomorrow card; reopening puts it back")
+    func completeUpdatesAnsweredCard() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let first = try #require(state.path?.current)
+        let id = try #require(first.commitmentID)
+        let today = DayKey(year: 2026, month: 12, day: 5)
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 5),
+            author: .coach,
+            text: "Did you do it?",
+            kind: .checkIn(commitmentID: id, day: today, answer: nil)
+        ))
+        let card = state.thread.count - 1
+        CoachEngine.answer(.notToday, commitmentID: id, day: today, in: &state, at: at(2026, 12, 5, 10), calendar: utc)
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5, 18), calendar: utc)
+        #expect(state.thread[card].kind == .checkIn(commitmentID: id, day: today, answer: .done))
+        PathPlanner.reopen(first.id, in: &state, at: at(2026, 12, 5, 18), calendar: utc)
+        #expect(state.thread[card].kind == .checkIn(commitmentID: id, day: today, answer: .notToday))
+    }
+
     @Test("Mapping the path again withdraws the old current step")
     func remapWithdraws() throws {
         var state = started()

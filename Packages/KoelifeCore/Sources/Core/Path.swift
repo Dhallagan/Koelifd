@@ -18,6 +18,8 @@ public struct PathMap: Codable, Sendable, Equatable {
         public var finishedStep: Bool?
         /// The same-day answer (and reason) that making the jump replaced, restored on reopen.
         public var displacedCheckIn: CheckIn?
+        /// Conversation cards making the jump changed, with the answer each showed before.
+        public var cardsBefore: [CardAnswer]?
 
         public init(
             id: UUID = UUID(),
@@ -37,6 +39,17 @@ public struct PathMap: Codable, Sendable, Equatable {
 
         public var isDone: Bool {
             doneAt != nil
+        }
+    }
+
+    /// A check-in card's answer before making a jump changed it.
+    public struct CardAnswer: Codable, Sendable, Equatable {
+        public var messageID: UUID
+        public var answer: Outcome?
+
+        public init(messageID: UUID, answer: Outcome?) {
+            self.messageID = messageID
+            self.answer = answer
         }
     }
 
@@ -110,7 +123,9 @@ public enum PathPlanner {
             path.jumps[index].displacedCheckIn = state.commitment(commitmentID)?.history.last { $0.day == day }
             Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
             state.update(commitmentID) { $0.status = .done }
-            state.retireOpenCards(for: commitmentID, as: .done)
+            path.jumps[index].cardsBefore = markCardsDone(
+                for: commitmentID, replacing: path.jumps[index].displacedCheckIn, in: &state
+            )
             if state.coach.awaitingReasonFor == commitmentID {
                 state.coach.awaitingReasonFor = nil
             }
@@ -133,8 +148,10 @@ public enum PathPlanner {
         path.jumps[index].doneAt = nil
         let finishedStep = path.jumps[index].finishedStep == true
         let displaced = path.jumps[index].displacedCheckIn
+        let cardsBefore = path.jumps[index].cardsBefore
         path.jumps[index].finishedStep = nil
         path.jumps[index].displacedCheckIn = nil
+        path.jumps[index].cardsBefore = nil
         // A step the user finished on their own stays done; only undo what `complete` did.
         if finishedStep, let id = path.jumps[index].commitmentID, state.commitment(id)?.status == .done {
             let day = DayKey(doneAt, calendar: calendar)
@@ -147,14 +164,11 @@ public enum PathPlanner {
                 }
                 commitment.status = .active
             }
-            // Cards `complete` retired get their buttons back; a "Done" the history still holds stays.
-            let doneDays = Set(state.commitment(id)?.history.filter { $0.outcome == .done }.map(\.day) ?? [])
-            for message in state.thread.indices {
-                if case let .checkIn(cardID, askedDay, .done) = state.thread[message].kind, cardID == id,
-                   !doneDays.contains(askedDay)
-                {
-                    state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: nil)
-                }
+            // Cards show what they showed before the jump.
+            for card in cardsBefore ?? [] {
+                guard let message = state.thread.firstIndex(where: { $0.id == card.messageID }),
+                      case let .checkIn(cardID, askedDay, _) = state.thread[message].kind else { continue }
+                state.thread[message].kind = .checkIn(commitmentID: cardID, day: askedDay, answer: card.answer)
             }
         }
         if let previous, previous.id != path.current?.id,
@@ -167,6 +181,26 @@ public enum PathPlanner {
         }
         state.path = path
         followCurrent(in: &state, at: now, calendar: calendar)
+    }
+
+    /// After making a jump, the step's cards show Done: open ones, and the card whose "Tomorrow"
+    /// today's Done replaced (the latest one answered Tomorrow). Returns what they showed.
+    private static func markCardsDone(for id: UUID, replacing displaced: CheckIn?, in state: inout LifeState) -> [CardAnswer] {
+        var replacedCard: Int?
+        if displaced?.outcome == .notToday {
+            replacedCard = state.thread.lastIndex { message in
+                guard case let .checkIn(cardID, _, answer) = message.kind else { return false }
+                return cardID == id && answer == .notToday
+            }
+        }
+        var before: [CardAnswer] = []
+        for message in state.thread.indices {
+            guard case let .checkIn(cardID, askedDay, answer) = state.thread[message].kind, cardID == id,
+                  answer == nil || message == replacedCard else { continue }
+            before.append(CardAnswer(messageID: state.thread[message].id, answer: answer))
+            state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: .done)
+        }
+        return before
     }
 
     /// Steps the old path was following that the new one no longer asks about (the jump was
