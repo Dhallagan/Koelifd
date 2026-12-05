@@ -150,6 +150,21 @@ struct PathTests {
         #expect(state.thread[card].kind == .checkIn(commitmentID: old, day: asked, answer: .dropped))
     }
 
+    @Test("Saving an unchanged path keeps a finished first step finished")
+    func unchangedSaveKeepsDoneStep() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let id = try #require(state.path?.current?.commitmentID)
+        let count = state.commitments.count
+        Agenda.record(.done, for: id, on: DayKey(year: 2026, month: 12, day: 3), at: at(2026, 12, 3), in: &state)
+        state.update(id) { $0.status = .done }
+        let saved = try #require(state.path)
+        PathPlanner.set(saved, in: &state, at: at(2026, 12, 4), calendar: utc)
+        #expect(state.commitments.count == count)
+        #expect(state.path?.current?.commitmentID == id)
+        #expect(state.commitment(id)?.status == .done)
+    }
+
     @Test("A jump with no first step and no date gets a one-week check-in")
     func defaultDue() throws {
         var state = started()

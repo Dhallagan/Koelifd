@@ -71,7 +71,7 @@ public struct PathMap: Codable, Sendable, Equatable {
 }
 
 /// Pure operations on the path. Keeps the coach in sync: the current jump's first step
-/// is always an active commitment, so the coach checks in on it.
+/// is an active commitment until it is done, so the coach checks in on it.
 public enum PathPlanner {
     /// Saves a (new or edited) path and makes sure the current jump is being followed up.
     public static func set(_ path: PathMap, in state: inout LifeState, at now: Date, calendar: Calendar = .current) {
@@ -81,9 +81,13 @@ public enum PathPlanner {
         let previous = path.current.flatMap { current in state.path?.jumps.first { $0.id == current.id } }
         let stepChanged = previous.map { $0.firstStep != path.current?.firstStep || $0.title != path.current?.title } ?? false
         withdrawObsoleteSteps(keeping: path.current?.commitmentID, from: state.path, in: &state)
-        let withdrawn = Set(state.commitments.filter { $0.status != .active }.map(\.id))
+        // Unlink steps that were dropped or deleted. A first step already done stays done (it can
+        // finish before its jump does), unless its wording changed and it is a new action.
         for index in path.jumps.indices where !path.jumps[index].isDone {
-            if let id = path.jumps[index].commitmentID, withdrawn.contains(id) || state.commitment(id) == nil {
+            guard let id = path.jumps[index].commitmentID else { continue }
+            let status = state.commitment(id)?.status
+            let reworded = path.jumps[index].id == path.current?.id && stepChanged
+            if status == nil || status == .dropped || (status == .done && reworded) {
                 path.jumps[index].commitmentID = nil
             }
         }
@@ -172,6 +176,9 @@ public enum PathPlanner {
             ?? CommitmentParser.Draft(title: action.trimmed, schedule: .once(due: nil), checkInTime: .evening)
         if case .once(nil) = draft.schedule {
             draft.schedule = .once(due: today.adding(days: 7, calendar: calendar))
+        }
+        if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .done {
+            return // The first step is finished; the jump itself is still ahead.
         }
         if let id = jump.commitmentID, let existing = state.commitment(id), existing.status == .active {
             // The first step was edited: follow the new wording and date, keeping the history.
