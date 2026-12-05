@@ -41,6 +41,15 @@ struct ParserTests {
         #expect(drafts == [.init(title: "Call mom", schedule: .once(due: day(2026, 12, 3)), checkInTime: TimeOfDay(hour: 21))])
     }
 
+    @Test("A comma after the time keeps the time")
+    func commaAfterTime() {
+        let call = parser.parse("Call mom tomorrow at 9pm, after dinner", today: wednesday)
+        #expect(call.map(\.checkInTime) == [TimeOfDay(hour: 21)])
+        #expect(call.map(\.title) == ["Call mom, after dinner"])
+        let write = parser.parse("Write every morning at 7am, before breakfast", today: wednesday)
+        #expect(write.map(\.checkInTime) == [TimeOfDay(hour: 7)])
+    }
+
     @Test("Filler like 'I need to' is stripped")
     func filler() {
         let drafts = parser.parse("I need to call mom tomorrow", today: wednesday)
