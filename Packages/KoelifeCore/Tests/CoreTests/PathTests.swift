@@ -96,6 +96,26 @@ struct PathTests {
         #expect(state.active.count == 1)
     }
 
+    @Test("Making a jump retires its open check-in cards; reopening restores them")
+    func completeRetiresCards() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let step = try #require(state.path?.current)
+        let id = try #require(step.commitmentID)
+        let asked = DayKey(year: 2026, month: 12, day: 4)
+        state.thread.append(ThreadMessage(
+            at: at(2026, 12, 4),
+            author: .coach,
+            text: "Did you do it?",
+            kind: .checkIn(commitmentID: id, day: asked, answer: nil)
+        ))
+        let card = state.thread.count - 1
+        PathPlanner.complete(step.id, in: &state, at: at(2026, 12, 5), calendar: utc)
+        #expect(state.thread[card].kind == .checkIn(commitmentID: id, day: asked, answer: .done))
+        PathPlanner.reopen(step.id, in: &state, at: at(2026, 12, 5), calendar: utc)
+        #expect(state.thread[card].kind == .checkIn(commitmentID: id, day: asked, answer: nil))
+    }
+
     @Test("Mapping the path again withdraws the old current step")
     func remapWithdraws() throws {
         var state = started()

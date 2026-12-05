@@ -96,8 +96,15 @@ public enum PathPlanner {
         guard var path = state.path, let index = path.jumps.firstIndex(where: { $0.id == jumpID }) else { return }
         path.jumps[index].doneAt = now
         if let commitmentID = path.jumps[index].commitmentID, state.commitment(commitmentID)?.status == .active {
-            Agenda.record(.done, for: commitmentID, on: DayKey(now, calendar: calendar), at: now, in: &state)
+            let day = DayKey(now, calendar: calendar)
+            Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
             state.update(commitmentID) { $0.status = .done }
+            // Retire its open check-in cards, so none keeps offering Done / Tomorrow / Drop.
+            for message in state.thread.indices {
+                if case let .checkIn(id, askedDay, nil) = state.thread[message].kind, id == commitmentID {
+                    state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: .done)
+                }
+            }
         }
         state.path = path
         let next = path.current
@@ -120,6 +127,15 @@ public enum PathPlanner {
             state.update(id) { commitment in
                 commitment.history.removeAll { $0.day == day && $0.outcome == .done }
                 commitment.status = .active
+            }
+            // Cards `complete` retired get their buttons back; a "Done" the history still holds stays.
+            let doneDays = Set(state.commitment(id)?.history.filter { $0.outcome == .done }.map(\.day) ?? [])
+            for message in state.thread.indices {
+                if case let .checkIn(cardID, askedDay, .done) = state.thread[message].kind, cardID == id,
+                   !doneDays.contains(askedDay)
+                {
+                    state.thread[message].kind = .checkIn(commitmentID: id, day: askedDay, answer: nil)
+                }
             }
         }
         if let previous, previous.id != path.current?.id,
