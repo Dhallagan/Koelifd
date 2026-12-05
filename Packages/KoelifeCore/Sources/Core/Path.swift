@@ -16,6 +16,8 @@ public struct PathMap: Codable, Sendable, Equatable {
         /// True when making this jump is what finished its first step, so reopening the jump
         /// undoes only that. Optional so older saved paths decode unchanged.
         public var finishedStep: Bool?
+        /// The same-day answer (and reason) that making the jump replaced, restored on reopen.
+        public var displacedCheckIn: CheckIn?
 
         public init(
             id: UUID = UUID(),
@@ -105,6 +107,7 @@ public enum PathPlanner {
         if let commitmentID = path.jumps[index].commitmentID, state.commitment(commitmentID)?.status == .active {
             let day = DayKey(now, calendar: calendar)
             path.jumps[index].finishedStep = true
+            path.jumps[index].displacedCheckIn = state.commitment(commitmentID)?.history.last { $0.day == day }
             Agenda.record(.done, for: commitmentID, on: day, at: now, in: &state)
             state.update(commitmentID) { $0.status = .done }
             state.retireOpenCards(for: commitmentID, as: .done)
@@ -126,12 +129,19 @@ public enum PathPlanner {
         let previous = path.current
         path.jumps[index].doneAt = nil
         let finishedStep = path.jumps[index].finishedStep == true
+        let displaced = path.jumps[index].displacedCheckIn
         path.jumps[index].finishedStep = nil
+        path.jumps[index].displacedCheckIn = nil
         // A step the user finished on their own stays done; only undo what `complete` did.
         if finishedStep, let id = path.jumps[index].commitmentID, state.commitment(id)?.status == .done {
             let day = DayKey(doneAt, calendar: calendar)
             state.update(id) { commitment in
                 commitment.history.removeAll { $0.day == day && $0.outcome == .done }
+                // Bring back the answer the jump replaced, with its reason.
+                if let displaced, !commitment.history.contains(where: { $0.day == displaced.day }) {
+                    commitment.history.append(displaced)
+                    commitment.history.sort { $0.at < $1.at }
+                }
                 commitment.status = .active
             }
             // Cards `complete` retired get their buttons back; a "Done" the history still holds stays.

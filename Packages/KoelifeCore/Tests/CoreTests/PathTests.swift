@@ -130,6 +130,21 @@ struct PathTests {
         #expect(state.commitment(id)?.history.count == 1)
     }
 
+    @Test("Reopening a jump brings back the answer it replaced")
+    func reopenRestoresDisplacedAnswer() throws {
+        var state = started()
+        PathPlanner.set(investorPath(), in: &state, at: at(2026, 12, 2), calendar: utc)
+        let first = try #require(state.path?.current)
+        let id = try #require(first.commitmentID)
+        let day = DayKey(year: 2026, month: 12, day: 5)
+        Agenda.record(.notToday, note: "Too tired", for: id, on: day, at: at(2026, 12, 5), in: &state)
+        PathPlanner.complete(first.id, in: &state, at: at(2026, 12, 5, 18), calendar: utc)
+        PathPlanner.reopen(first.id, in: &state, at: at(2026, 12, 5, 18), calendar: utc)
+        #expect(state.commitment(id)?.status == .active)
+        #expect(state.commitment(id)?.history.map(\.outcome) == [.notToday])
+        #expect(state.commitment(id)?.history.first?.note == "Too tired")
+    }
+
     @Test("Mapping the path again withdraws the old current step")
     func remapWithdraws() throws {
         var state = started()
