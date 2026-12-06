@@ -63,6 +63,16 @@ struct AgentTests {
         #expect(drafts.last?.checkInTime == TimeOfDay(hour: 7))
     }
 
+    @Test("Capture prompt lists known titles once, before the message")
+    func capturePrompt() {
+        #expect(CaptureAgent.prompt(for: "call mom", known: []) == "<message>\ncall mom\n</message>")
+        let prompt = CaptureAgent.prompt(for: "apply to strip", known: ["Apply to Stripe", " apply to stripe ", "", "Write"])
+        #expect(prompt == "<known>\nApply to Stripe\nWrite\n</known>\n<message>\napply to strip\n</message>")
+        let many = (0 ..< 50).map { "Thing \($0)" }
+        #expect(CaptureAgent.prompt(for: "x", known: many).components(separatedBy: "Thing ").count == CaptureAgent.knownLimit + 1)
+        #expect(CaptureAgent.instructions.contains("voice transcript"))
+    }
+
     @Test("Capture falls back to the parser when the model is unavailable")
     func captureFallback() async {
         let fallback = [CommitmentParser.Draft(title: "X", schedule: .daily, checkInTime: .evening)]

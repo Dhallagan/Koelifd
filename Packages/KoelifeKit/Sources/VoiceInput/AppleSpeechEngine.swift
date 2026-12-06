@@ -2,17 +2,26 @@
 import Foundation
 import os
 import Speech
+import UIKit
 
 // `@preconcurrency import AVFoundation`: AVAudioPCMBuffer and AVAudioConverter aren't annotated
 // Sendable yet; buffers only cross from the audio thread into the analyzer's input stream.
 
 /// On-device transcription with SpeechAnalyzer + SpeechTranscriber (iOS 26).
 /// Audio goes from the mic straight into the analyzer and is never written to disk or sent anywhere.
+///
+/// Listening survives leaving the app (the app declares the `audio` background mode) and
+/// restarts the mic after a call, Siri, or a headphone change, which stop it without asking.
 public actor AppleSpeechEngine: SpeechEngine {
     private let locale: Locale
     private var audioEngine: AVAudioEngine?
     private var analyzer: SpeechAnalyzer?
     private var inputs: AsyncStream<AnalyzerInput>.Continuation?
+    private var events: AsyncThrowingStream<SpeechEvent, Error>.Continuation?
+    /// The format the analyzer was prepared for; a restarted mic converts to it again.
+    private var analyzerFormat: AVAudioFormat?
+    /// Interruption, route and foreground observers, removed by `stop()`.
+    private var observers: [NSObjectProtocol] = []
     /// Set by `stop()`. Startup checks it before touching the mic, so a stop that lands while
     /// assets install or the analyzer prepares ends the session instead of being lost.
     private var stopRequested = false
@@ -49,11 +58,17 @@ public actor AppleSpeechEngine: SpeechEngine {
 
     public func stop() async {
         stopRequested = true
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers = []
         if let audioEngine {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)
         }
         audioEngine = nil
+        events = nil
+        analyzerFormat = nil
         inputs?.finish()
         inputs = nil
         do {
@@ -91,18 +106,17 @@ public actor AppleSpeechEngine: SpeechEngine {
         let (inputSequence, inputs) = AsyncStream<AnalyzerInput>.makeStream()
         self.analyzer = analyzer
         self.inputs = inputs
+        self.events = events
+        analyzerFormat = format
 
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.record, mode: .measurement, options: .duckOthers)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
 
         let engine = AVAudioEngine()
-        let micFormat = engine.inputNode.outputFormat(forBus: 0)
-        let tap = AudioTap(from: micFormat, to: format, inputs: inputs, events: events)
-        engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: micFormat, block: Self.tapBlock(tap))
-        engine.prepare()
-        try engine.start()
         audioEngine = engine
+        try startMic(engine)
+        await observeInterruptions(of: engine)
 
         try await analyzer.start(inputSequence: inputSequence)
         for try await result in transcriber.results {
@@ -110,6 +124,53 @@ public actor AppleSpeechEngine: SpeechEngine {
             events.yield(result.isFinal ? .final(text) : .partial(text))
         }
         events.finish()
+    }
+
+    /// (Re)installs the tap for the mic's current format and starts the engine. The analyzer's input
+    /// stream stays open across restarts, so a gap in audio just becomes a pause in the transcript.
+    private func startMic(_ engine: AVAudioEngine) throws {
+        guard let inputs, let events, let analyzerFormat else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        let micFormat = engine.inputNode.outputFormat(forBus: 0)
+        guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw VoiceError.noAudioFormat }
+        let tap = AudioTap(from: micFormat, to: analyzerFormat, inputs: inputs, events: events)
+        engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: micFormat, block: Self.tapBlock(tap))
+        engine.prepare()
+        try engine.start()
+    }
+
+    /// A call or Siri (interruption), new headphones (configuration change), or coming back to the
+    /// app all can leave the mic stopped. Each one restarts it if we are still listening.
+    private func observeInterruptions(of engine: AVAudioEngine) async {
+        // Read on the main actor in case UIKit's SDK isolates the constant there.
+        let becameActive = await MainActor.run { UIApplication.didBecomeActiveNotification }
+        guard !stopRequested else { return }
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+                let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                guard raw == AVAudioSession.InterruptionType.ended.rawValue else { return }
+                Task { await self?.resumeMic(reason: "interruption ended") }
+            },
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
+                Task { await self?.resumeMic(reason: "audio route changed") }
+            },
+            center.addObserver(forName: becameActive, object: nil, queue: nil) { [weak self] _ in
+                Task { await self?.resumeMic(reason: "app became active") }
+            },
+        ]
+    }
+
+    private func resumeMic(reason: String) {
+        guard !stopRequested, let audioEngine, !audioEngine.isRunning else { return }
+        logger.info("Restarting the mic: \(reason, privacy: .public)")
+        do {
+            try AVAudioSession.sharedInstance().setActive(true, options: .notifyOthersOnDeactivation)
+            try startMic(audioEngine)
+        } catch {
+            // Another app may still hold the mic; the next interruption end or return to the app retries.
+            logger.error("Mic restart failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Built outside the actor so the block isn't actor-isolated: it runs on the audio thread.

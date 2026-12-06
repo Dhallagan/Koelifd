@@ -91,7 +91,13 @@ public struct CaptureAgent: Sendable {
     For each, reply with one line: DO: <short imperative title> | \
     WHEN: <due or repeat, e.g. "by Friday", "every day", "weekdays", "tomorrow", or "none"> | AT: <time like "9am", or "none">
     Ignore feelings, background and anything that isn't an action. If there is no action, reply NONE.
+    The message is often a voice transcript, so words may be misheard and punctuation missing: \
+    go by what the person most likely meant. When it plainly refers to something in <known>, \
+    spell it the way <known> does.
     """
+
+    /// At most this many known titles go into the prompt.
+    public static let knownLimit = 30
 
     private let model: any LanguageModelProvider
     private let parser: CommitmentParser
@@ -102,18 +108,37 @@ public struct CaptureAgent: Sendable {
     }
 
     /// `fallback` is what the deterministic parser found; returned if the model is unavailable or unclear.
-    public func extract(_ text: String, today: DayKey, fallback: [CommitmentParser.Draft]) async -> [CommitmentParser.Draft] {
+    /// `known` are titles the person already uses (their commitments), so misheard names can be fixed.
+    public func extract(
+        _ text: String,
+        today: DayKey,
+        fallback: [CommitmentParser.Draft],
+        known: [String] = []
+    ) async -> [CommitmentParser.Draft] {
         guard await model.isAvailable() else { return fallback }
         let model = model
+        let prompt = Self.prompt(for: text, known: known)
         do {
             let reply = try await withTimeout(seconds: Self.timeoutSeconds) {
-                try await model.complete(instructions: Self.instructions, prompt: "<message>\n\(text)\n</message>")
+                try await model.complete(instructions: Self.instructions, prompt: prompt)
             }
             let drafts = parse(reply, today: today)
             return drafts.isEmpty && !reply.uppercased().contains("NONE") ? fallback : drafts
         } catch {
             return fallback
         }
+    }
+
+    /// The message, preceded by up to `knownLimit` distinct known titles when there are any.
+    public static func prompt(for text: String, known: [String]) -> String {
+        var seen = Set<String>()
+        let titles = known
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+            .prefix(knownLimit)
+        let message = "<message>\n\(text)\n</message>"
+        guard !titles.isEmpty else { return message }
+        return "<known>\n\(titles.joined(separator: "\n"))\n</known>\n" + message
     }
 
     /// Rebuilds each extracted line as a sentence the deterministic parser understands.
