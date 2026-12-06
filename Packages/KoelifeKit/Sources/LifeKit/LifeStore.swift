@@ -237,7 +237,7 @@ public final class LifeStore {
         guard !awaitingReason else { return }
         if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
-            drafts = await captureAgent.extract(text, today: today, fallback: drafts)
+            drafts = await captureAgent.extract(text, today: today, fallback: drafts, known: knownTitles)
             isThinking = false
         }
         let final = drafts
@@ -257,7 +257,7 @@ public final class LifeStore {
         }
         if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
-            drafts = await captureAgent.extract(text, today: today, fallback: drafts)
+            drafts = await captureAgent.extract(text, today: today, fallback: drafts, known: knownTitles)
             isThinking = false
         }
         let final = drafts
@@ -276,7 +276,7 @@ public final class LifeStore {
         mutate { $0.thread.append(ThreadMessage(at: self.now, author: .user, text: text, kind: .voiceNote(seconds: seconds))) }
         if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
-            sorted.commitments = await captureAgent.extract(text, today: today, fallback: sorted.commitments)
+            sorted.commitments = await captureAgent.extract(text, today: today, fallback: sorted.commitments, known: knownTitles)
             isThinking = false
         }
         let final = sorted
@@ -308,6 +308,11 @@ public final class LifeStore {
     }
 
     // MARK: Plumbing
+
+    /// Titles of active commitments, newest first, so the capture agent can fix misheard names.
+    private var knownTitles: [String] {
+        state.commitments.filter { $0.status == .active }.sorted { $0.createdAt > $1.createdAt }.map(\.title)
+    }
 
     /// Applies a change, then saves (debounced) and reschedules notifications.
     public func mutate(reschedule shouldReschedule: Bool = true, _ change: (inout LifeState) -> Void) {
