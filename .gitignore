@@ -1,0 +1,29 @@
+# Xcode / XcodeGen
+*.xcodeproj
+*.xcworkspace
+!Packages/**/*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+.build/
+*.xcresult
+.swiftpm/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+fastlane/.env*
+
+# Secrets: never commit
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+AuthKey_*
+.env
+.env.*
+
+# Claude proxy settings (ADR 0003)
+App/Config/Secrets.local.xcconfig

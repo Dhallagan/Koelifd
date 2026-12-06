@@ -1,0 +1,58 @@
+#if DEBUG
+    import AgentKit
+    import Core
+    import Foundation
+    import LifeKit
+
+    /// Seeds the app into a named state for UI tests and /verify-app:
+    /// `-ui-testing -seed-state <id>`. Every id here is listed in docs/verification/state-map.md.
+    enum StateSeeder {
+        static let ids = [
+            "reset.intro", "reset.morning", "reset.day", "reset.evening",
+            "coach.active", "coach.empty", "coach.no-ai",
+            "futures.active", "path.empty", "path.active", "path.claude",
+        ]
+
+        static func requestedState(in arguments: [String]) -> String {
+            guard let index = arguments.firstIndex(of: "-seed-state"), index + 1 < arguments.count else { return "reset.intro" }
+            return arguments[index + 1]
+        }
+
+        /// A fixed clock (Wednesday 2026-12-02, 6:30 PM local) keeps screenshots stable.
+        static let now: Date = {
+            var parts = DateComponents(year: 2026, month: 12, day: 2, hour: 18, minute: 30)
+            parts.calendar = .current
+            return parts.date ?? .now
+        }()
+
+        @MainActor
+        static func store(for id: String) -> LifeStore {
+            switch id {
+            case "reset.morning": return .preview(.morning, now: now)
+            case "reset.day": return .preview(.day, now: now)
+            case "reset.evening": return .preview(.evening, now: now)
+            case "coach.active", "futures.active", "path.active": return .preview(now: now)
+            case "coach.no-ai": return .preview(aiAvailable: false, now: now)
+            case "coach.empty":
+                var state = LifeState()
+                state.settings.onboardingDone = true
+                return seeded(state)
+            case "path.empty":
+                var state = Samples.activeState(now: now)
+                state.path = nil
+                return seeded(state)
+            case "path.claude":
+                // Your Path with Claude set up (ADR 0003) and no Apple Intelligence; Claude is scripted.
+                var state = Samples.activeState(now: now)
+                state.path = nil
+                return LifeStore.seeded(state, aiAvailable: false, usesClaude: true, now: now)
+            default: return seeded(LifeState())
+            }
+        }
+
+        @MainActor
+        private static func seeded(_ state: LifeState) -> LifeStore {
+            LifeStore.seeded(state, now: now)
+        }
+    }
+#endif
