@@ -41,7 +41,11 @@ public struct CommitmentParser: Sendable {
     /// "Call mom tomorrow. Submit the application by Friday." is two actions. Splits after a sentence
     /// end, keeping "9 p.m." and "3.5 miles" whole.
     static func sentences(in line: String) -> [String] {
-        var text = line.replacingOccurrences(of: #"\b([aApP])\.[mM]\.?"#, with: "$1m", options: .regularExpression)
+        // "7 p.m. Submit…" ends a sentence: keep that full stop, drop the abbreviation's own dots.
+        var text = line.replacingOccurrences(
+            of: #"\b([aApP])\.[mM]\.(?=\s+[A-Z]|\s*$)"#, with: "$1m.", options: .regularExpression
+        )
+        text = text.replacingOccurrences(of: #"\b([aApP])\.[mM]\.?"#, with: "$1m", options: .regularExpression)
         let decimalPoint = "\u{2024}"
         text = text.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1" + decimalPoint + "$2", options: .regularExpression)
         return text.replacingOccurrences(of: #"([.?!])\s+"#, with: "$1\n", options: .regularExpression)

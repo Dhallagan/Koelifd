@@ -24,6 +24,8 @@ struct ParserTests {
         #expect(drafts.map(\.title) == ["Call mom", "Submit the application"])
         #expect(drafts.last?.schedule == .once(due: day(2026, 12, 4)))
         #expect(parser.parse("Run 3.5 miles tomorrow at 7 p.m. sharp", today: wednesday).count == 1)
+        let late = parser.parse("Call mom tomorrow at 7 p.m. Submit the application by Friday.", today: wednesday)
+        #expect(late.map(\.title) == ["Call mom", "Submit the application"])
     }
 
     @Test("'By Friday' on a Friday is today; 'next Friday' is a week out", arguments: [
