@@ -17,7 +17,7 @@ public actor AppleSpeechEngine: SpeechEngine {
     private var audioEngine: AVAudioEngine?
     private var analyzer: SpeechAnalyzer?
     private var inputs: AsyncStream<AnalyzerInput>.Continuation?
-    private var events: AsyncThrowingStream<SpeechEvent, Error>.Continuation?
+    private var output: AsyncThrowingStream<SpeechEvent, Error>.Continuation?
     /// The format the analyzer was prepared for; a restarted mic converts to it again.
     private var analyzerFormat: AVAudioFormat?
     /// Interruption, route and foreground observers, removed by `stop()`.
@@ -67,7 +67,7 @@ public actor AppleSpeechEngine: SpeechEngine {
             audioEngine.inputNode.removeTap(onBus: 0)
         }
         audioEngine = nil
-        events = nil
+        output = nil
         analyzerFormat = nil
         inputs?.finish()
         inputs = nil
@@ -106,7 +106,7 @@ public actor AppleSpeechEngine: SpeechEngine {
         let (inputSequence, inputs) = AsyncStream<AnalyzerInput>.makeStream()
         self.analyzer = analyzer
         self.inputs = inputs
-        self.events = events
+        output = events
         analyzerFormat = format
 
         let session = AVAudioSession.sharedInstance()
@@ -129,11 +129,11 @@ public actor AppleSpeechEngine: SpeechEngine {
     /// (Re)installs the tap for the mic's current format and starts the engine. The analyzer's input
     /// stream stays open across restarts, so a gap in audio just becomes a pause in the transcript.
     private func startMic(_ engine: AVAudioEngine) throws {
-        guard let inputs, let events, let analyzerFormat else { return }
+        guard let inputs, let output, let analyzerFormat else { return }
         engine.inputNode.removeTap(onBus: 0)
         let micFormat = engine.inputNode.outputFormat(forBus: 0)
         guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw VoiceError.noAudioFormat }
-        let tap = AudioTap(from: micFormat, to: analyzerFormat, inputs: inputs, events: events)
+        let tap = AudioTap(from: micFormat, to: analyzerFormat, inputs: inputs, events: output)
         engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: micFormat, block: Self.tapBlock(tap))
         engine.prepare()
         try engine.start()
