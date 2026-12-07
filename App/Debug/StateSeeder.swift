@@ -9,7 +9,7 @@
     enum StateSeeder {
         static let ids = [
             "reset.intro", "reset.morning", "reset.day", "reset.evening",
-            "coach.active", "coach.empty", "coach.no-ai",
+            "coach.active", "coach.empty", "coach.no-ai", "coach.after-jump",
             "futures.active", "path.empty", "path.active", "path.claude",
         ]
 
@@ -33,6 +33,14 @@
             case "reset.evening": return .preview(.evening, now: now)
             case "coach.active", "futures.active", "path.active": return .preview(now: now)
             case "coach.no-ai": return .preview(aiAvailable: false, now: now)
+            case "coach.after-jump":
+                // Right after the 60-second jump: one first move, the "go deeper" card under Koe's hello.
+                var state = LifeState()
+                ResetFlow.finishJump(
+                    &state, autopilot: ["ap.desk", "ap.scroll"], wants: ["w.own", "w.make"],
+                    firstMove: "Make something for 30 minutes every day", at: now
+                )
+                return seeded(state)
             case "coach.empty":
                 var state = LifeState()
                 state.settings.onboardingDone = true

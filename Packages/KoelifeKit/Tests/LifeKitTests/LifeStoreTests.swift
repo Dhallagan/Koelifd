@@ -35,6 +35,30 @@ struct LifeStoreTests {
         #expect(try await repo.load().reset?.answers["av1"] == "I scroll for hours")
     }
 
+    @Test("The 60-second jump starts the coach; the full reset opens later from the coach")
+    func jumpThenDeeper() async throws {
+        let (store, repo) = await makeStore()
+        #expect(!store.finishJump(autopilot: [], wants: [], firstMove: "", askNotifications: false))
+        #expect(store.finishJump(
+            autopilot: ["ap.scroll"], wants: ["w.make"], firstMove: "Write 500 words every day", askNotifications: false
+        ))
+        #expect(store.state.hasStarted)
+        #expect(store.state.commitments.count == 1)
+        #expect(!store.hasDoneDeepReset)
+        #expect(!store.deepResetInProgress)
+
+        store.openDeepReset()
+        #expect(store.isDeepResetOpen)
+        #expect(store.state.reset?.phase == .morning)
+        store.setAnswer("Same desk, tired by 3", for: "av1")
+        store.isDeepResetOpen = false
+        // Coming back continues the same reset instead of starting over.
+        store.openDeepReset()
+        #expect(store.state.reset?.answers["av1"] == "Same desk, tired by 3")
+        await store.flush()
+        #expect(try await repo.load().direction.vision == "I make things every day")
+    }
+
     @Test("Save failure shows an error and keeps the text; retry clears it")
     func saveFailure() async {
         let repo = InMemoryLifeRepository(LifeState(), failNextSave: true)

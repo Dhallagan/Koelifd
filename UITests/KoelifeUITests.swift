@@ -13,11 +13,32 @@ final class KoelifeUITests: XCTestCase {
         return app
     }
 
+    /// The front door: tap-only picks, the Two Futures card, the soft ask, then the coach (spec 0003).
     @MainActor
-    func testResetIntroStartsMorning() {
+    func testJumpReachesCoachInTaps() {
         let app = launch("reset.intro")
-        app.buttons["reset.start"].tap()
+        app.buttons["jump.pick.ap.scroll"].tap()
+        app.buttons["jump.next"].tap()
+        XCTAssertTrue(app.buttons["jump.pick.w.make"].waitForExistence(timeout: 3))
+        app.buttons["jump.pick.w.make"].tap()
+        app.buttons["jump.next"].tap()
+        XCTAssertTrue(app.buttons["jump.next"].waitForExistence(timeout: 3))
+        app.buttons["jump.next"].tap() // first suggested move is preselected
+        XCTAssertTrue(app.buttons["jump.hold"].waitForExistence(timeout: 3))
+        app.buttons["jump.hold"].tap()
+        app.buttons["jump.notifications.later"].tap()
+        XCTAssertTrue(app.textFields["coach.input"].waitForExistence(timeout: 3) || app.textViews["coach.input"].exists)
+    }
+
+    @MainActor
+    func testGoDeeperOpensMorning() {
+        let app = launch("coach.after-jump")
+        let card = app.buttons["coach.deeper.card"]
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        card.tap()
         XCTAssertTrue(app.textViews["reset.answer"].waitForExistence(timeout: 10) || app.textFields["reset.answer"].exists)
+        app.buttons["reset.later"].tap()
+        XCTAssertTrue(app.buttons["coach.deeper.card"].waitForExistence(timeout: 3))
     }
 
     @MainActor

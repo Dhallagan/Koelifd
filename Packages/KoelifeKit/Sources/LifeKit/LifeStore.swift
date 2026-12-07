@@ -30,6 +30,9 @@ public final class LifeStore {
     public let pathUsesClaude: Bool
     /// Interrupt question opened from a notification.
     public var pendingInterruptID: String?
+    /// The full 1-day reset, opened from the coach after the 60-second jump ("go deeper").
+    /// Not saved: a relaunch lands in the coach, which offers to continue.
+    public var isDeepResetOpen = false
 
     private let repository: any LifeRepository
     private let clock: any DateProviding
@@ -223,6 +226,7 @@ public final class LifeStore {
         var finished = false
         mutate { finished = ResetFlow.finish(&$0, at: self.now, calendar: self.calendar) }
         if finished {
+            isDeepResetOpen = false
             Task { _ = await notifications.requestAuthorization(); reschedule() }
         }
         return finished
@@ -415,5 +419,53 @@ public extension LifeStore {
 
     func reopenJump(_ id: UUID) {
         mutate { PathPlanner.reopen(id, in: &$0, at: self.now, calendar: self.calendar) }
+    }
+}
+
+// MARK: 60-second jump
+
+/// An extension in this file so it can reach the store's private scheduling.
+public extension LifeStore {
+    /// Finishes the jump and starts the coach. `askNotifications` is true only after the soft ask
+    /// ("Turn on check-ins"), so the system prompt never appears cold.
+    @discardableResult
+    func finishJump(
+        autopilot: [String], wants: [String], ownAutopilot: String = "", ownWant: String = "",
+        firstMove: String, askNotifications: Bool
+    ) -> Bool {
+        var finished = false
+        mutate(reschedule: false) {
+            finished = ResetFlow.finishJump(
+                &$0, autopilot: autopilot, wants: wants, ownAutopilot: ownAutopilot, ownWant: ownWant,
+                firstMove: firstMove, at: self.now, calendar: self.calendar
+            )
+        }
+        guard finished else { return false }
+        Task {
+            if askNotifications {
+                _ = await notifications.requestAuthorization()
+            }
+            reschedule()
+        }
+        return true
+    }
+
+    /// Whether the full reset has been finished at least once.
+    var hasDoneDeepReset: Bool {
+        state.reset?.finishedAt != nil
+    }
+
+    /// Whether a full reset is under way (started from the coach and not finished).
+    var deepResetInProgress: Bool {
+        guard let phase = state.reset?.phase else { return false }
+        return phase != .done
+    }
+
+    /// Opens the full 1-day reset from the coach: starts it, or continues one under way.
+    func openDeepReset() {
+        if !deepResetInProgress {
+            startReset()
+        }
+        isDeepResetOpen = true
     }
 }

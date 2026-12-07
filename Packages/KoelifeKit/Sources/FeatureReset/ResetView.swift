@@ -4,8 +4,9 @@ import LifeKit
 import SwiftUI
 import VoiceInput
 
-/// The 1-Day Reset: morning excavation, daytime interrupts, evening plan.
-/// Shown until the reset is finished (or skipped); then the app switches to the coach.
+/// The front door and the 1-Day Reset. Before onboarding it opens on the 60-second jump (spec 0003);
+/// the full reset (morning excavation, daytime interrupts, evening plan) runs when started from
+/// the coach as "go deeper", or from a reset already under way.
 public struct ResetView: View {
     @Bindable private var store: LifeStore
 
@@ -17,7 +18,11 @@ public struct ResetView: View {
         Group {
             switch store.state.reset?.phase {
             case nil, .done?:
-                ResetIntroView(store: store)
+                if store.state.hasStarted {
+                    ResetIntroView(store: store)
+                } else {
+                    JumpView(store: store)
+                }
             case .morning?:
                 MorningView(store: store)
             case .day?:
@@ -125,7 +130,7 @@ struct AnswerField: View {
     }
 }
 
-#Preview("Intro") {
+#Preview("Front door: the jump") {
     ResetView(store: .seeded(LifeState()))
 }
 
