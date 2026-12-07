@@ -55,23 +55,26 @@
                 var state = Samples.activeState(now: now)
                 state.path = nil
                 return LifeStore.seeded(state, aiAvailable: false, usesClaude: true, now: now)
-            case "jump.imported", "coach.about-you": return importStore(for: id)
-            default: return seeded(LifeState())
+            // The rest (and unknown ids, which get a fresh install) are below, to keep this switch small.
+            default: return otherStore(for: id)
             }
         }
 
-        /// States with a ChatGPT/Claude import saved (spec 0004).
+        /// States with a ChatGPT/Claude import saved (spec 0004); anything else is a fresh install.
         @MainActor
-        private static func importStore(for id: String) -> LifeStore {
+        private static func otherStore(for id: String) -> LifeStore {
             let about = AboutYou(text: Samples.aboutYou, importedAt: now)
-            guard id == "coach.about-you" else {
+            switch id {
+            case "jump.imported":
                 // The jump after an import: the import row checked, its moves first.
                 return seeded(LifeState(aboutYou: about))
+            case "coach.about-you":
+                // The coach with an import saved; `coach.aboutYou` opens its summary.
+                var state = Samples.activeState(now: now)
+                state.aboutYou = about
+                return seeded(state)
+            default: return seeded(LifeState())
             }
-            // The coach with an import saved; `coach.aboutYou` opens its summary.
-            var state = Samples.activeState(now: now)
-            state.aboutYou = about
-            return seeded(state)
         }
 
         @MainActor
