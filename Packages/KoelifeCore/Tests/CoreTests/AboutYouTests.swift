@@ -79,9 +79,13 @@ struct AboutYouTests {
         2. What gets in my way: perfectionism and late-night scrolling
         __The life I want__
         Writing.
+        1. __Goals and projects__
+        Launch.
+        What you won't sacrifice: Sundays with your family, your health, and the friendships you already neglect too often.
         """
         let sections = AboutYouImport.sections(in: reply)
-        #expect(sections.map(\.heading) == [.now, .wanting, .inTheWay])
+        #expect(sections.map(\.heading) == [.now, .wanting, .goals, .inTheWay, .constraints])
+        #expect(sections.first { $0.heading == .constraints }?.text.hasPrefix("Sundays") == true)
         #expect(sections.first { $0.heading == .inTheWay }?.text == "perfectionism and late-night scrolling")
     }
 

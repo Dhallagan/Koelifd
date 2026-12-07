@@ -174,7 +174,7 @@ public enum AboutYouImport {
 
     static func matchHeading(in line: String) -> Heading? {
         let trimmedLine = line.trimmed
-        guard !trimmedLine.isEmpty, trimmedLine.count < 80 else { return nil }
+        guard !trimmedLine.isEmpty else { return nil }
         let isMarked = trimmedLine.hasPrefix("#") || trimmedLine.hasPrefix("**") || trimmedLine.hasPrefix("__")
         var candidate = stripMarkers(trimmedLine)
         var hadColon = false
@@ -182,6 +182,8 @@ public enum AboutYouImport {
             candidate = String(candidate[..<colon])
             hadColon = true
         }
+        // Only the heading part is limited: "What gets in your way: <a long answer>" still counts.
+        guard candidate.count < 80 else { return nil }
         // A plain line only counts as a heading when it is exactly the heading, or the heading and a colon.
         let key = normalized(candidate)
         for heading in Heading.allCases where key == normalized(heading.rawValue) || key == firstPerson(heading) {
@@ -204,16 +206,20 @@ public enum AboutYouImport {
     }
 
     static func stripMarkers(_ line: String) -> String {
-        var text = line.trimmed
         let leading = CharacterSet(charactersIn: "#*_-•>·– \t")
-        while let first = text.unicodeScalars.first, leading.contains(first) {
-            text.removeFirst()
+        func dropLeading(_ text: inout String) {
+            while let first = text.unicodeScalars.first, leading.contains(first) {
+                text.removeFirst()
+            }
         }
-        // "1. ", "2) "
+        var text = line.trimmed
+        dropLeading(&text)
+        // "1. ", "2) ", then any markers after it ("2. **Put your phone away**").
         if let dot = text.firstIndex(where: { $0 == "." || $0 == ")" }),
            text[..<dot].allSatisfy(\.isNumber), !text[..<dot].isEmpty
         {
             text = String(text[text.index(after: dot)...])
+            dropLeading(&text)
         }
         while let last = text.unicodeScalars.last, CharacterSet(charactersIn: "*_ \t").contains(last) {
             text.removeLast()
