@@ -55,16 +55,23 @@
                 var state = Samples.activeState(now: now)
                 state.path = nil
                 return LifeStore.seeded(state, aiAvailable: false, usesClaude: true, now: now)
-            case "jump.imported":
-                // The jump after a ChatGPT/Claude import (spec 0004): the import row checked, its moves first.
-                return seeded(LifeState(aboutYou: AboutYou(text: Samples.aboutYou, importedAt: now)))
-            case "coach.about-you":
-                // The coach with an import saved; `coach.aboutYou` opens its summary.
-                var state = Samples.activeState(now: now)
-                state.aboutYou = AboutYou(text: Samples.aboutYou, importedAt: now)
-                return seeded(state)
+            case "jump.imported", "coach.about-you": return importStore(for: id)
             default: return seeded(LifeState())
             }
+        }
+
+        /// States with a ChatGPT/Claude import saved (spec 0004).
+        @MainActor
+        private static func importStore(for id: String) -> LifeStore {
+            let about = AboutYou(text: Samples.aboutYou, importedAt: now)
+            guard id == "coach.about-you" else {
+                // The jump after an import: the import row checked, its moves first.
+                return seeded(LifeState(aboutYou: about))
+            }
+            // The coach with an import saved; `coach.aboutYou` opens its summary.
+            var state = Samples.activeState(now: now)
+            state.aboutYou = about
+            return seeded(state)
         }
 
         @MainActor
