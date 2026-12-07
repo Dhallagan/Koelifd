@@ -16,6 +16,9 @@ struct PickStep: View {
     let next: () -> Void
     let back: (() -> Void)?
     let skip: (() -> Void)?
+    /// "Let ChatGPT or Claude fill this in" (spec 0004); nil hides the row.
+    var importFromAI: (() -> Void)?
+    var hasImported = false
     @State private var showingOwn = false
 
     private var canGoOn: Bool {
@@ -63,6 +66,10 @@ struct PickStep: View {
                 if showingOwn {
                     OwnWords(text: $own, placeholder: "In your own words", id: "jump.own.\(index)")
                         .padding(.top, Theme.Spacing.l)
+                }
+                if let importFromAI {
+                    ImportRow(hasImported: hasImported, action: importFromAI)
+                        .padding(.top, Theme.Spacing.xl)
                 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
@@ -172,6 +179,43 @@ struct OwnWords: View {
                 .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
                 .accessibilityIdentifier(id)
         }
+    }
+}
+
+/// The jump's way in to the ChatGPT/Claude import: optional, under the chips, never in the way.
+struct ImportRow: View {
+    let hasImported: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                Image(systemName: hasImported ? "checkmark.circle.fill" : "sparkles")
+                    .foregroundStyle(Theme.Colors.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(hasImported ? "Koe read what your AI knows" : "Use ChatGPT or Claude a lot?")
+                        .font(.subheadline.weight(.semibold))
+                    Text(
+                        hasImported
+                            ? "Its moves for the next 24 hours are in your first-move list."
+                            : "Let it tell Koe what it already knows about you. About a minute."
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .padding(Theme.Spacing.l)
+            .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("jump.import")
     }
 }
 

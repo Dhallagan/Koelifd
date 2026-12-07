@@ -30,9 +30,10 @@ public struct PlanAgent: Sendable {
         await model.isAvailable()
     }
 
-    public func suggest(for session: ResetSession) async throws -> PlanDraft {
+    /// `about` is the pasted profile from the person's own assistant (spec 0004), if any.
+    public func suggest(for session: ResetSession, about: AboutYou? = nil) async throws -> PlanDraft {
         guard await model.isAvailable() else { throw AgentError.unavailable }
-        let prompt = Self.prompt(for: session)
+        let prompt = Self.prompt(for: session, about: about)
         let model = model
         let reply = try await withTimeout(seconds: Self.timeoutSeconds) {
             try await model.complete(instructions: Self.instructions, prompt: prompt)
@@ -41,7 +42,7 @@ public struct PlanAgent: Sendable {
         return plan
     }
 
-    public static func prompt(for session: ResetSession) -> String {
+    public static func prompt(for session: ResetSession, about: AboutYou? = nil) -> String {
         var sections = [
             "LIFE THEY REFUSE:\n" + session.antiVisionText,
             "LIFE THEY WANT:\n" + session.visionText,
@@ -58,6 +59,11 @@ public struct PlanAgent: Sendable {
         }
         if !session.compression.isEmpty {
             sections.append("THEIR SUMMARY:\n" + session.compression)
+        }
+        // Their own words come first; the assistant's profile is background, kept short for the on-device model.
+        let background = AboutYouImport.agentContext(about)
+        if !background.isEmpty {
+            sections.append("BACKGROUND FROM THEIR AI ASSISTANT:\n" + background)
         }
         return "<journal>\n" + sections.joined(separator: "\n\n") + "\n</journal>"
     }

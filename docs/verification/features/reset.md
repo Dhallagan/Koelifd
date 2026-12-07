@@ -5,6 +5,8 @@ Code: `Packages/KoelifeKit/Sources/FeatureReset`, `Packages/KoelifeCore/Sources/
 | State | Seed | How to reach by hand | Must be true |
 | --- | --- | --- | --- |
 | `reset.intro` | `reset.intro` | Fresh install | The jump, step 1: engraved hero, "Nothing changes for five years. Where are you?", six `jump.pick.ap.*` chips + `jump.pick.own`; `jump.next` disabled until a pick; `reset.skip` visible |
+| `jump.import` | `reset.intro`, tap `jump.import` | — | Sheet "What your AI knows": the prompt (`about.prompt`), `about.copy` (label turns to Copied), `about.share`, Open ChatGPT / Open Claude links, `about.paste`, `about.answer`; `about.save` disabled while empty; a paste under 80 characters shows `about.notice` and saves nothing; `about.privacy` says it stays on this iPhone |
+| `jump.imported` | `jump.imported` | Import saved, not onboarded | Step 1's `jump.import` row reads "Koe read what your AI knows"; on `jump.move`, the import's first two moves come before the picks' suggestions |
 | `jump.wants` | `reset.intro`, pick + `jump.next` | — | "What do you want instead?", six `jump.pick.w.*` chips; Back keeps the step-1 picks |
 | `jump.move` | `jump.wants`, pick + `jump.next` | — | Three suggested moves from the picks, first one checked, each with schedule + bell tags; "Something else…" opens a field with Talk instead |
 | `jump.futures` | `jump.move`, `jump.next` | — | "Two futures" card: identity line, chart (dotted climb, dashed Autopilot), New you / Old you in the picks, First move; `jump.hold` and `jump.share` |

@@ -59,6 +59,19 @@ struct LifeStoreTests {
         #expect(try await repo.load().direction.vision == "I make things every day")
     }
 
+    @Test("A ChatGPT/Claude import is saved, survives a relaunch and can be forgotten (spec 0004)")
+    func aboutYouImport() async throws {
+        let (store, repo) = await makeStore()
+        #expect(!store.importAboutYou("Sure!"))
+        #expect(store.importAboutYou(Samples.aboutYou))
+        #expect(store.state.aboutYou?.moves.first == "Publish your oldest draft by 9pm")
+        await store.flush()
+        #expect(try await repo.load().aboutYou?.sections.count == 9)
+        store.removeAboutYou()
+        await store.flush()
+        #expect(try await repo.load().aboutYou == nil)
+    }
+
     @Test("Save failure shows an error and keeps the text; retry clears it")
     func saveFailure() async {
         let repo = InMemoryLifeRepository(LifeState(), failNextSave: true)

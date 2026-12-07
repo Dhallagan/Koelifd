@@ -28,6 +28,20 @@ struct AgentTests {
         #expect(plan.isReady)
     }
 
+    @Test("The plan prompt adds the imported profile as background, after their own words")
+    func planBackground() throws {
+        let about = AboutYou(
+            text: "## Goals and projects\nLaunch the newsletter this spring, finally.\n\n## Three moves for the next 24 hours\n1. Post",
+            importedAt: Date()
+        )
+        let prompt = PlanAgent.prompt(for: session, about: about)
+        #expect(prompt.contains("BACKGROUND FROM THEIR AI ASSISTANT:\nGOALS AND PROJECTS: Launch the newsletter"))
+        let summary = try #require(prompt.range(of: "THEIR SUMMARY"))
+        let background = try #require(prompt.range(of: "BACKGROUND"))
+        #expect(summary.lowerBound < background.lowerBound)
+        #expect(!PlanAgent.prompt(for: session).contains("BACKGROUND"))
+    }
+
     @Test("Plan parsing tolerates markdown")
     func lenient() {
         let plan = PlanAgent.parse("- **Identity**: I am calm\n* commit: Read daily\nnoise")

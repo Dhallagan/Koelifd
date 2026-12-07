@@ -14,6 +14,38 @@ public enum Samples {
         "v2": "Up at 6:30, phone in the kitchen, 2 hours of writing before anyone needs me.",
     ]
 
+    /// A reply pasted from ChatGPT for the "What your AI knows" import (spec 0004).
+    public static let aboutYou = """
+    ## Who you are now
+    A product designer at a fintech company, living in Denver, writing on the side when you can.
+
+    ## What you keep tolerating
+    You call the job "fine" and spend most evenings on your phone.
+
+    ## What your behavior says you want
+    Safety. You plan essays for weeks and publish none, which keeps you safe from judgment.
+
+    ## The life you're drifting into
+    Same desk at 45, telling yourself next year is the year.
+
+    ## The life you want
+    Writing every morning and earning from your own work.
+
+    ## Goals and projects
+    Publish a newsletter and leave the job within a year.
+
+    ## What gets in your way
+    Perfectionism, and scrolling after 9pm.
+
+    ## What you won't sacrifice
+    Sundays with your family.
+
+    ## Three moves for the next 24 hours
+    1. Publish your oldest draft by 9pm
+    2. Put your phone in the kitchen at 9pm
+    3. Tell one friend about the newsletter by 6pm
+    """
+
     public static func plan() -> PlanDraft {
         PlanDraft(
             identity: "I am a writer who ships, not someone who waits to feel ready.",

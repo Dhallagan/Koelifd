@@ -30,6 +30,34 @@ final class KoelifeUITests: XCTestCase {
         XCTAssertTrue(app.textFields["coach.input"].waitForExistence(timeout: 3) || app.textViews["coach.input"].exists)
     }
 
+    /// "Copy this into ChatGPT or Claude" from the jump: copy, a too-short paste is refused (spec 0004).
+    @MainActor
+    func testImportFromJumpRefusesShortPaste() {
+        let app = launch("reset.intro")
+        let row = app.buttons["jump.import"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        XCTAssertTrue(app.buttons["about.copy"].waitForExistence(timeout: 3))
+        app.buttons["about.copy"].tap()
+        let answer = app.textViews["about.answer"].exists ? app.textViews["about.answer"] : app.textFields["about.answer"]
+        answer.tap()
+        answer.typeText("Sure!")
+        app.buttons["about.save"].tap()
+        XCTAssertTrue(app.staticTexts["about.notice"].waitForExistence(timeout: 3))
+    }
+
+    /// Redo it later from the coach: the saved parts show, and Forget it clears them.
+    @MainActor
+    func testAboutYouFromCoachCanBeForgotten() {
+        let app = launch("coach.about-you")
+        let button = app.buttons["coach.aboutYou"]
+        XCTAssertTrue(button.waitForExistence(timeout: 3))
+        button.tap()
+        XCTAssertTrue(app.buttons["about.remove"].waitForExistence(timeout: 3))
+        app.buttons["about.remove"].tap()
+        XCTAssertTrue(app.buttons["about.copy"].waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testGoDeeperOpensMorning() {
         let app = launch("coach.after-jump")

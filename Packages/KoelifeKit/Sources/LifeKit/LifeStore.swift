@@ -33,6 +33,8 @@ public final class LifeStore {
     /// The full 1-day reset, opened from the coach after the 60-second jump ("go deeper").
     /// Not saved: a relaunch lands in the coach, which offers to continue.
     public var isDeepResetOpen = false
+    /// "What your AI knows" (spec 0004), opened from the coach's toolbar. Not saved.
+    public var isAboutYouOpen = false
 
     private let repository: any LifeRepository
     private let clock: any DateProviding
@@ -198,7 +200,7 @@ public final class LifeStore {
         isThinking = true
         defer { isThinking = false }
         do {
-            let suggestion = try await planAgent.suggest(for: session)
+            let suggestion = try await planAgent.suggest(for: session, about: state.aboutYou)
             updatePlan { plan in
                 if plan.identity.isEmpty {
                     plan.identity = suggestion.identity
@@ -462,5 +464,21 @@ public extension LifeStore {
             startReset()
         }
         isDeepResetOpen = true
+    }
+}
+
+// MARK: What your assistant knows (spec 0004)
+
+public extension LifeStore {
+    /// Saves a reply pasted from ChatGPT or Claude. Returns false when it's too short to be a profile.
+    @discardableResult
+    func importAboutYou(_ pasted: String) -> Bool {
+        var imported = false
+        mutate(reschedule: false) { imported = ResetFlow.importAboutYou(pasted, into: &$0, at: self.now) }
+        return imported
+    }
+
+    func removeAboutYou() {
+        mutate(reschedule: false) { ResetFlow.removeAboutYou(from: &$0) }
     }
 }

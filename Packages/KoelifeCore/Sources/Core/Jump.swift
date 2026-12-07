@@ -86,6 +86,18 @@ public enum Jump {
         return result
     }
 
+    /// The first-move list: up to two moves from the ChatGPT/Claude import (spec 0004) first, then
+    /// the suggestions for the picks, without repeats.
+    public static func moves(for wantIDs: [String], imported: [String]) -> [String] {
+        var result: [String] = []
+        for move in imported.map(\.trimmed).filter({ !$0.isEmpty }).prefix(2) + suggestedMoves(for: wantIDs)
+            where !result.contains(where: { $0.caseInsensitiveCompare(move) == .orderedSame })
+        {
+            result.append(move)
+        }
+        return result
+    }
+
     /// "a, b and c" from phrases.
     public static func sentence(_ phrases: [String]) -> String {
         let parts = phrases.map(\.trimmed).filter { !$0.isEmpty }

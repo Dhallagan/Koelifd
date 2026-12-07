@@ -234,6 +234,9 @@ public struct LifeState: Codable, Sendable, Equatable {
     public var coach: CoachMemory
     /// The jumps from where you are to who you want to be. Nil until mapped.
     public var path: PathMap?
+    /// What the person's own AI assistant knows about them, pasted in (spec 0004). Nil until imported.
+    /// Optional so older saved data decodes unchanged.
+    public var aboutYou: AboutYou?
 
     public init(
         version: Int = Self.currentVersion,
@@ -243,7 +246,8 @@ public struct LifeState: Codable, Sendable, Equatable {
         reset: ResetSession? = nil,
         thread: [ThreadMessage] = [],
         coach: CoachMemory = CoachMemory(),
-        path: PathMap? = nil
+        path: PathMap? = nil,
+        aboutYou: AboutYou? = nil
     ) {
         self.version = version
         self.commitments = commitments
@@ -253,6 +257,7 @@ public struct LifeState: Codable, Sendable, Equatable {
         self.thread = thread
         self.coach = coach
         self.path = path
+        self.aboutYou = aboutYou
     }
 
     public var active: [Commitment] {
