@@ -307,15 +307,20 @@ public extension ResetFlow {
         let parser = CommitmentParser(calendar: calendar)
         let existing = Set(state.active.map { $0.title.trimmed.lowercased() })
         var drafts: [CommitmentParser.Draft] = []
+        // A move can hold more than one action ("Write 500 words by 9pm and send the draft by 10pm"): keep each.
         for move in about.moves {
-            var draft = parser.parse(move, today: today).first
-                ?? CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)
-            if case .once(nil) = draft.schedule {
-                draft.schedule = .once(due: today)
+            let parsed = parser.parse(move, today: today)
+            let candidates = parsed.isEmpty
+                ? [CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)]
+                : parsed
+            for var draft in candidates {
+                if case .once(nil) = draft.schedule {
+                    draft.schedule = .once(due: today)
+                }
+                let key = draft.title.trimmed.lowercased()
+                guard !existing.contains(key), !drafts.contains(where: { $0.title.trimmed.lowercased() == key }) else { continue }
+                drafts.append(draft)
             }
-            let key = draft.title.trimmed.lowercased()
-            guard !existing.contains(key), !drafts.contains(where: { $0.title.trimmed.lowercased() == key }) else { continue }
-            drafts.append(draft)
         }
         return ImportPlan(direction: about.direction, moves: drafts)
     }

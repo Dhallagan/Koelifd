@@ -122,4 +122,22 @@ struct ImportSetUpTests {
             identity: "I am a writer.", vision: "new v", antiVision: "a", yearGoal: "y", currentFocus: "m"
         ))
     }
+
+    @Test("A move with two actions keeps both, each due today when undated")
+    func twoActionsInOneMove() {
+        let about = AboutYou(
+            text: "## Three moves for the next 24 hours\n1. Write 500 words by 9pm and send the draft by 10pm\n2. Call mom",
+            importedAt: at(2026, 12, 8, 10)
+        )
+        let plan = ResetFlow.importPlan(about, for: LifeState(), at: at(2026, 12, 8, 10), calendar: utc)
+        let titles = plan.moves.map { $0.title.lowercased() }
+        #expect(titles.contains { $0.hasPrefix("write 500 words") })
+        #expect(titles.contains { $0.hasPrefix("send the draft") })
+        #expect(titles.contains { $0.hasPrefix("call mom") })
+        for move in plan.moves {
+            if case let .once(due) = move.schedule {
+                #expect(due == day(2026, 12, 8))
+            }
+        }
+    }
 }
