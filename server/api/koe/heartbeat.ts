@@ -1,7 +1,7 @@
 import { apnsConfigured, send } from "../../lib/apns.js";
 import { hasBearer, json } from "../../lib/auth.js";
 import { dueItems, needsWake } from "../../lib/device.js";
-import { claim, deviceIds, forgetDevice, loadDevice, noteWake } from "../../lib/store.js";
+import { claim, deviceIds, forgetDevice, loadDevice, noteWake, release } from "../../lib/store.js";
 
 /**
  * Koe's always-on heartbeat, every 15 minutes (vercel.json `schedules`): sends each device the
@@ -35,6 +35,7 @@ export async function POST(request: Request): Promise<Response> {
         break;
       }
       if (result.ok) sent += 1;
+      else await release(id, item.id);
     }
     if (needsWake(device, now)) {
       const result = await send({ deviceToken: device.deviceToken, environment: device.environment });

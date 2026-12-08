@@ -41,3 +41,10 @@ test("a development build pushes through the APNs sandbox", () => {
   const device = parseDevice({ ...base, environment: "development" }, now)!;
   assert.equal(device.environment, "sandbox");
 });
+
+test("late messages wait out quiet hours", () => {
+  const device = parseDevice(base, now)!;
+  // 18:00Z is 13:00 in New York.
+  assert.equal(dueItems({ ...device, quietStart: 12, quietEnd: 14 }, now).length, 0);
+  assert.equal(dueItems(device, now).length, 1);
+});

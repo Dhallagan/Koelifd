@@ -241,7 +241,12 @@ public extension KoeRuntime {
         switch approval.kind {
         case let .shrink(id):
             decideShrink(id, option: option, in: &state, at: now, calendar: calendar)
-        case .bossOver:
+        case let .bossOver(bossID):
+            // An old card can outlive its fight: never let it end the one running now.
+            guard state.koe.game.boss?.id == bossID else {
+                KoeSignals.say("That fight is already behind you.", in: &state, at: now)
+                return false
+            }
             GameRules.end(&state.koe.game, result: option == 0 ? .won : .lost)
             state.koe.awaitingNextBoss = true
             let line = option == 0 ? "That's a vote for who you said you're becoming." : "Lost fights teach the most. What did this one teach you?"

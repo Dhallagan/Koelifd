@@ -86,7 +86,8 @@ export function isQuiet(date: Date, device: Device): boolean {
 
 /** Messages whose time has come (and not more than two hours ago: stale ones are dropped). */
 export function dueItems(device: Device, now: Date, windowMs = 2 * 3600_000): Item[] {
-  if (device.paused) return [];
+  // A message running late must not land in quiet hours with a sound.
+  if (device.paused || isQuiet(now, device)) return [];
   return device.items.filter((item) => {
     const at = new Date(item.fireAt).getTime();
     return at <= now.getTime() && at > now.getTime() - windowMs;

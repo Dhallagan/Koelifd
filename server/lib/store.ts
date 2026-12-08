@@ -46,6 +46,11 @@ export async function claim(id: string, item: string): Promise<boolean> {
   return result === "OK";
 }
 
+/** Gives an item back after a failed send, so the next heartbeat retries it. */
+export async function release(id: string, item: string): Promise<void> {
+  await db().del(sentKey(id, item));
+}
+
 export async function noteWake(id: string, device: Device, at: Date): Promise<void> {
   await db().set(deviceKey(id), { ...device, lastWake: at.toISOString() }, { ex: DEVICE_TTL });
 }

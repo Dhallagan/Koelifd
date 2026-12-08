@@ -177,6 +177,21 @@ struct KoeSignalTests {
         #expect(state.koe.game.boss?.title == "Ship the landing page")
     }
 
+    @Test("An old boss-over card can't end the fight that replaced it")
+    func staleBossCard() {
+        var state = started()
+        state.koe.game.boss = BossFight(title: "First client", startsOn: day(2026, 11, 2), endsOn: day(2026, 12, 2))
+        KoeRuntime.handle(.tick, in: &state, at: at(2026, 12, 2, 20), calendar: utc)
+        guard let approval = state.koe.approvals.first(where: { $0.answer == nil }) else {
+            Issue.record("No proposal")
+            return
+        }
+        GameRules.start(&state.koe.game, title: "Ship the landing page", today: day(2026, 12, 3), calendar: utc)
+        KoeRuntime.decide(approval.id, option: 1, in: &state, at: at(2026, 12, 3, 9), calendar: utc)
+        #expect(state.koe.game.boss?.title == "Ship the landing page")
+        #expect(state.koe.game.boss?.result == nil)
+    }
+
     @Test("Two quiet days: one message quoting the stakes, then Koe backs off")
     func silence() {
         var state = started()
