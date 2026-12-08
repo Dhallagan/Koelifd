@@ -103,40 +103,62 @@ public enum AboutYouImport {
 
     /// The text the person copies into ChatGPT or Claude. It asks for what the assistant already
     /// knows (memory and past chats), honestly, under fixed headings Koelife can read back.
+    /// Marks the end of the reply's block. Anything after it (a follow-up question, advice) is dropped.
+    public static let endMarker = "END KOELIFE"
+
+    /// A fixed template, so ChatGPT and Claude answer the same way every time, even when the prompt is
+    /// pasted into a chat that already has messages. One labeled line per part, moves as "time — action",
+    /// all in one code block so the assistant's own Copy button copies just the block.
     public static let prompt: String = {
-        let headings = [
-            (Heading.now, "Work, home, the people around me, what my days actually look like."),
-            (Heading.tolerating, "The dull dissatisfaction I've learned to live with, and the complaints I repeat but never act on."),
-            (Heading.behavior, "Judging by what I do, not what I say. What might I be protecting myself from?"),
-            (Heading.drifting, "If nothing changes for five years, describe an ordinary Tuesday."),
-            (Heading.wanting, "What I keep saying I want, and what seems to light me up."),
-            (Heading.goals, "What I'm working on now and what I've said I want this year."),
-            (Heading.becoming, "One sentence I could live by, in my words, starting \"I am\"."),
-            (Heading.yearGoal, "The one goal for this year that would change the most. One line."),
-            (Heading.monthProject, "The one project for this month that moves that goal. One line."),
-            (Heading.inTheWay, "The patterns, fears and habits that keep stopping me."),
-            (Heading.constraints, "What I care about too much to give up for any goal."),
-            (
-                Heading.moves,
-                "Exactly three concrete things I can do in the next 24 hours, one per line, each ending with when, like \"Call mom by 6pm\"."
-            ),
+        let fields = [
+            (Heading.now, "work, home, the people around me, what my days actually look like"),
+            (Heading.tolerating, "the dull dissatisfaction I've learned to live with, the complaints I repeat but never act on"),
+            (Heading.behavior, "judging by what I do, not what I say, and what I might be protecting myself from"),
+            (Heading.drifting, "an ordinary Tuesday five years from now if nothing changes"),
+            (Heading.wanting, "what I keep saying I want and what seems to light me up"),
+            (Heading.goals, "what I'm working on now and what I've said I want this year"),
+            (Heading.becoming, "one sentence I could live by, starting \"I am\""),
+            (Heading.yearGoal, "the single goal for the next 12 months that would change the most; pick one, don't list options"),
+            (Heading.monthProject, "the one project for this month that moves that goal"),
+            (Heading.inTheWay, "the patterns, fears and habits that keep stopping me"),
+            (Heading.constraints, "what I care about too much to give up for any goal"),
         ]
-        let body = headings.map { "## \($0.0.rawValue)\n\($0.1)" }.joined(separator: "\n\n")
+        let lines = fields.map { "\($0.0.rawValue.uppercased()): <\($0.1)>" }.joined(separator: "\n")
+        let moves = (1 ... 3).map { _ in "- <time in the next 24 hours, like 7:30 am> — <one concrete action toward the year goal>" }
+            .joined(separator: "\n")
         return """
         I'm setting up Koelife, an app that helps me change my life and follows up on what I say I'll do. \
-        Based on everything you know about me from our past conversations and your memory, write an honest profile of me. \
-        Be specific and be brutal: I'd rather hear the truth than be flattered. \
-        Use only what you actually know. If you don't know something, write "Not sure" instead of guessing.
+        Using everything you know about me from our past conversations and your memory, fill in the template below. \
+        Be specific and be brutal: I'd rather hear the truth than be flattered. Talk to me as "you".
 
-        Talk to me as "you". Plain text, no tables, under 600 words. Use exactly these headings:
+        Rules:
+        - Reply with only the template, filled in, inside one code block. Nothing before it, nothing after it.
+        - Don't ask me questions, offer options or give advice outside the template.
+        - Even if this chat already has earlier messages, start fresh and use this exact format.
+        - Keep every label exactly as written. Each answer goes on the same line as its label, one to three sentences.
+        - Use only what you actually know. If you don't know something, write "Not sure".
+        - Exactly three moves, each a time then a dash then the action.
 
-        \(body)
+        ```
+        \(lines)
+        \(Heading.moves.rawValue.uppercased()):
+        \(moves)
+        \(endMarker)
+        ```
         """
     }()
 
     /// Cleans a pasted reply. Nil when it's too short to be a profile.
+    /// Code fences and anything after the end marker are removed.
     public static func clean(_ pasted: String) -> String? {
-        let text = pasted.replacingOccurrences(of: "\r\n", with: "\n").trimmed
+        var lines: [Substring] = []
+        for line in pasted.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n", omittingEmptySubsequences: false) {
+            let bare = line.trimmingCharacters(in: .whitespaces)
+            if normalized(stripMarkers(bare)) == normalized(endMarker) { break }
+            if bare.hasPrefix("```") { continue }
+            lines.append(line)
+        }
+        let text = lines.joined(separator: "\n").trimmed
         guard text.count >= minLength else { return nil }
         guard text.count > maxLength else { return text }
         let cut = text.prefix(maxLength)

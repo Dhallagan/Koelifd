@@ -44,7 +44,7 @@ struct AboutYouTests {
         #expect(prompt.contains("everything you know about me"))
         #expect(prompt.contains("Not sure"))
         for heading in AboutYouImport.Heading.allCases {
-            #expect(prompt.contains("## " + heading.rawValue), "\(heading)")
+            #expect(prompt.contains(heading.rawValue.uppercased() + ":"), "\(heading)")
         }
     }
 

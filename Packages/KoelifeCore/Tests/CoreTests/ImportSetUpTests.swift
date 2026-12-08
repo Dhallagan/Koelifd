@@ -55,7 +55,7 @@ struct ImportSetUpTests {
     @Test("The prompt asks for the three new headings")
     func prompt() {
         for heading in [AboutYouImport.Heading.becoming, .yearGoal, .monthProject] {
-            #expect(AboutYouImport.prompt.contains("## \(heading.rawValue)"))
+            #expect(AboutYouImport.prompt.contains("\(heading.rawValue.uppercased()):"))
         }
     }
 
