@@ -151,8 +151,10 @@ public extension ResetFlow {
         let move = firstMove.trimmed
         guard !move.isEmpty else { return false }
         let today = DayKey(now, calendar: calendar)
-        let drafts = CommitmentParser(calendar: calendar).parse(move, today: today)
-        let draft = drafts.first ?? CommitmentParser.Draft(title: move, schedule: .daily, checkInTime: .evening)
+        // An imported "12:30 pm — action" keeps its time and the whole action.
+        let draft = AboutYouImport.timedMoveDraft(move, at: now, calendar: calendar)
+            ?? CommitmentParser(calendar: calendar).parse(move, today: today).first
+            ?? CommitmentParser.Draft(title: move, schedule: .daily, checkInTime: .evening)
         let commitment = Commitment(title: draft.title, schedule: draft.schedule, checkInTime: draft.checkInTime, createdAt: now)
 
         let vision = Jump.newYou(wants, own: ownWant)

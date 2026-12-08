@@ -45,7 +45,8 @@ struct JumpView: View {
 
     private var moveDraft: CommitmentParser.Draft? {
         guard !firstMove.isEmpty else { return nil }
-        return CommitmentParser(calendar: store.calendar).parse(firstMove, today: store.today).first
+        return AboutYouImport.timedMoveDraft(firstMove, at: store.now, calendar: store.calendar)
+            ?? CommitmentParser(calendar: store.calendar).parse(firstMove, today: store.today).first
             ?? CommitmentParser.Draft(title: firstMove, schedule: .daily, checkInTime: .evening)
     }
 
@@ -144,7 +145,9 @@ struct JumpView: View {
                             pickedMove = move
                         } label: {
                             TodoRow(move, state: isOn ? .done : .open) {
-                                if let draft = CommitmentParser(calendar: store.calendar).parse(move, today: store.today).first {
+                                if let draft = AboutYouImport.timedMoveDraft(move, at: store.now, calendar: store.calendar)
+                                    ?? CommitmentParser(calendar: store.calendar).parse(move, today: store.today).first
+                                {
                                     Tag(draft.schedule.label, symbol: "repeat")
                                     Tag("\(draft.checkInTime)", symbol: "bell")
                                 }

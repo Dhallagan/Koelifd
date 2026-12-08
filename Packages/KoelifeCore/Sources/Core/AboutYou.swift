@@ -242,6 +242,24 @@ public enum AboutYouImport {
         return (String(move[rest]).trimmed, String(move[time]))
     }
 
+    /// A "time — action" move as one commitment at that time, due within the next 24 hours: today, or
+    /// tomorrow when today's time has passed. Nil for any other kind of move.
+    public static func timedMoveDraft(_ move: String, at now: Date, calendar: Calendar) -> CommitmentParser.Draft? {
+        guard let timed = leadingTime(move) else { return nil }
+        let today = DayKey(now, calendar: calendar)
+        let parsed = CommitmentParser(calendar: calendar).parse(timeLast(move), today: today).last
+        var draft = CommitmentParser.Draft(
+            title: timed.action,
+            schedule: parsed?.schedule ?? .once(due: nil),
+            checkInTime: parsed?.checkInTime ?? .evening
+        )
+        if case .once(nil) = draft.schedule {
+            let late = draft.checkInTime.on(today, calendar: calendar) <= now
+            draft.schedule = .once(due: late ? today.adding(days: 1, calendar: calendar) : today)
+        }
+        return draft
+    }
+
     /// "12:30 pm — Choose one outcome" → "Choose one outcome at 12:30 pm", so the parser reads the
     /// time as the check-in time instead of keeping it in the title.
     public static func timeLast(_ move: String) -> String {
@@ -377,7 +395,7 @@ public extension ResetFlow {
         // A move can hold more than one action ("Write 500 words by 9pm and send the draft by 10pm"): keep each.
         // A "time — action" move from the fixed template is one action at that time, even with an "and" in it.
         for raw in about.moves {
-            for var draft in moveDrafts(raw, parser: parser, today: today) {
+            for var draft in moveDrafts(raw, parser: parser, at: now, calendar: calendar) {
                 // "Next 24 hours": undated means today, or tomorrow when today's time has passed.
                 if case .once(nil) = draft.schedule {
                     let late = draft.checkInTime.on(today, calendar: calendar) <= now
@@ -391,12 +409,13 @@ public extension ResetFlow {
         return ImportPlan(direction: about.direction, moves: drafts)
     }
 
-    private static func moveDrafts(_ raw: String, parser: CommitmentParser, today: DayKey) -> [CommitmentParser.Draft] {
+    private static func moveDrafts(_ raw: String, parser: CommitmentParser, at now: Date, calendar: Calendar) -> [CommitmentParser.Draft] {
+        if let timed = AboutYouImport.timedMoveDraft(raw, at: now, calendar: calendar) {
+            return [timed]
+        }
+        let today = DayKey(now, calendar: calendar)
         let move = AboutYouImport.timeLast(raw)
         let parsed = parser.parse(move, today: today)
-        if let timed = AboutYouImport.leadingTime(raw), let last = parsed.last {
-            return [CommitmentParser.Draft(title: timed.action, schedule: last.schedule, checkInTime: last.checkInTime)]
-        }
         return parsed.isEmpty ? [CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)] : parsed
     }
 

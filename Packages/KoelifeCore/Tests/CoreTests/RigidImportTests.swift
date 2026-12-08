@@ -98,4 +98,16 @@ struct RigidImportTests {
         #expect(prompt.contains(AboutYouImport.endMarker))
         #expect(prompt.contains("pick one, don't list options"))
     }
+
+    @Test("Picking an imported move in the jump keeps its time and the whole action")
+    func jumpKeepsTimedMove() {
+        var state = LifeState()
+        let move = "12:30 pm \u{2014} Message three clinic owners and ask for a 15-minute call"
+        #expect(ResetFlow.finishJump(&state, autopilot: [], wants: [], firstMove: move, at: at(2026, 12, 8, 10), calendar: utc))
+        let commitment = state.commitments.last
+        #expect(commitment?.title == "Message three clinic owners and ask for a 15-minute call")
+        #expect(commitment?.checkInTime == TimeOfDay(hour: 12, minute: 30))
+        #expect(commitment?.schedule == .once(due: day(2026, 12, 8)))
+        #expect(state.commitments.count == 1)
+    }
 }
