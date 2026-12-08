@@ -160,7 +160,13 @@ struct KoeSignalTests {
         var state = started()
         state.koe.game.boss = BossFight(title: "First client", startsOn: day(2026, 11, 2), endsOn: day(2026, 12, 2))
         KoeRuntime.handle(.tick, in: &state, at: at(2026, 12, 2, 20), calendar: utc)
-        guard let approval = state.koe.approvals.first(where: { if case .bossOver = $0.kind { true } else { false } }) else {
+        guard let approval = state.koe.approvals.first(where: {
+            if case .bossOver = $0.kind {
+                true
+            } else {
+                false
+            }
+        }) else {
             Issue.record("No boss-over proposal")
             return
         }

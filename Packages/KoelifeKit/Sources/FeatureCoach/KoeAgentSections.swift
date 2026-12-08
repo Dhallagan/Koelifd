@@ -140,7 +140,11 @@ struct KoeMemorySection: View {
         } footer: {
             Text("Memory stays on this iPhone. Swipe to forget; tap to correct. Koe never overwrites a correction.")
         }
-        .alert("Correct this", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+        .alert("Correct this", isPresented: Binding(get: { editing != nil }, set: {
+            if !$0 {
+                editing = nil
+            }
+        })) {
             TextField("Memory", text: $editText)
             Button("Save") {
                 if let editing {

@@ -253,11 +253,15 @@ public final class LifeStore {
     // MARK: Coach
 
     public func say(_ text: String) async {
-        if koeTakes(text) { return }
+        if koeTakes(text) {
+            return
+        }
         var drafts: [CommitmentParser.Draft] = []
         let awaitingReason = state.pendingReasonFor
         mutate { drafts = CoachEngine.userSaid(text, in: &$0, at: self.now, calendar: self.calendar) }
-        if let awaitingReason { return koeHeard(reason: text, for: awaitingReason) }
+        if let awaitingReason {
+            return koeHeard(reason: text, for: awaitingReason)
+        }
         if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
             drafts = await captureAgent.extract(text, today: today, fallback: drafts)

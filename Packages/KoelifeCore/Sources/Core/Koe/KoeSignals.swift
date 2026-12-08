@@ -9,16 +9,19 @@ enum KoeSignals {
         let calendar: Calendar
     }
 
-    /// Runs every enabled check, in order of importance, while the budget lasts.
+    /// Proposals wait on a decision only the person can make, so the budget never holds them back.
+    static let proposals: Set<HeartbeatItem.Check> = [.bossOver, .shrink, .longDrift]
+
+    /// Runs every enabled check, in order of importance. Plain messages stop at the budget.
     static func run(_ state: inout LifeState, _ context: Context, trace: inout RunTrace, budget: Int) {
         let checks: [(HeartbeatItem.Check, (inout LifeState, Context) -> Sent?)] = [
             (.bossOver, bossOver), (.shrink, shrink), (.hiddenGoal, hiddenGoal), (.longDrift, longDrift),
             (.offBoss, offBoss), (.strongWeek, strongWeek),
         ]
         for (check, act) in checks where state.koe.isEnabled(check) {
-            guard state.koe.sent(on: context.today) < budget else {
-                trace.steps.append("Budget of \(budget) reached; held back the rest")
-                return
+            guard proposals.contains(check) || state.koe.sent(on: context.today) < budget else {
+                trace.steps.append("Budget of \(budget) reached: held back \(check.rawValue)")
+                continue
             }
             if let sent = act(&state, context) {
                 KoeRuntime.recordSend(sent, in: &state, trace: &trace, today: context.today)
@@ -73,8 +76,8 @@ enum KoeSignals {
         let hour = context.calendar.component(.hour, from: context.now)
         guard hour >= state.settings.morningBriefing.hour, hour < 15 else { return nil }
         let open = Agenda.open(for: context.today, in: state, calendar: context.calendar)
-        guard !open.isEmpty, !open.contains(where: { GameRules.serves($0.commitment, boss) }) else { return nil }
-        guard state.koe.signalsSent.insert("offboss|\(context.today.id)").inserted else { return nil }
+        guard !open.isEmpty, !open.contains(where: { GameRules.serves($0.commitment, boss) }),
+              state.koe.signalsSent.insert("offboss|\(context.today.id)").inserted else { return nil }
         let id = say(KoeVoice.offBoss(boss), in: &state, at: context.now)
         return Sent(kind: "offBoss", messageID: id, step: "Nothing today moves the boss fight: flagged it")
     }
@@ -100,8 +103,7 @@ enum KoeSignals {
     static func bossOver(_ state: inout LifeState, _ context: Context) -> Sent? {
         guard let boss = state.koe.game.boss, boss.result == nil else { return nil }
         let endsAt = TimeOfDay(hour: 19).on(boss.endsOn, calendar: context.calendar)
-        guard context.now >= endsAt else { return nil }
-        guard state.koe.signalsSent.insert("bossover|\(boss.id)").inserted else { return nil }
+        guard context.now >= endsAt, state.koe.signalsSent.insert("bossover|\(boss.id)").inserted else { return nil }
         let id = propose(.bossOver(bossID: boss.id), text: KoeVoice.bossOver(boss, in: state), in: &state, at: context.now)
         return Sent(kind: "bossOver", messageID: id, step: "Boss fight \"\(boss.title)\" ended: asked how it went")
     }

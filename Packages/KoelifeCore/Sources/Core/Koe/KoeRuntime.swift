@@ -78,6 +78,8 @@ public enum KoeRuntime {
         let days = [today.adding(days: -1, calendar: calendar), today]
         let due = days.flatMap { KoeClock.schedules(for: $0, in: state, calendar: calendar) }
             .filter { $0.fireAt <= now && $0.fireAt > now - deliveryWindow && !state.koe.delivered.contains($0.id) }
+            // A question about the moment goes stale: yesterday's interrupts and rule checks aren't replayed.
+            .filter { !isMomentary($0.task) || DayKey($0.fireAt, calendar: calendar) == today }
         for schedule in due {
             state.koe.delivered.insert(schedule.id)
             state.koe.schedules.removeAll { $0.id == schedule.id }
@@ -92,8 +94,10 @@ public enum KoeRuntime {
                 trace.steps.append("Skipped \(schedule.id): over today's budget")
                 continue
             }
-            let kind: ThreadMessage.Kind = if case let .interrupt(promptID) = schedule.task { .interrupt(promptID: promptID) }
-            else { .text }
+            var kind = ThreadMessage.Kind.text
+            if case let .interrupt(promptID) = schedule.task {
+                kind = .interrupt(promptID: promptID)
+            }
             let message = ThreadMessage(at: schedule.fireAt, author: .coach, text: schedule.text, kind: kind)
             state.thread.append(message)
             var step = "Delivered \(label(schedule.task))"
@@ -113,6 +117,13 @@ public enum KoeRuntime {
         state.koe.delivered = state.koe.delivered.filter { key in
             guard let match = key.range(of: #"\d{4}-\d{2}-\d{2}"#, options: .regularExpression) else { return true }
             return String(key[match]) >= cutoff
+        }
+    }
+
+    static func isMomentary(_ task: AgentSchedule.Job) -> Bool {
+        switch task {
+        case .interrupt, .ruleCheck: true
+        default: false
         }
     }
 

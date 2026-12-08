@@ -52,7 +52,6 @@ struct ProposalCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
     private func buttons(_ approval: Approval) -> some View {
         ForEach(Array(approval.options.enumerated()), id: \.offset) { index, option in
             Button(option) { choose(index) }
