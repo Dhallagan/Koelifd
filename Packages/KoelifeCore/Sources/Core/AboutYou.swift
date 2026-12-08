@@ -126,6 +126,7 @@ public enum AboutYouImport {
         let lines = fields.map { "\($0.0.rawValue.uppercased()): <\($0.1)>" }.joined(separator: "\n")
         let moves = (1 ... 3).map { _ in "- <time in the next 24 hours, like 7:30 am> — <one concrete action toward the year goal>" }
             .joined(separator: "\n")
+        let fence = String(repeating: "`", count: 3)
         return """
         I'm setting up Koelife, an app that helps me change my life and follows up on what I say I'll do. \
         Using everything you know about me from our past conversations and your memory, fill in the template below. \
@@ -139,12 +140,12 @@ public enum AboutYouImport {
         - Use only what you actually know. If you don't know something, write "Not sure".
         - Exactly three moves, each a time then a dash then the action.
 
-        ```
+        \(fence)
         \(lines)
         \(Heading.moves.rawValue.uppercased()):
         \(moves)
         \(endMarker)
-        ```
+        \(fence)
         """
     }()
 
@@ -154,8 +155,12 @@ public enum AboutYouImport {
         var lines: [Substring] = []
         for line in pasted.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n", omittingEmptySubsequences: false) {
             let bare = line.trimmingCharacters(in: .whitespaces)
-            if normalized(stripMarkers(bare)) == normalized(endMarker) { break }
-            if bare.hasPrefix("```") { continue }
+            if normalized(stripMarkers(bare)) == normalized(endMarker) {
+                break
+            }
+            if bare.hasPrefix(String(repeating: "`", count: 3)) {
+                continue
+            }
             lines.append(line)
         }
         let text = lines.joined(separator: "\n").trimmed
