@@ -36,12 +36,12 @@ public struct AboutYou: Codable, Sendable, Equatable {
             .map { AboutYouImport.stripMarkers(String($0)) }
             .filter { !$0.isEmpty }
         let becoming = AboutYouImport.oneLine(section(.becoming))
-        let wanting = AboutYouImport.oneLine(section(.wanting))
         let drifting = section(.drifting)
         let year = AboutYouImport.oneLine(section(.yearGoal))
         let month = AboutYouImport.oneLine(section(.monthProject))
         return Direction(
-            identity: becoming.isEmpty ? wanting : becoming,
+            // Only an explicit answer: a paragraph about what you want isn't an identity statement.
+            identity: AboutYouImport.identityStatement(becoming),
             vision: section(.wanting),
             antiVision: drifting.isEmpty ? section(.tolerating) : drifting,
             yearGoal: year.isEmpty ? (goals.first ?? "") : year,
@@ -116,7 +116,10 @@ public enum AboutYouImport {
             (Heading.monthProject, "The one project for this month that moves that goal. One line."),
             (Heading.inTheWay, "The patterns, fears and habits that keep stopping me."),
             (Heading.constraints, "What I care about too much to give up for any goal."),
-            (Heading.moves, "Exactly three concrete things I can do in the next 24 hours, one per line, each with a when."),
+            (
+                Heading.moves,
+                "Exactly three concrete things I can do in the next 24 hours, one per line, each ending with when, like \"Call mom by 6pm\"."
+            ),
         ]
         let body = headings.map { "## \($0.0.rawValue)\n\($0.1)" }.joined(separator: "\n\n")
         return """
@@ -181,6 +184,35 @@ public enum AboutYouImport {
     public static func oneLine(_ text: String) -> String {
         let first = text.split(whereSeparator: \.isNewline).map { stripMarkers(String($0)) }.first { !$0.isEmpty } ?? ""
         return first.trimmingCharacters(in: CharacterSet(charactersIn: "\"\u{201C}\u{201D}"))
+    }
+
+    /// "You are someone who ships" → "I am someone who ships"; empty stays empty.
+    public static func identityStatement(_ line: String) -> String {
+        var text = line.trimmed
+        guard !text.isEmpty else { return "" }
+        for (from, to) in [("You are ", "I am "), ("You're ", "I'm "), ("You\u{2019}re ", "I'm ")] where text.hasPrefix(from) {
+            text = to + text.dropFirst(from.count)
+        }
+        return text
+    }
+
+    /// The first sentence of a longer answer, for Koe's messages.
+    public static func firstSentence(_ text: String) -> String {
+        let line = oneLine(text)
+        guard let end = line.firstIndex(where: { ".!?".contains($0) }) else { return line }
+        return String(line[...end])
+    }
+
+    /// "12:30 pm — Choose one outcome" → "Choose one outcome at 12:30 pm", so the parser reads the
+    /// time as the check-in time instead of keeping it in the title.
+    public static func timeLast(_ move: String) -> String {
+        let pattern = #"^\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.))\s*[\u2014\u2013:\-]+\s*(.+)$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let match = regex.firstMatch(in: move, range: NSRange(move.startIndex..., in: move)),
+              let time = Range(match.range(at: 1), in: move),
+              let rest = Range(match.range(at: 2), in: move)
+        else { return move }
+        return "\(String(move[rest]).trimmed) at \(String(move[time]))"
     }
 
     /// Up to three moves from the moves section, with list markers removed.
@@ -309,14 +341,17 @@ public extension ResetFlow {
         let existing = Set(state.active.map { $0.title.trimmed.lowercased() })
         var drafts: [CommitmentParser.Draft] = []
         // A move can hold more than one action ("Write 500 words by 9pm and send the draft by 10pm"): keep each.
-        for move in about.moves {
+        for raw in about.moves {
+            let move = AboutYouImport.timeLast(raw)
             let parsed = parser.parse(move, today: today)
             let candidates = parsed.isEmpty
                 ? [CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)]
                 : parsed
             for var draft in candidates {
+                // "Next 24 hours": undated means today, or tomorrow when today's time has passed.
                 if case .once(nil) = draft.schedule {
-                    draft.schedule = .once(due: today)
+                    let late = draft.checkInTime.on(today, calendar: calendar) <= now
+                    draft.schedule = .once(due: late ? today.adding(days: 1, calendar: calendar) : today)
                 }
                 let key = draft.title.trimmed.lowercased()
                 guard !existing.contains(key), !drafts.contains(where: { $0.title.trimmed.lowercased() == key }) else { continue }
@@ -356,10 +391,9 @@ public extension ResetFlow {
             state.settings.onboardingDone = true
             var lines: [String] = []
             if !plan.direction.identity.isBlank {
-                lines
-                    .append(
-                        "Your AI says you're becoming this: \u{201C}\(plan.direction.identity.trimmed)\u{201D} That's the life we're building."
-                    )
+                lines.append("Who you're becoming: \u{201C}\(plan.direction.identity.trimmed)\u{201D}")
+            } else if !plan.direction.vision.isBlank {
+                lines.append("The life we're building: \(AboutYouImport.firstSentence(plan.direction.vision))")
             }
             lines.append(
                 created.isEmpty

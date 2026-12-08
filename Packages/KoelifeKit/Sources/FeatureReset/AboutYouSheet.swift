@@ -229,10 +229,8 @@ extension AboutYouSheet {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                // Older replies have no "becoming" part; then identity repeats the vision, so show it once.
-                if plan.direction.identity != plan.direction.vision {
-                    planRow("Who you're becoming", plan.direction.identity)
-                }
+                // Empty when the reply has no "becoming" part; planRow skips empty values.
+                planRow("Who you're becoming", plan.direction.identity)
                 planRow("The life you want", plan.direction.vision)
                 planRow("The life you refuse", plan.direction.antiVision)
                 planRow("This year", plan.direction.yearGoal)

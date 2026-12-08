@@ -79,7 +79,8 @@ struct ImportSetUpTests {
     @Test("Older replies fall back to the closest parts")
     func olderDirection() {
         let direction = AboutYou(text: olderReply, importedAt: at(2026, 12, 8)).direction
-        #expect(direction.identity == "Writing every morning.")
+        // No explicit "who you're becoming": no identity, rather than a paragraph about wants.
+        #expect(direction.identity.isEmpty)
         #expect(direction.yearGoal == "Launch the newsletter")
         #expect(direction.currentFocus == "Leave the job within a year")
     }
@@ -95,7 +96,7 @@ struct ImportSetUpTests {
         // "Tell one friend…" has no date: it's due today, the next 24 hours.
         #expect(state.commitments[2].schedule == .once(due: day(2026, 12, 8)))
         #expect(state.direction.yearGoal == "Earn $2k a month from writing.")
-        #expect(state.thread.first?.text.contains("I am someone who ships before I feel ready.") == true)
+        #expect(state.thread.first?.text.hasPrefix("Who you're becoming: \u{201C}I am someone who ships before I feel ready.") == true)
         #expect(state.thread.last?.kind == .added(commitmentIDs: created.map(\.id), undone: false))
     }
 
@@ -150,5 +151,43 @@ struct ImportSetUpTests {
         let about = AboutYou(text: reply, importedAt: at(2026, 12, 8, 10))
         #expect(about.section(.wanting) == "Writing every morning.")
         #expect(about.moves == ["Call mom by 6pm"])
+    }
+
+    @Test("A time written first becomes the check-in time; a time already past today means tomorrow")
+    func leadingTimes() {
+        #expect(AboutYouImport.timeLast("12:30 pm \u{2014} Choose one 90-day outcome") == "Choose one 90-day outcome at 12:30 pm")
+        #expect(AboutYouImport.timeLast("7:00 am - Train for 45 minutes") == "Train for 45 minutes at 7:00 am")
+        #expect(AboutYouImport.timeLast("Call mom by 6pm") == "Call mom by 6pm")
+        let about = AboutYou(text: """
+        ## Three moves for the next 24 hours
+        1. 12:30 pm \u{2014} Choose one 90-day outcome
+        2. 7:00 am \u{2014} Train for 45 minutes
+        """, importedAt: at(2026, 12, 8, 10))
+        let plan = ResetFlow.importPlan(about, for: LifeState(), at: at(2026, 12, 8, 10), calendar: utc)
+        #expect(plan.moves.count == 2)
+        #expect(plan.moves[0].title.hasPrefix("Choose one 90-day outcome"))
+        #expect(!plan.moves[0].title.contains("12:30"))
+        #expect(plan.moves[0].checkInTime == TimeOfDay(hour: 12, minute: 30))
+        #expect(plan.moves[0].schedule == .once(due: day(2026, 12, 8)))
+        #expect(plan.moves[1].checkInTime == TimeOfDay(hour: 7))
+        #expect(plan.moves[1].schedule == .once(due: day(2026, 12, 9)))
+    }
+
+    @Test("Identity is first person; without one, Koe quotes the first sentence of the vision")
+    func firstMessageWording() {
+        #expect(AboutYouImport.identityStatement("You are someone who ships.") == "I am someone who ships.")
+        #expect(AboutYouImport.identityStatement("I am calm.") == "I am calm.")
+        var state = LifeState()
+        let reply = """
+        ## The life you want
+        You want to be around ambitious people. You want customer-facing work and leadership.
+        ## Three moves for the next 24 hours
+        1. Call three decision-makers by 6pm
+        """
+        #expect(ResetFlow.importAboutYou(reply, into: &state, at: at(2026, 12, 8, 10)))
+        ResetFlow.setUpFromImport(&state, at: at(2026, 12, 8, 10), calendar: utc)
+        let first = state.thread.first?.text ?? ""
+        #expect(first.hasPrefix("The life we're building: You want to be around ambitious people.\n"))
+        #expect(!first.contains("Your AI says"))
     }
 }
