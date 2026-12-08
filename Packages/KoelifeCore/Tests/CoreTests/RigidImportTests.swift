@@ -110,4 +110,18 @@ struct RigidImportTests {
         #expect(commitment?.schedule == .once(due: day(2026, 12, 8)))
         #expect(state.commitments.count == 1)
     }
+
+    @Test("Only the leading time sets the check-in; a time inside the action stays text")
+    func leadingTimeWins() {
+        let draft = AboutYouImport.timedMoveDraft(
+            "12:30 pm \u{2014} Book a call for tomorrow at 9am",
+            at: at(2026, 12, 8, 10),
+            calendar: utc
+        )
+        #expect(draft?.title == "Book a call for tomorrow at 9am")
+        #expect(draft?.checkInTime == TimeOfDay(hour: 12, minute: 30))
+        #expect(draft?.schedule == .once(due: day(2026, 12, 8)))
+        #expect(AboutYouImport.timedMoveDraft("12 am \u{2014} Sleep", at: at(2026, 12, 8, 10), calendar: utc)?
+            .checkInTime == TimeOfDay(hour: 0))
+    }
 }

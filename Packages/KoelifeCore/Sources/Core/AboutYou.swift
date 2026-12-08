@@ -245,19 +245,27 @@ public enum AboutYouImport {
     /// A "time — action" move as one commitment at that time, due within the next 24 hours: today, or
     /// tomorrow when today's time has passed. Nil for any other kind of move.
     public static func timedMoveDraft(_ move: String, at now: Date, calendar: Calendar) -> CommitmentParser.Draft? {
-        guard let timed = leadingTime(move) else { return nil }
+        // Only the leading time sets the check-in; times or dates inside the action stay as text.
+        guard let timed = leadingTime(move), let time = clockTime(timed.time) else { return nil }
         let today = DayKey(now, calendar: calendar)
-        let parsed = CommitmentParser(calendar: calendar).parse(timeLast(move), today: today).last
-        var draft = CommitmentParser.Draft(
+        let late = time.on(today, calendar: calendar) <= now
+        return CommitmentParser.Draft(
             title: timed.action,
-            schedule: parsed?.schedule ?? .once(due: nil),
-            checkInTime: parsed?.checkInTime ?? .evening
+            schedule: .once(due: late ? today.adding(days: 1, calendar: calendar) : today),
+            checkInTime: time
         )
-        if case .once(nil) = draft.schedule {
-            let late = draft.checkInTime.on(today, calendar: calendar) <= now
-            draft.schedule = .once(due: late ? today.adding(days: 1, calendar: calendar) : today)
-        }
-        return draft
+    }
+
+    /// "12:30 pm", "7 am", "9:15 p.m." → a time of day.
+    static func clockTime(_ text: String) -> TimeOfDay? {
+        let lower = text.lowercased().replacingOccurrences(of: ".", with: "")
+        let isPM = lower.contains("pm")
+        let digits = lower.replacingOccurrences(of: "am", with: "").replacingOccurrences(of: "pm", with: "").trimmed
+        let parts = digits.split(separator: ":").map { Int($0.trimmingCharacters(in: .whitespaces)) }
+        guard let hour = parts.first ?? nil, (1 ... 12).contains(hour) else { return nil }
+        let minute = parts.count > 1 ? (parts[1] ?? 0) : 0
+        guard (0 ..< 60).contains(minute) else { return nil }
+        return TimeOfDay(hour: hour % 12 + (isPM ? 12 : 0), minute: minute)
     }
 
     /// "12:30 pm — Choose one outcome" → "Choose one outcome at 12:30 pm", so the parser reads the
