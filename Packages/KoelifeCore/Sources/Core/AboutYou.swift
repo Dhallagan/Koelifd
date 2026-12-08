@@ -214,7 +214,8 @@ public enum AboutYouImport {
         var candidate = stripMarkers(trimmedLine)
         var hadColon = false
         if let colon = candidate.firstIndex(of: ":") {
-            candidate = String(candidate[..<colon])
+            // "__The life you want__: …" leaves closing markers before the colon.
+            candidate = stripMarkers(String(candidate[..<colon]))
             hadColon = true
         }
         // Only the heading part is limited: "What gets in your way: <a long answer>" still counts.

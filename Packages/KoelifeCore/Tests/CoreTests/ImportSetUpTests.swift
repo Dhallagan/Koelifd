@@ -140,4 +140,15 @@ struct ImportSetUpTests {
             }
         }
     }
+
+    @Test("Underlined and bold headings with an inline answer still count")
+    func inlineMarkedHeadings() {
+        let reply = """
+        __The life you want__: Writing every morning.
+        **Three moves for the next 24 hours**: Call mom by 6pm
+        """
+        let about = AboutYou(text: reply, importedAt: at(2026, 12, 8, 10))
+        #expect(about.section(.wanting) == "Writing every morning.")
+        #expect(about.moves == ["Call mom by 6pm"])
+    }
 }
