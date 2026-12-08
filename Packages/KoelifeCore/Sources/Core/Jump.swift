@@ -122,7 +122,7 @@ public enum Jump {
 
     /// The check-in Koe will send for a first move, for the soft ask's preview.
     public static func checkInPreview(for draft: CommitmentParser.Draft) -> String {
-        let action = CheckInVoice.lowerFirst(draft.title.trimmed)
+        let action = CheckInVoice.lowerFirst(Voice.secondPerson(draft.title.trimmed))
         return "Did you \(action)\(draft.schedule.isRecurring ? " today" : "")?"
     }
 
@@ -167,7 +167,8 @@ public extension ResetFlow {
         state.settings.onboardingDone = true
 
         var lines: [String] = []
-        let wanted = Jump.sentence(Jump.options(wants, in: Jump.wants).map(\.phrase) + [ownWant])
+        // The picks are in the user's voice ("work for myself"); Koe says them back in its own.
+        let wanted = Voice.secondPerson(Jump.sentence(Jump.options(wants, in: Jump.wants).map(\.phrase) + [ownWant]))
         if !wanted.isEmpty {
             lines.append("You said you want to \(wanted). That's the life we're building.")
         }
