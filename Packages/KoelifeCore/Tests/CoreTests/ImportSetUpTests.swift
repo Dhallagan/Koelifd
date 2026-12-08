@@ -81,8 +81,8 @@ struct ImportSetUpTests {
         let direction = AboutYou(text: olderReply, importedAt: at(2026, 12, 8)).direction
         // No explicit "who you're becoming": no identity, rather than a paragraph about wants.
         #expect(direction.identity.isEmpty)
-        #expect(direction.yearGoal == "Launch the newsletter")
-        #expect(direction.currentFocus == "Leave the job within a year")
+        #expect(direction.yearGoal == "Launch the newsletter.")
+        #expect(direction.currentFocus == "Leave the job within a year.")
     }
 
     @Test("Before onboarding, Set up Koe finishes onboarding with the plan and a first message")
@@ -109,7 +109,7 @@ struct ImportSetUpTests {
         let created = ResetFlow.setUpFromImport(&state, at: at(2026, 12, 8, 10), calendar: utc)
         #expect(created.map(\.title) == ["Write 500 words"])
         #expect(state.direction.vision == "Writing every morning.")
-        #expect(state.direction.yearGoal == "Launch the newsletter")
+        #expect(state.direction.yearGoal == "Launch the newsletter.")
         #expect(state.thread.count == before + 2)
         #expect(state.thread[before].text.hasPrefix("Updated your plan from what your AI knows"))
         // Run twice: nothing new to add.

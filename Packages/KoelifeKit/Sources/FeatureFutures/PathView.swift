@@ -33,11 +33,9 @@ struct PathProjectRow: View {
             .accessibilityIdentifier("path.open")
         } else {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text(
-                    "Where do you want to be? Like \"I want to be an investor.\" Koe maps the jumps from where you are, then checks in on the next one."
-                )
-                .font(.notes)
-                .foregroundStyle(.secondary)
+                Text("Where do you want to be? Koe maps the jumps to get there.")
+                    .font(.notes)
+                    .foregroundStyle(.secondary)
                 Button("Map my path", systemImage: "plus", action: edit)
                     .font(.body.weight(.semibold))
                     .accessibilityIdentifier("path.map")

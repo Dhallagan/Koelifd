@@ -41,11 +41,12 @@ public struct AboutYou: Codable, Sendable, Equatable {
         let month = AboutYouImport.oneLine(section(.monthProject))
         return Direction(
             // Only an explicit answer: a paragraph about what you want isn't an identity statement.
-            identity: AboutYouImport.identityStatement(becoming),
-            vision: section(.wanting),
-            antiVision: drifting.isEmpty ? section(.tolerating) : drifting,
-            yearGoal: year.isEmpty ? (goals.first ?? "") : year,
-            currentFocus: month.isEmpty ? (goals.dropFirst().first ?? "") : month
+            // Each is condensed to one short line: these show as headlines, not paragraphs.
+            identity: AboutYouImport.brief(AboutYouImport.identityStatement(becoming)),
+            vision: AboutYouImport.brief(section(.wanting)),
+            antiVision: AboutYouImport.brief(drifting.isEmpty ? section(.tolerating) : drifting),
+            yearGoal: AboutYouImport.brief(year.isEmpty ? (goals.first ?? "") : year),
+            currentFocus: AboutYouImport.brief(month.isEmpty ? (goals.dropFirst().first ?? "") : month)
         )
     }
 }
@@ -114,12 +115,15 @@ public enum AboutYouImport {
             (Heading.now, "work, home, the people around me, what my days actually look like"),
             (Heading.tolerating, "the dull dissatisfaction I've learned to live with, the complaints I repeat but never act on"),
             (Heading.behavior, "judging by what I do, not what I say, and what I might be protecting myself from"),
-            (Heading.drifting, "an ordinary Tuesday five years from now if nothing changes"),
-            (Heading.wanting, "what I keep saying I want and what seems to light me up"),
+            (Heading.drifting, "where I end up in five years if nothing changes, in one line of 12 words or fewer"),
+            (Heading.wanting, "the life I want, in one line of 12 words or fewer"),
             (Heading.goals, "what I'm working on now and what I've said I want this year"),
-            (Heading.becoming, "one sentence I could live by, starting \"I am\""),
-            (Heading.yearGoal, "the single goal for the next 12 months that would change the most; pick one, don't list options"),
-            (Heading.monthProject, "the one project for this month that moves that goal"),
+            (Heading.becoming, "who I'm becoming, starting \"I am\", 12 words or fewer"),
+            (
+                Heading.yearGoal,
+                "the single goal for the next 12 months that would change the most, 12 words or fewer; pick one, don't list options"
+            ),
+            (Heading.monthProject, "the one project for this month that moves that goal, 12 words or fewer"),
             (Heading.inTheWay, "the patterns, fears and habits that keep stopping me"),
             (Heading.constraints, "what I care about too much to give up for any goal"),
         ]
@@ -136,9 +140,10 @@ public enum AboutYouImport {
         - Reply with only the template, filled in, inside one code block. Nothing before it, nothing after it.
         - Don't ask me questions, offer options or give advice outside the template.
         - Even if this chat already has earlier messages, start fresh and use this exact format.
-        - Keep every label exactly as written. Each answer goes on the same line as its label, one to three sentences.
+        - Keep every label exactly as written. Each answer goes on the same line as its label.
+        - Be short. Where a line asks for 12 words or fewer, stick to it; the rest get one or two sentences.
         - Use only what you actually know. If you don't know something, write "Not sure".
-        - Exactly three moves, each a time then a dash then the action.
+        - Exactly three moves, each a time then a dash then a short action.
 
         \(fence)
         \(lines)
@@ -221,6 +226,59 @@ public enum AboutYouImport {
             text = replacement + text.dropFirst(from.count)
         }
         return text
+    }
+
+    /// One short line from a long answer: the first sentence, without an
+    /// "On an ordinary Tuesday five years from now," lead-in, cut at a comma or "and" so it
+    /// stays under about `maxWords` words. Short text comes back unchanged.
+    public static func brief(_ text: String, maxWords: Int = 12) -> String {
+        var line = firstSentence(text).trimmed
+        guard !line.isEmpty else { return "" }
+        let setting = normalized(line)
+        let leadIns = ["on an ordinary tuesday", "in five years", "five years from now"]
+        if leadIns.contains(where: { setting.hasPrefix($0) }), let comma = line.firstIndex(of: ",") {
+            line = String(line[line.index(after: comma)...]).trimmed
+        }
+        line = cut(fixFirstPerson(line), maxWords: maxWords)
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ,;:\u{2014}\u{2013}-"))
+        guard let first = line.first else { return "" }
+        line = first.uppercased() + line.dropFirst()
+        if let last = line.last, !".!?".contains(last) {
+            line += "."
+        }
+        return line
+    }
+
+    /// The first `maxWords` words, ending at the last comma or " and " inside them when there is one.
+    private static func cut(_ line: String, maxWords: Int) -> String {
+        let words = line.split(separator: " ")
+        guard words.count > maxWords else { return line }
+        let head = words.prefix(maxWords).joined(separator: " ")
+        let breaks = [head.range(of: ",", options: .backwards), head.range(of: " and ", options: .backwards)]
+            .compactMap(\.self)
+            .filter { head.distance(from: head.startIndex, to: $0.lowerBound) > 20 }
+        guard let last = breaks.max(by: { $0.lowerBound < $1.lowerBound }) else { return head }
+        return String(head[..<last.lowerBound])
+    }
+
+    /// "what I starts" → "what I start": assistants turning "you" into "I" leave the verb behind.
+    /// Only common verbs, so words like "focus" are never touched.
+    static func fixFirstPerson(_ line: String) -> String {
+        let verbs = [
+            ("starts", "start"), ("finishes", "finish"), ("builds", "build"), ("ships", "ship"), ("says", "say"),
+            ("wants", "want"), ("needs", "need"), ("makes", "make"), ("does", "do"), ("cares", "care"),
+            ("creates", "create"), ("commits", "commit"), ("promises", "promise"), ("plans", "plan"), ("keeps", "keep"),
+        ]
+        var result = line
+        for (wrong, right) in verbs {
+            result = result.replacingOccurrences(of: " I \(wrong) ", with: " I \(right) ")
+                .replacingOccurrences(of: " I \(wrong),", with: " I \(right),")
+                .replacingOccurrences(of: " I \(wrong).", with: " I \(right).")
+        }
+        if let last = verbs.first(where: { result.hasSuffix(" I \($0.0)") }) {
+            result = String(result.dropLast(last.0.count)) + last.1
+        }
+        return result
     }
 
     /// The first sentence of a longer answer, for Koe's messages.

@@ -15,8 +15,9 @@ struct TwoPathsSection: View {
     }
 
     var body: some View {
-        ListHeading("Old you, new you")
+        // Without a path there is no chart; Your Path below has the one "Map my path" button.
         if let trajectory {
+            ListHeading("Old you, new you")
             Picker("How far ahead", selection: $horizon) {
                 Text("3 months").tag(Trajectory.Horizon.threeMonths)
                 Text("1 year").tag(Trajectory.Horizon.year)
@@ -37,13 +38,6 @@ struct TwoPathsSection: View {
                 .accessibilityIdentifier("futures.chart")
 
             PaceRows(trajectory: trajectory, antiVision: store.state.direction.antiVision, now: store.now, calendar: store.calendar)
-        } else {
-            // Your Path below has the one "Map my path" button; this just says what the chart will show.
-            Text("Map your path below to see two futures: where your jumps lead if you keep your word, and where autopilot leads.")
-                .font(.notes)
-                .foregroundStyle(.secondary)
-                .padding(.top, Theme.Spacing.s)
-                .accessibilityIdentifier("futures.chart.empty")
         }
     }
 }

@@ -43,7 +43,7 @@ public struct FuturesView: View {
                         .font(.notes)
                         .padding(.top, Theme.Spacing.s)
                     if !store.state.direction.identity.isEmpty {
-                        Label(store.state.direction.identity, systemImage: "star")
+                        Label(AboutYouImport.brief(store.state.direction.identity), systemImage: "star")
                             .font(.meta)
                             .foregroundStyle(.secondary)
                             .padding(.top, Theme.Spacing.xs)
@@ -108,7 +108,8 @@ public struct FuturesView: View {
     }
 
     private func headline(_ text: String, fallback: LocalizedStringResource) -> String {
-        text.isEmpty ? String(localized: fallback) : ResetSession.headline(text)
+        // One short line: the full answer lives in the reset and the import, not on this screen.
+        text.isEmpty ? String(localized: fallback) : AboutYouImport.brief(text)
     }
 }
 
