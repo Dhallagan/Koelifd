@@ -194,6 +194,32 @@ struct KoeSignalTests {
         #expect(state.koe.game.boss?.result == nil)
     }
 
+    @Test("Once a fight ends, the reset's focus doesn't come back as a new one")
+    func bossSeededOnce() {
+        var game = Game()
+        let direction = Direction(vision: "", antiVision: "", yearGoal: "", currentFocus: "Land the first client")
+        GameRules.seed(&game, from: direction, today: day(2026, 12, 2), calendar: utc)
+        #expect(game.boss != nil)
+        GameRules.end(&game, result: .won)
+        GameRules.seed(&game, from: direction, today: day(2026, 12, 3), calendar: utc)
+        #expect(game.boss == nil)
+    }
+
+    @Test("A corrected seed memory stays gone once forgotten")
+    func forgetCorrectedSeed() {
+        var state = started()
+        state.direction = Direction(vision: "My own studio", antiVision: "A desk job", yearGoal: "10 clients", currentFocus: "")
+        KoeSeeding.seed(&state.koe, from: state, at: at(2026, 12, 2, 9))
+        guard let entry = state.koe.memory.first(where: { $0.source == .seed }) else {
+            Issue.record("No seed memory")
+            return
+        }
+        state.koe.correct(entry.id, text: "Something truer", at: at(2026, 12, 2, 10))
+        state.koe.forget(entry.id)
+        KoeSeeding.seed(&state.koe, from: state, at: at(2026, 12, 2, 11))
+        #expect(!state.koe.memory.contains { $0.key == entry.key })
+    }
+
     @Test("Two quiet days: one message quoting the stakes, then Koe backs off")
     func silence() {
         var state = started()

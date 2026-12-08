@@ -77,7 +77,8 @@ public enum GameRules {
         if game.mission.isBlank {
             game.mission = direction.yearGoal.trimmed
         }
-        if game.boss == nil, !direction.currentFocus.isBlank {
+        // Only the very first fight comes from the reset; after that the person names each one.
+        if game.boss == nil, game.pastBosses.isEmpty, !direction.currentFocus.isBlank {
             game.boss = BossFight(
                 title: ResetSession.headline(direction.currentFocus, maxLength: 90), startsOn: today,
                 endsOn: defaultEnd(from: today, calendar: calendar)

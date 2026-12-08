@@ -84,10 +84,9 @@ public extension KoeAgentState {
     mutating func forget(_ id: UUID) {
         guard let entry = memory.first(where: { $0.id == id }) else { return }
         memory.removeAll { $0.id == id }
-        // A forgotten seed stays forgotten: re-seeding skips keys the person removed.
-        if entry.source == .seed {
-            forgottenKeys.insert(entry.key)
-        }
+        // Whatever the person removes stays removed: re-seeding skips these keys, including a
+        // seed they corrected first (a correction turns its source into feedback).
+        forgottenKeys.insert(entry.key)
     }
 
     /// Most recently confirmed first.
