@@ -40,6 +40,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.koelife.Koelife
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: App/Info.plist   # only the proxy keys; Xcode merges the generated ones
+        CODE_SIGN_ENTITLEMENTS: $(KOELIFE_ENTITLEMENTS)   # empty until push is set up (Secrets.xcconfig)
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Koelife

@@ -31,6 +31,7 @@ struct UserNotificationScheduler: NotificationScheduling {
             ),
             UNNotificationCategory(identifier: PlannedNotification.Category.interrupt.rawValue, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: PlannedNotification.Category.coach.rawValue, actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: PlannedNotification.Category.koe.rawValue, actions: [], intentIdentifiers: []),
         ]
     }
 

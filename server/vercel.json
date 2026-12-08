@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "koe-heartbeat": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/koe/heartbeat",
+      "requestMethod": "POST"
+    }
+  }
+}

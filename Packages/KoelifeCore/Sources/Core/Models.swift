@@ -251,6 +251,9 @@ public struct LifeState: Codable, Sendable, Equatable {
     /// What the person's own AI assistant knows about them, pasted in (spec 0004). Nil until imported.
     /// Optional so older saved data decodes unchanged.
     public var aboutYou: AboutYou?
+    /// The persistent agent (game, memory, schedules, traces, policy). Read it through `koe`.
+    /// Optional so older saved data decodes unchanged.
+    public var agentState: KoeAgentState?
 
     public init(
         version: Int = Self.currentVersion,
@@ -261,7 +264,8 @@ public struct LifeState: Codable, Sendable, Equatable {
         thread: [ThreadMessage] = [],
         coach: CoachMemory = CoachMemory(),
         path: PathMap? = nil,
-        aboutYou: AboutYou? = nil
+        aboutYou: AboutYou? = nil,
+        agentState: KoeAgentState? = nil
     ) {
         self.version = version
         self.commitments = commitments
@@ -272,6 +276,7 @@ public struct LifeState: Codable, Sendable, Equatable {
         self.coach = coach
         self.path = path
         self.aboutYou = aboutYou
+        self.agentState = agentState
     }
 
     public var active: [Commitment] {

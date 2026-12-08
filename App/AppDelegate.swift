@@ -8,8 +8,16 @@ import UserNotifications
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     /// Set by the app once the store exists. Responses that arrived earlier are applied then.
     var store: LifeStore? {
-        didSet { Task { await drainPending() } }
+        didSet {
+            Task { await drainPending() }
+            if let pushToken {
+                store?.setPushToken(pushToken)
+            }
+        }
     }
+
+    /// A push token that arrived before the store was set.
+    private var pushToken: String?
 
     /// Done / Tomorrow / Drop taps that came in before the store was set or loaded (cold launch).
     private var pending: [PendingResponse] = []
@@ -25,7 +33,30 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(UserNotificationScheduler.categories)
+        Heartbeat.register { [weak self] in self?.store }
         return true
+    }
+
+    // MARK: Push (Koe's server, ADR 0004)
+
+    func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+        pushToken = token
+        store?.setPushToken(token)
+    }
+
+    func application(_: UIApplication, didFailToRegisterForRemoteNotificationsWithError _: any Error) {
+        // No push entitlement yet (see Secrets.xcconfig): Koe keeps using local notifications.
+    }
+
+    /// A silent wake push from the server: run the heartbeat.
+    func application(_: UIApplication, didReceiveRemoteNotification _: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        guard let store else { return .noData }
+        if store.loadState != .ready {
+            await store.load()
+        }
+        await store.heartbeat()
+        return .newData
     }
 
     nonisolated func userNotificationCenter(
@@ -82,7 +113,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                 store.isDeepResetOpen = true
             }
         default:
-            store.refresh()
+            store.refresh(.notificationTapped)
         }
         // Background actions can be the last thing that runs before suspension.
         await store.flush()
@@ -97,7 +128,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             // "Tomorrow" means the day after the tap, even when answering an older notification.
             store.answer(.notToday, commitmentID: id, day: max(day, store.today))
         case UserNotificationScheduler.dropAction: store.answer(.dropped, commitmentID: id, day: day)
-        default: store.refresh()
+        default: store.refresh(.notificationTapped)
         }
     }
 }

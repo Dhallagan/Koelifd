@@ -8,6 +8,7 @@ State IDs are `feature.state` and match `App/Debug/StateSeeder.swift`. Launch an
 | Koe, the coach | [features/coach.md](features/coach.md) | 14 | live, not yet verified |
 | Two Futures | [features/futures.md](features/futures.md) | 4 | live, not yet verified |
 | Your Path | [features/path.md](features/path.md) | 5 | live, not yet verified |
+| Koe, the persistent agent | [features/koe.md](features/koe.md) | 4 | live, not yet verified |
 
 ## Global invariants (checked in every state)
 

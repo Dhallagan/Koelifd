@@ -12,6 +12,7 @@
             "coach.active", "coach.empty", "coach.no-ai", "coach.after-jump",
             "futures.active", "path.empty", "path.active", "path.claude",
             "jump.imported", "coach.about-you", "jump.first", "reset.before-onboarding",
+            "koe.agent",
         ]
 
         static func requestedState(in arguments: [String]) -> String {
@@ -88,8 +89,36 @@
                     morningIndex: 3,
                     answers: answers
                 )))
+            case "koe.agent": return seeded(koeAgentState())
             default: return seeded(LifeState())
             }
+        }
+
+        /// Koe running as a persistent agent (ADR 0004): a boss fight, a rule, memory, an interrupt
+        /// delivered today and a shrink proposal waiting. `coach.agent` opens Koe's settings.
+        private static func koeAgentState() -> LifeState {
+            var state = Samples.activeState(now: now)
+            let calendar = Calendar.current
+            let today = DayKey(now, calendar: calendar)
+            var koe = KoeAgentState()
+            GameRules.seed(&koe.game, from: state.direction, today: today, calendar: calendar)
+            koe.game.rules = [Rule(text: "No work after 10 PM", checkAt: TimeOfDay(hour: 21))]
+            koe.remember("Writes best before 9 AM.", key: "told.sample", scope: .user, source: .feedback, at: now)
+            koe.remember("You answer most around 12 PM, 7 PM.", key: "learned.hours", scope: .agent, source: .outcome, at: now)
+            koe.lastUserActivity = now.addingTimeInterval(-3600)
+            state.agentState = koe
+            state.thread.append(ThreadMessage(
+                at: now.addingTimeInterval(-2 * 3600), author: .coach,
+                text: "Am I moving toward the life I fear or the life I want?", kind: .interrupt(promptID: "in3")
+            ))
+            if let first = state.active.first {
+                let approval = Approval(kind: .shrink(commitmentID: first.id), createdAt: now)
+                state.koe.approvals.append(approval)
+                state.thread.append(ThreadMessage(
+                    at: now, author: .coach, text: KoeVoice.shrink(first, misses: 3), kind: .proposal(approvalID: approval.id)
+                ))
+            }
+            return state
         }
 
         @MainActor

@@ -1,0 +1,242 @@
+import AgentKit
+import Core
+import Foundation
+import Observation
+import os
+
+/// Koe's links to the outside: the model that words its messages, the server that pushes them
+/// while the app is closed, and this phone's push token.
+@MainActor
+@Observable
+public final class KoeServices {
+    public enum CloudStatus: Equatable {
+        /// No server set up in Secrets.local.xcconfig: Koe uses local notifications only.
+        case off
+        /// Server set up, waiting for iOS to hand over a push token.
+        case waitingForPush
+        case synced(Date)
+        case failed
+    }
+
+    let writer: KoeWriter?
+    let cloud: (any KoeCloudSyncing)?
+    let pushEnvironment: String
+    public internal(set) var pushToken: String?
+    public internal(set) var cloudStatus: CloudStatus
+    @ObservationIgnored var lastWrite: Date?
+    @ObservationIgnored var lastSnapshot: KoeCloudSnapshot?
+    @ObservationIgnored var working = false
+
+    public init(writer: KoeWriter? = nil, cloud: (any KoeCloudSyncing)? = nil, pushEnvironment: String = "production") {
+        self.writer = writer
+        self.cloud = cloud
+        self.pushEnvironment = pushEnvironment
+        cloudStatus = cloud == nil ? .off : .waitingForPush
+    }
+
+    /// Whether Claude can write Koe's messages in this build (server or direct key).
+    public var canUseClaude: Bool {
+        writer?.hasRemote ?? false
+    }
+
+    /// True once the server holds the plan and this phone's token: it sends Koe's messages by push.
+    var serverDelivers: Bool {
+        if case .synced = cloudStatus, pushToken != nil {
+            return true
+        }
+        return false
+    }
+}
+
+public extension LifeStore {
+    /// The background heartbeat (iOS app refresh or a wake push): the run is saved in the inbox
+    /// first, so if iOS cuts it off the next launch finishes it.
+    func heartbeat() async {
+        mutate(reschedule: false) { KoeRuntime.enqueue(.heartbeat, in: &$0, at: self.now) }
+        await flush()
+        mutate { KoeRuntime.drain(&$0, at: self.now, calendar: self.calendar) }
+        await writeAhead(force: true)
+        await syncCloud()
+        await flush()
+    }
+
+    /// iOS gave us a push token.
+    func setPushToken(_ token: String) {
+        agent.pushToken = token
+        Task { await syncCloud() }
+    }
+
+    // MARK: Proposals and conversation
+
+    /// The person tapped an option on one of Koe's proposals.
+    func decide(_ approvalID: UUID, option: Int) {
+        var openReset = false
+        mutate { openReset = KoeRuntime.decide(approvalID, option: option, in: &$0, at: self.now, calendar: self.calendar) }
+        if openReset {
+            openDeepReset()
+        }
+    }
+
+    /// Koe takes the message when it's waiting on its own question. Returns true if it did.
+    internal func koeTakes(_ text: String) -> Bool {
+        var handled = false
+        mutate {
+            handled = KoeRuntime.intercept(text, in: &$0, at: self.now, calendar: self.calendar)
+            if handled {
+                $0.koe.lastUserActivity = self.now
+            }
+        }
+        return handled
+    }
+
+    /// After a "Tomorrow" reason: remember it and book a follow-up for the morning.
+    internal func koeHeard(reason: String, for commitmentID: UUID) {
+        mutate {
+            KoeRuntime.afterReason(reason, for: commitmentID, in: &$0, at: self.now, calendar: self.calendar)
+            $0.koe.lastUserActivity = self.now
+        }
+    }
+
+    // MARK: Settings (governance)
+
+    func setKoePaused(_ paused: Bool) {
+        mutate { $0.koe.policy.paused = paused }
+        Task { await syncCloud() }
+    }
+
+    func setQuietHours(start: Int, end: Int) {
+        mutate {
+            $0.koe.policy.quietStart = TimeOfDay(hour: start)
+            $0.koe.policy.quietEnd = TimeOfDay(hour: end)
+        }
+        Task { await syncCloud() }
+    }
+
+    func setDailyBudget(_ budget: Int) {
+        mutate { $0.koe.policy.dailyBudget = min(max(budget, 1), 8) }
+    }
+
+    func setInterruptsPerDay(_ count: Int) {
+        mutate {
+            $0.koe.policy.interruptsPerDay = min(max(count, 0), 3)
+            $0.koe.interruptAdjustment = 0
+        }
+    }
+
+    func setClaudeWrites(_ enabled: Bool) {
+        mutate(reschedule: false) {
+            $0.koe.policy.claudeWrites = enabled
+            $0.koe.rewrites = [:]
+        }
+        Task { await writeAhead(force: true) }
+    }
+
+    func setCheck(_ check: HeartbeatItem.Check, enabled: Bool) {
+        mutate {
+            guard let index = $0.koe.heartbeat.firstIndex(where: { $0.check == check }) else { return }
+            $0.koe.heartbeat[index].enabled = enabled
+            $0.koe.heartbeat[index].note = ""
+        }
+    }
+
+    // MARK: Memory (feedback)
+
+    func forgetMemory(_ id: UUID) {
+        mutate(reschedule: false) { $0.koe.forget(id) }
+    }
+
+    func correctMemory(_ id: UUID, text: String) {
+        mutate(reschedule: false) { $0.koe.correct(id, text: text, at: self.now) }
+    }
+
+    func addMemory(_ text: String) {
+        mutate(reschedule: false) {
+            $0.koe.remember(text, key: "told.\(UUID().uuidString.prefix(8))", scope: .user, source: .feedback, at: self.now)
+        }
+    }
+
+    // MARK: The game
+
+    func updateGame(_ change: (inout Game) -> Void) {
+        mutate { state in
+            var game = state.koe.game
+            change(&game)
+            state.koe.game = game
+            state.koe.rewrites = [:]
+        }
+        Task { await syncCloud() }
+    }
+
+    func startBossFight(_ title: String, endsOn: DayKey) {
+        updateGame { GameRules.start(&$0, title: title, today: self.today, endsOn: endsOn, calendar: self.calendar) }
+    }
+
+    func toggleQuest(_ commitmentID: UUID) {
+        updateGame { game in
+            guard var boss = game.boss else { return }
+            if boss.quests.contains(commitmentID) {
+                boss.quests.remove(commitmentID)
+            } else {
+                boss.quests.insert(commitmentID)
+            }
+            game.boss = boss
+        }
+    }
+
+    // MARK: Plumbing
+
+    /// After a run: reword what's coming up and update the server, at most every 10 minutes.
+    internal func afterRun() {
+        guard !agent.working else { return }
+        if let last = agent.lastWrite, now.timeIntervalSince(last) < 600 {
+            return
+        }
+        Task {
+            await writeAhead(force: false)
+            await syncCloud()
+        }
+    }
+
+    /// Asks the model to reword the next day's messages in the person's voice. Keeps fixed wording on any failure.
+    internal func writeAhead(force: Bool) async {
+        guard let writer = agent.writer, state.settings.aiHelpEnabled, !agent.working else { return }
+        if !force, let last = agent.lastWrite, now.timeIntervalSince(last) < 600 {
+            return
+        }
+        let pending = KoeContext.pendingRewrites(in: state, from: now, calendar: calendar)
+        agent.lastWrite = now
+        guard !pending.isEmpty else { return }
+        agent.working = true
+        defer { agent.working = false }
+        let snapshot = state
+        let rewrites = await writer.rewrites(for: pending, in: snapshot)
+        guard !rewrites.isEmpty else { return }
+        mutate { $0.koe.rewrites.merge(rewrites) { _, new in new } }
+    }
+
+    /// Sends the server the next few days of Koe's messages, when it changed.
+    internal func syncCloud() async {
+        guard let cloud = agent.cloud, let token = agent.pushToken, loadState == .ready else { return }
+        let snapshot = KoeCloudSnapshot.make(
+            for: state,
+            deviceToken: token,
+            environment: agent.pushEnvironment,
+            from: now,
+            calendar: calendar
+        )
+        guard snapshot != agent.lastSnapshot else { return }
+        let wasDelivering = agent.serverDelivers
+        do {
+            try await cloud.sync(snapshot)
+            agent.lastSnapshot = snapshot
+            agent.cloudStatus = .synced(now)
+        } catch {
+            Logger(subsystem: "app.koelife", category: "koe").error("Sync failed: \(error.localizedDescription, privacy: .public)")
+            agent.cloudStatus = .failed
+        }
+        // Who sends Koe's messages changed: move them between local notifications and push.
+        if wasDelivering != agent.serverDelivers {
+            reschedule(askingPermission: false)
+        }
+    }
+}
