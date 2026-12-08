@@ -230,16 +230,23 @@ public enum AboutYouImport {
         return String(line[...end])
     }
 
-    /// "12:30 pm — Choose one outcome" → "Choose one outcome at 12:30 pm", so the parser reads the
-    /// time as the check-in time instead of keeping it in the title.
-    public static func timeLast(_ move: String) -> String {
+    /// "12:30 pm — Choose one outcome" → ("Choose one outcome", "12:30 pm"): the fixed template's
+    /// "time — action" form. Nil when the move doesn't start with a time.
+    public static func leadingTime(_ move: String) -> (action: String, time: String)? {
         let pattern = #"^\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.))\s*[\u2014\u2013:\-]+\s*(.+)$"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let match = regex.firstMatch(in: move, range: NSRange(move.startIndex..., in: move)),
               let time = Range(match.range(at: 1), in: move),
               let rest = Range(match.range(at: 2), in: move)
-        else { return move }
-        return "\(String(move[rest]).trimmed) at \(String(move[time]))"
+        else { return nil }
+        return (String(move[rest]).trimmed, String(move[time]))
+    }
+
+    /// "12:30 pm — Choose one outcome" → "Choose one outcome at 12:30 pm", so the parser reads the
+    /// time as the check-in time instead of keeping it in the title.
+    public static func timeLast(_ move: String) -> String {
+        guard let found = leadingTime(move) else { return move }
+        return "\(found.action) at \(found.time)"
     }
 
     /// Up to three moves from the moves section, with list markers removed.
@@ -368,13 +375,9 @@ public extension ResetFlow {
         let existing = Set(state.active.map { $0.title.trimmed.lowercased() })
         var drafts: [CommitmentParser.Draft] = []
         // A move can hold more than one action ("Write 500 words by 9pm and send the draft by 10pm"): keep each.
+        // A "time — action" move from the fixed template is one action at that time, even with an "and" in it.
         for raw in about.moves {
-            let move = AboutYouImport.timeLast(raw)
-            let parsed = parser.parse(move, today: today)
-            let candidates = parsed.isEmpty
-                ? [CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)]
-                : parsed
-            for var draft in candidates {
+            for var draft in moveDrafts(raw, parser: parser, today: today) {
                 // "Next 24 hours": undated means today, or tomorrow when today's time has passed.
                 if case .once(nil) = draft.schedule {
                     let late = draft.checkInTime.on(today, calendar: calendar) <= now
@@ -386,6 +389,15 @@ public extension ResetFlow {
             }
         }
         return ImportPlan(direction: about.direction, moves: drafts)
+    }
+
+    private static func moveDrafts(_ raw: String, parser: CommitmentParser, today: DayKey) -> [CommitmentParser.Draft] {
+        let move = AboutYouImport.timeLast(raw)
+        let parsed = parser.parse(move, today: today)
+        if let timed = AboutYouImport.leadingTime(raw), let last = parsed.last {
+            return [CommitmentParser.Draft(title: timed.action, schedule: last.schedule, checkInTime: last.checkInTime)]
+        }
+        return parsed.isEmpty ? [CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)] : parsed
     }
 
     /// "Set up Koe with this": writes the import's direction and adds its moves as commitments.
