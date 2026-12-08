@@ -17,6 +17,10 @@ final class KoelifeUITests: XCTestCase {
     @MainActor
     func testJumpReachesCoachInTaps() {
         let app = launch("reset.intro")
+        let start = app.buttons["welcome.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3))
+        start.tap()
+        XCTAssertTrue(app.buttons["jump.pick.ap.scroll"].waitForExistence(timeout: 3))
         app.buttons["jump.pick.ap.scroll"].tap()
         app.buttons["jump.next"].tap()
         XCTAssertTrue(app.buttons["jump.pick.w.make"].waitForExistence(timeout: 3))
@@ -30,11 +34,11 @@ final class KoelifeUITests: XCTestCase {
         XCTAssertTrue(app.textFields["coach.input"].waitForExistence(timeout: 3) || app.textViews["coach.input"].exists)
     }
 
-    /// "Copy this into ChatGPT or Claude" from the jump: copy, a too-short paste is refused (spec 0004).
+    /// "Copy this into ChatGPT or Claude" from the welcome: copy, a too-short paste is refused (spec 0004).
     @MainActor
     func testImportFromJumpRefusesShortPaste() {
         let app = launch("reset.intro")
-        let row = app.buttons["jump.import"]
+        let row = app.buttons["welcome.import"]
         XCTAssertTrue(row.waitForExistence(timeout: 3))
         row.tap()
         XCTAssertTrue(app.buttons["about.copy"].waitForExistence(timeout: 3))
@@ -56,6 +60,27 @@ final class KoelifeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["about.remove"].waitForExistence(timeout: 3))
         app.buttons["about.remove"].tap()
         XCTAssertTrue(app.buttons["about.copy"].waitForExistence(timeout: 3))
+    }
+
+    /// The jump's first question shows the import row without scrolling.
+    @MainActor
+    func testFirstQuestionShowsImportRow() {
+        let app = launch("jump.first")
+        let row = app.buttons["jump.import"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertTrue(row.isHittable)
+    }
+
+    /// A reset started before onboarding (an older build) used to have no way out but its last
+    /// screen. Quick start sets it aside and opens the jump; its answers wait for the coach.
+    @MainActor
+    func testResetBeforeOnboardingHasAWayOut() {
+        let app = launch("reset.before-onboarding")
+        let quick = app.buttons["reset.quickStart"]
+        XCTAssertTrue(quick.waitForExistence(timeout: 3))
+        quick.tap()
+        XCTAssertTrue(app.buttons["jump.pick.ap.scroll"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["reset.quickStart"].exists)
     }
 
     @MainActor

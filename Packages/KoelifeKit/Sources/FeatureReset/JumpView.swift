@@ -10,10 +10,18 @@ struct JumpView: View {
     let store: LifeStore
 
     enum Step: Int, CaseIterable {
-        case autopilot, wants, move, futures, checkIns
+        case welcome, autopilot, wants, move, futures, checkIns
     }
 
-    @State private var step: Step = .autopilot
+    init(store: LifeStore) {
+        self.store = store
+        // The welcome is for a first open. Someone who imported, set a reset aside, or was seeded
+        // past it goes straight to the first question.
+        let skipsWelcome = store.jumpSkipsWelcome || store.state.aboutYou != nil || store.state.reset != nil
+        _step = State(initialValue: skipsWelcome ? .autopilot : .welcome)
+    }
+
+    @State private var step: Step
     @State private var autopilot: [String] = []
     @State private var wants: [String] = []
     @State private var ownAutopilot = ""
@@ -22,6 +30,8 @@ struct JumpView: View {
     @State private var ownMove = ""
     @State private var showingOwnMove = false
     @State private var showingImport = false
+    /// The import was opened from the welcome, so closing it moves on to the first question.
+    @State private var importFromWelcome = false
 
     /// First-move suggestions: the import's moves first (spec 0004), then the picks'.
     private var suggestions: [String] {
@@ -42,6 +52,15 @@ struct JumpView: View {
     var body: some View {
         Group {
             switch step {
+            case .welcome:
+                WelcomeStep(
+                    start: { go(.autopilot) },
+                    importFromAI: {
+                        importFromWelcome = true
+                        showingImport = true
+                    },
+                    skip: { store.skipReset() }
+                )
             case .autopilot:
                 PickStep(
                     index: 0,
@@ -49,7 +68,8 @@ struct JumpView: View {
                     options: Jump.autopilot,
                     picks: $autopilot,
                     own: $ownAutopilot,
-                    showsHero: true,
+                    // The welcome carries the engraved hero, so the import row fits above the fold here.
+                    showsHero: false,
                     next: { go(.wants) },
                     back: nil,
                     skip: { store.skipReset() },
@@ -85,9 +105,16 @@ struct JumpView: View {
         .background(Theme.Colors.ground)
         .tint(Theme.Colors.accent)
         .sensoryFeedback(.selection, trigger: step)
-        .sheet(isPresented: $showingImport) {
+        .sheet(isPresented: $showingImport, onDismiss: afterImport) {
             AboutYouSheet(store: store)
         }
+    }
+
+    /// Closing the import opened from the welcome moves on to the first question.
+    private func afterImport() {
+        guard importFromWelcome else { return }
+        importFromWelcome = false
+        go(.autopilot)
     }
 
     private func go(_ next: Step) {
