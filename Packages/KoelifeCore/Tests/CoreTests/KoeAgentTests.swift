@@ -180,10 +180,12 @@ struct KoeSignalTests {
     @Test("An old boss-over card can't end the fight that replaced it")
     func staleBossCard() {
         var state = started()
-        state.koe.game.boss = BossFight(title: "First client", startsOn: day(2026, 11, 2), endsOn: day(2026, 12, 2))
+        let boss = BossFight(title: "First client", startsOn: day(2026, 11, 2), endsOn: day(2026, 12, 2))
+        let bossID = boss.id
+        state.koe.game.boss = boss
         KoeRuntime.handle(.tick, in: &state, at: at(2026, 12, 2, 20), calendar: utc)
-        guard let approval = state.koe.approvals.first(where: { $0.answer == nil }) else {
-            Issue.record("No proposal")
+        guard let approval = state.koe.approvals.first(where: { $0.kind == .bossOver(bossID: bossID) }) else {
+            Issue.record("No boss-over proposal")
             return
         }
         GameRules.start(&state.koe.game, title: "Ship the landing page", today: day(2026, 12, 3), calendar: utc)
