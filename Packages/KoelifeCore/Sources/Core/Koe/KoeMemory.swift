@@ -120,6 +120,10 @@ public enum KoeSeeding {
                 lines.append(("seed.import.\(index)", "\(section.heading.label): \(ResetSession.headline(section.text, maxLength: 200))"))
             }
         }
+        // Import details go when the import is forgotten or replaced by a shorter one; the
+        // person's own corrections (feedback) stay.
+        let imported = Set(lines.map(\.0).filter { $0.hasPrefix("seed.import.") })
+        agent.memory.removeAll { $0.source == .seed && $0.key.hasPrefix("seed.import.") && !imported.contains($0.key) }
         for (key, text) in lines where !text.isBlank && !agent.forgottenKeys.contains(key) {
             guard agent.memory.first(where: { $0.key == key })?.text != text.trimmed else { continue }
             agent.remember(text, key: key, scope: .user, source: .seed, at: now)

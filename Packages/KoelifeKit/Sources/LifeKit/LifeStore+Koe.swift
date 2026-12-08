@@ -26,6 +26,9 @@ public final class KoeServices {
     @ObservationIgnored var lastWrite: Date?
     @ObservationIgnored var lastSnapshot: KoeCloudSnapshot?
     @ObservationIgnored var working = false
+    /// One sync at a time; a change made meanwhile is sent right after, so the server ends on the latest state.
+    @ObservationIgnored var syncing = false
+    @ObservationIgnored var syncAgain = false
 
     public init(writer: KoeWriter? = nil, cloud: (any KoeCloudSyncing)? = nil, pushEnvironment: String = "production") {
         self.writer = writer
@@ -114,6 +117,7 @@ public extension LifeStore {
 
     func setDailyBudget(_ budget: Int) {
         mutate { $0.koe.policy.dailyBudget = min(max(budget, 1), 8) }
+        Task { await syncCloud() }
     }
 
     func setInterruptsPerDay(_ count: Int) {
@@ -121,6 +125,7 @@ public extension LifeStore {
             $0.koe.policy.interruptsPerDay = min(max(count, 0), 3)
             $0.koe.interruptAdjustment = 0
         }
+        Task { await syncCloud() }
     }
 
     func setClaudeWrites(_ enabled: Bool) {
@@ -137,6 +142,7 @@ public extension LifeStore {
             $0.koe.heartbeat[index].enabled = enabled
             $0.koe.heartbeat[index].note = ""
         }
+        Task { await syncCloud() }
     }
 
     // MARK: Memory (feedback)
@@ -216,6 +222,19 @@ public extension LifeStore {
 
     /// Sends the server the next few days of Koe's messages, when it changed.
     internal func syncCloud() async {
+        guard !agent.syncing else {
+            agent.syncAgain = true
+            return
+        }
+        agent.syncing = true
+        defer { agent.syncing = false }
+        repeat {
+            agent.syncAgain = false
+            await syncOnce()
+        } while agent.syncAgain
+    }
+
+    private func syncOnce() async {
         guard let cloud = agent.cloud, let token = agent.pushToken, loadState == .ready else { return }
         let snapshot = KoeCloudSnapshot.make(
             for: state,

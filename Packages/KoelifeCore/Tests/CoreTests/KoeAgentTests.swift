@@ -205,6 +205,36 @@ struct KoeSignalTests {
         #expect(game.boss == nil)
     }
 
+    @Test("Forgetting the import removes the memories copied from it")
+    func forgetImport() {
+        var state = started()
+        state.aboutYou = AboutYou(
+            text: "**1. Who you are now**\nA designer in Denver.\n\n**2. What you keep tolerating**\nEvenings on the phone.",
+            importedAt: at(2026, 12, 1)
+        )
+        KoeSeeding.seed(&state.koe, from: state, at: at(2026, 12, 2, 9))
+        #expect(state.koe.memory.contains { $0.key.hasPrefix("seed.import.") })
+        state.aboutYou = nil
+        KoeSeeding.seed(&state.koe, from: state, at: at(2026, 12, 2, 10))
+        #expect(!state.koe.memory.contains { $0.key.hasPrefix("seed.import.") })
+    }
+
+    @Test("A boss fight's end stays on the lock screen after the day's budget is spent")
+    func bossOverOutsideBudget() {
+        var state = started()
+        state.koe.policy.dailyBudget = 1
+        state.koe.game.boss = BossFight(title: "First client", startsOn: day(2026, 11, 2), endsOn: day(2026, 12, 2))
+        KoeRuntime.handle(.tick, in: &state, at: at(2026, 12, 2, 18), calendar: utc)
+        let plan = KoePlan.upcoming(for: state, from: at(2026, 12, 2, 18, 1), calendar: utc)
+        #expect(plan.contains {
+            if case .bossOver = $0.task {
+                true
+            } else {
+                false
+            }
+        })
+    }
+
     @Test("A corrected seed memory stays gone once forgotten")
     func forgetCorrectedSeed() {
         var state = started()
