@@ -55,7 +55,8 @@ public struct KoeWriter: Sendable {
     }
 
     private func viaRemote(_ schedule: AgentSchedule, in state: LifeState) async -> String? {
-        guard let remote, KoeContext.skills[KoeRuntime.label(schedule.task)] != nil else { return nil }
+        // A follow-up quotes the person's own reason, which never leaves the phone.
+        guard let remote, KoePlan.mayLeaveDevice(schedule), KoeContext.skills[KoeRuntime.label(schedule.task)] != nil else { return nil }
         let person = Self.person(from: state)
         let job = KoeRuntime.label(schedule.task)
         let draft = schedule.text

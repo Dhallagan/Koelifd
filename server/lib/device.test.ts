@@ -36,3 +36,8 @@ test("quiet hours follow the device's time zone", () => {
   assert.equal(needsWake(device, now), true);
   assert.equal(needsWake({ ...device, lastWake: "2026-12-08T17:00:00Z" }, now), false);
 });
+
+test("a development build pushes through the APNs sandbox", () => {
+  const device = parseDevice({ ...base, environment: "development" }, now)!;
+  assert.equal(device.environment, "sandbox");
+});

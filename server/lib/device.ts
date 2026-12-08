@@ -57,7 +57,7 @@ export function parseDevice(body: unknown, now: Date): Device | undefined {
     .filter((item): item is Item => item !== undefined);
   return {
     deviceToken,
-    environment: raw.environment === "sandbox" ? "sandbox" : "production",
+    environment: raw.environment === "sandbox" || raw.environment === "development" ? "sandbox" : "production",
     timeZone,
     paused: raw.paused === true,
     quietStart: hour(raw.quietStart, 22),

@@ -33,7 +33,8 @@ struct KoelifeApp: App {
         let environment = (info?["KoelifeApsEnvironment"] as? String).flatMap { $0.hasPrefix("$(") || $0.isEmpty ? nil : $0 }
         return KoeServices(
             writer: KoeWriter(onDevice: FoundationModelsProvider(), remote: remote), cloud: server,
-            pushEnvironment: environment ?? "production"
+            // The entitlement says "development"; APNs calls that endpoint "sandbox".
+            pushEnvironment: environment == "development" ? "sandbox" : environment ?? "production"
         )
     }
 

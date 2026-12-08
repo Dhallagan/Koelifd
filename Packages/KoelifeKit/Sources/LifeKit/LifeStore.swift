@@ -106,7 +106,9 @@ public final class LifeStore {
             loadState = .ready
             aiAvailable = await planAgent.isAvailable()
             pathAIAvailable = await pathAgent.isAvailable()
-            refresh(.opened)
+            // Loading isn't the person opening the app: a background launch loads too.
+            // The scene becoming active sends `.opened`.
+            refresh(.tick)
         } catch {
             logger.error("Load failed: \(error.localizedDescription, privacy: .public)")
             loadState = .failed(String(localized: "Couldn't open your data. Nothing was deleted."))
