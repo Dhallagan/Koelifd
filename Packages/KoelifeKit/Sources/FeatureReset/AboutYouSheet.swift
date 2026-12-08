@@ -47,9 +47,9 @@ public struct AboutYouSheet: View {
                         """,
                         systemImage: "lock"
                     )
-                        .font(.meta)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("about.privacy")
+                    .font(.meta)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("about.privacy")
                 }
                 .padding(Theme.Spacing.xl)
             }
