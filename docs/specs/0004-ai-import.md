@@ -15,7 +15,7 @@ People who use ChatGPT or Claude every day have already told them years of conte
 ## Not doing
 - No ChatGPT or OpenAI API, no account linking: the person copies and pastes.
 - No prefilling the reset's morning questions. The method says not to outsource that contemplation, and the import stays background.
-- Not sent to the Claude proxy for Your Path (ADR 0003 lists exactly what's sent; changing that needs a new privacy note).
+- The raw import is never sent to the Claude proxy. Once "Set up Koe with this" applies it, the vision, identity and year goal are the person's plan like any typed answer, and Map my path sends those three fields as ADR 0003 already lists; the sheet's privacy line (`about.privacy`) says so up front.
 - No share extension yet (a later step: share the reply straight from ChatGPT into Koelife).
 - Imported moves never appear on the share card.
 

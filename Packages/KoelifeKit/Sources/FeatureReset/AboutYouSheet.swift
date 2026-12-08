@@ -38,7 +38,15 @@ public struct AboutYouSheet: View {
                         promptCard
                         pasteArea
                     }
-                    Label("Stays on this iPhone. Koe reads it on device to help you plan.", systemImage: "lock")
+                    // Once applied, its vision, identity and year goal are your plan, and Map my path sends
+                    // those to Claude (ADR 0003). Say so here, not only on the path screen.
+                    Label(
+                        """
+                        Stays on this iPhone. Koe reads it on device to help you plan. If you set up Koe with it, \
+                        Map my path can send your vision, identity and year goal to Claude, as that screen says.
+                        """,
+                        systemImage: "lock"
+                    )
                         .font(.meta)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("about.privacy")
