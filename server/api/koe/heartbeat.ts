@@ -43,7 +43,7 @@ export async function POST(request: Request): Promise<Response> {
         await forgetDevice(id);
         continue;
       }
-      await noteWake(id, device, now);
+      await noteWake(id, now);
       if (result.ok) woken += 1;
     }
   }
