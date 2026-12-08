@@ -6,9 +6,11 @@ import Testing
 /// capitals, moves as "time — action". The persona is made up.
 @Suite("Fixed-format import replies")
 struct RigidImportTests {
+    private let fence = String(repeating: "`", count: 3)
+
     /// ChatGPT: a code block tagged "plaintext", then a follow-up question after the end marker.
-    private let chatGPT = """
-    ```plaintext
+    private var chatGPT: String { """
+    \(fence)plaintext
     WHO YOU ARE NOW: A senior product manager in Austin who builds side projects at night and rarely ships them.
     WHAT YOU KEEP TOLERATING: A role you've outgrown and a calendar run by other people's meetings.
     WHAT YOUR BEHAVIOR SAYS YOU WANT: Certainty before you commit. Research feels safer than launching.
@@ -25,14 +27,14 @@ struct RigidImportTests {
     - 6:00 pm — Write the pricing page and publish it unfinished
     - 7:00 am — Train for 45 minutes without changing your program
     END KOELIFE
-    ```
+    \(fence)
 
     Want me to turn this into a 90-day plan?
-    """
+    """ }
 
     /// Claude: a bare code block, curly apostrophes, en dashes, one part it isn't sure about.
-    private let claude = """
-    ```
+    private var claude: String { """
+    \(fence)
     WHO YOU ARE NOW: You lead a small design team and spend most evenings on client work you don\u{2019}t enjoy.
     WHAT YOU KEEP TOLERATING: Saying yes to every request.
     WHAT YOUR BEHAVIOR SAYS YOU WANT: Approval more than independence.
@@ -49,14 +51,14 @@ struct RigidImportTests {
     - 1 pm \u{2013} Decline one request you'd normally take
     - 8:30 pm \u{2013} Paint for 30 minutes before opening email
     END KOELIFE
-    ```
-    """
+    \(fence)
+    """ }
 
     @Test("A ChatGPT-shaped reply fills every part; the follow-up question after the block is dropped")
     func chatGPTReply() throws {
         let text = try #require(AboutYouImport.clean(chatGPT))
         #expect(!text.contains("90-day plan"))
-        #expect(!text.contains("```"))
+        #expect(!text.contains(fence))
         let about = AboutYou(text: text, importedAt: at(2026, 12, 8, 10))
         #expect(about.sections.count == AboutYouImport.Heading.allCases.count)
         #expect(about.moves.count == 3)
