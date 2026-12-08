@@ -278,6 +278,21 @@ struct KoeSignalTests {
         #expect(plan.contains { $0.id == followUp?.id })
         #expect(!plan.contains { $0.id.hasPrefix("interrupt-") })
     }
+
+    @Test("An alert the thread already showed stays with the server until its window passes")
+    func pendingAlertsKept() {
+        let state = started()
+        let due = KoeCloudSnapshot.Item(id: "interrupt-x", fireAt: at(2026, 12, 2, 10, 7), title: "Interrupt", body: "What am I avoiding?")
+        let old = KoeCloudSnapshot.Item(id: "interrupt-y", fireAt: at(2026, 12, 2, 7), title: "Interrupt", body: "Old")
+        let previous = KoeCloudSnapshot(
+            deviceToken: "t", environment: "sandbox", timeZone: "UTC", paused: false, quietStart: 22, quietEnd: 7, items: [due, old]
+        )
+        let next = KoeCloudSnapshot.make(
+            for: state, deviceToken: "t", environment: "sandbox", from: at(2026, 12, 2, 10, 8), calendar: utc, keeping: previous
+        )
+        #expect(next.items.contains(due))
+        #expect(!next.items.contains(old))
+    }
 }
 
 @Suite("Koe: memory, traces and dreaming")

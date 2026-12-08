@@ -25,6 +25,9 @@ public final class KoeServices {
     public internal(set) var cloudStatus: CloudStatus
     @ObservationIgnored var lastWrite: Date?
     @ObservationIgnored var lastSnapshot: KoeCloudSnapshot?
+    /// Set by the first successful sync. A later failed sync doesn't hand delivery back to the
+    /// phone: the server still holds the last snapshot and keeps sending it.
+    @ObservationIgnored var serverHasSnapshot = false
     @ObservationIgnored var working = false
     /// One sync at a time; a change made meanwhile is sent right after, so the server ends on the latest state.
     @ObservationIgnored var syncing = false
@@ -44,10 +47,7 @@ public final class KoeServices {
 
     /// True once the server holds the plan and this phone's token: it sends Koe's messages by push.
     var serverDelivers: Bool {
-        if case .synced = cloudStatus, pushToken != nil {
-            return true
-        }
-        return false
+        serverHasSnapshot && pushToken != nil
     }
 }
 
@@ -241,13 +241,15 @@ public extension LifeStore {
             deviceToken: token,
             environment: agent.pushEnvironment,
             from: now,
-            calendar: calendar
+            calendar: calendar,
+            keeping: agent.lastSnapshot
         )
         guard snapshot != agent.lastSnapshot else { return }
         let wasDelivering = agent.serverDelivers
         do {
             try await cloud.sync(snapshot)
             agent.lastSnapshot = snapshot
+            agent.serverHasSnapshot = true
             agent.cloudStatus = .synced(now)
         } catch {
             Logger(subsystem: "app.koelife", category: "koe").error("Sync failed: \(error.localizedDescription, privacy: .public)")

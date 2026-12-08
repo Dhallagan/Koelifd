@@ -9,6 +9,13 @@ public struct KoeCloudSnapshot: Codable, Sendable, Equatable {
         public var fireAt: Date
         public var title: String
         public var body: String
+
+        public init(id: String, fireAt: Date, title: String, body: String) {
+            self.id = id
+            self.fireAt = fireAt
+            self.title = title
+            self.body = body
+        }
     }
 
     public var deviceToken: String
@@ -20,12 +27,35 @@ public struct KoeCloudSnapshot: Codable, Sendable, Equatable {
     public var quietEnd: Int
     public var items: [Item]
 
+    public init(
+        deviceToken: String, environment: String, timeZone: String, paused: Bool, quietStart: Int, quietEnd: Int, items: [Item]
+    ) {
+        self.deviceToken = deviceToken
+        self.environment = environment
+        self.timeZone = timeZone
+        self.paused = paused
+        self.quietStart = quietStart
+        self.quietEnd = quietEnd
+        self.items = items
+    }
+
+    /// How late the server still sends a message (matches `dueItems` in `server/lib/device.ts`).
+    public static let deliveryWindow: TimeInterval = 2 * 3600
+
+    /// `previous` is the last snapshot the server accepted: its items that came due in the last
+    /// two hours are kept even if the phone already showed them in the thread, because only the
+    /// server can put them on the lock screen (it never sends an item twice).
     public static func make(
-        for state: LifeState, deviceToken: String, environment: String, from now: Date, calendar: Calendar
+        for state: LifeState, deviceToken: String, environment: String, from now: Date, calendar: Calendar,
+        keeping previous: Self? = nil
     ) -> Self {
-        let items = KoePlan.upcoming(for: state, from: now, days: 3, calendar: calendar)
+        let upcoming = KoePlan.upcoming(for: state, from: now, days: 3, calendar: calendar)
             .filter(KoePlan.mayLeaveDevice)
             .map { Item(id: $0.id, fireAt: $0.fireAt, title: $0.isInterrupt ? "Interrupt" : "Koe", body: $0.text) }
+        let pending = state.koe.policy.paused ? [] : (previous?.items ?? []).filter {
+            $0.fireAt <= now && $0.fireAt > now - deliveryWindow
+        }
+        let items = pending.filter { item in !upcoming.contains { $0.id == item.id } } + upcoming
         let policy = state.koe.policy
         return Self(
             deviceToken: deviceToken, environment: environment, timeZone: calendar.timeZone.identifier, paused: policy.paused,
