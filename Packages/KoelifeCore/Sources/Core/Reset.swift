@@ -18,6 +18,9 @@ public struct ResetSession: Codable, Sendable, Equatable {
     public var compression: String
     public var plan: PlanDraft
     public var finishedAt: Date?
+    /// When a reset started before onboarding was set aside for the 60-second jump. Optional so
+    /// files saved before it existed still decode; answers stay so the coach can continue it.
+    public var setAsideAt: Date?
 
     public init(
         startedAt: Date,
@@ -29,7 +32,8 @@ public struct ResetSession: Codable, Sendable, Equatable {
         blockers: String = "",
         compression: String = "",
         plan: PlanDraft = PlanDraft(),
-        finishedAt: Date? = nil
+        finishedAt: Date? = nil,
+        setAsideAt: Date? = nil
     ) {
         self.startedAt = startedAt
         self.phase = phase
@@ -41,6 +45,12 @@ public struct ResetSession: Codable, Sendable, Equatable {
         self.compression = compression
         self.plan = plan
         self.finishedAt = finishedAt
+        self.setAsideAt = setAsideAt
+    }
+
+    /// Started and not finished.
+    public var isUnderWay: Bool {
+        phase != .done
     }
 
     public var antiVisionText: String {
@@ -151,6 +161,13 @@ public enum ResetFlow {
         state.settings.onboardingDone = true
         CoachEngine.welcome(&state, created: created, at: now, calendar: calendar)
         return true
+    }
+
+    /// Sets a reset started before onboarding aside, so the front door opens on the 60-second jump.
+    /// Every answer stays; after the jump the coach offers to continue it.
+    public static func setAside(_ state: inout LifeState, at now: Date) {
+        guard !state.hasStarted, state.reset?.isUnderWay == true else { return }
+        state.reset?.setAsideAt = now
     }
 
     /// Skips the reset and goes straight to the coach.

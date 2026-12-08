@@ -195,6 +195,20 @@ public struct Direction: Codable, Sendable, Equatable {
         self.currentFocus = currentFocus
     }
 
+    /// These fields, with any non-blank field from `other` written over them.
+    public func filled(from other: Self) -> Self {
+        func pick(_ new: String, _ old: String) -> String {
+            new.isBlank ? old : new.trimmed
+        }
+        return Self(
+            identity: pick(other.identity, identity),
+            vision: pick(other.vision, vision),
+            antiVision: pick(other.antiVision, antiVision),
+            yearGoal: pick(other.yearGoal, yearGoal),
+            currentFocus: pick(other.currentFocus, currentFocus)
+        )
+    }
+
     public var isEmpty: Bool {
         identity.isBlank && vision.isBlank && antiVision.isBlank && yearGoal.isBlank && currentFocus.isBlank
     }
@@ -234,6 +248,9 @@ public struct LifeState: Codable, Sendable, Equatable {
     public var coach: CoachMemory
     /// The jumps from where you are to who you want to be. Nil until mapped.
     public var path: PathMap?
+    /// What the person's own AI assistant knows about them, pasted in (spec 0004). Nil until imported.
+    /// Optional so older saved data decodes unchanged.
+    public var aboutYou: AboutYou?
 
     public init(
         version: Int = Self.currentVersion,
@@ -243,7 +260,8 @@ public struct LifeState: Codable, Sendable, Equatable {
         reset: ResetSession? = nil,
         thread: [ThreadMessage] = [],
         coach: CoachMemory = CoachMemory(),
-        path: PathMap? = nil
+        path: PathMap? = nil,
+        aboutYou: AboutYou? = nil
     ) {
         self.version = version
         self.commitments = commitments
@@ -253,6 +271,7 @@ public struct LifeState: Codable, Sendable, Equatable {
         self.thread = thread
         self.coach = coach
         self.path = path
+        self.aboutYou = aboutYou
     }
 
     public var active: [Commitment] {
@@ -262,6 +281,13 @@ public struct LifeState: Codable, Sendable, Equatable {
     /// True once the user has finished a reset (or skipped it) and the coach is running.
     public var hasStarted: Bool {
         settings.onboardingDone
+    }
+
+    /// Before onboarding, the reset screens to show: nil means the front door (welcome and jump).
+    /// A reset that was set aside waits behind the jump; the coach continues it later.
+    public var resetPhaseBeforeOnboarding: ResetPhase? {
+        guard let reset, reset.isUnderWay, reset.setAsideAt == nil else { return nil }
+        return reset.phase
     }
 
     public func commitment(_ id: UUID) -> Commitment? {

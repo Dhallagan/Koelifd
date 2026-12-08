@@ -11,6 +11,7 @@
             "reset.intro", "reset.morning", "reset.day", "reset.evening",
             "coach.active", "coach.empty", "coach.no-ai", "coach.after-jump",
             "futures.active", "path.empty", "path.active", "path.claude",
+            "jump.imported", "coach.about-you", "jump.first", "reset.before-onboarding",
         ]
 
         static func requestedState(in arguments: [String]) -> String {
@@ -54,6 +55,39 @@
                 var state = Samples.activeState(now: now)
                 state.path = nil
                 return LifeStore.seeded(state, aiAvailable: false, usesClaude: true, now: now)
+            // The rest (and unknown ids, which get a fresh install) are below, to keep this switch small.
+            default: return otherStore(for: id)
+            }
+        }
+
+        /// Imports (spec 0004), the jump past its welcome and a reset from before onboarding; anything
+        /// else is a fresh install.
+        @MainActor
+        private static func otherStore(for id: String) -> LifeStore {
+            let about = AboutYou(text: Samples.aboutYou, importedAt: now)
+            switch id {
+            case "jump.imported":
+                // The jump after an import: the import row checked, its moves first.
+                return seeded(LifeState(aboutYou: about))
+            case "coach.about-you":
+                // The coach with an import saved; `coach.aboutYou` opens its summary.
+                var state = Samples.activeState(now: now)
+                state.aboutYou = about
+                return seeded(state)
+            case "jump.first":
+                // The jump's first question, past the welcome, with no import.
+                let store = seeded(LifeState())
+                store.jumpSkipsWelcome = true
+                return store
+            case "reset.before-onboarding":
+                // A full reset started before onboarding (an older build), stopped on morning question 4:
+                // `reset.quickStart` sets it aside for the jump.
+                let answers = ["av1": "A low hum of boredom.", "av2": "Same desk.", "av3": "Tired by 3pm."]
+                return seeded(LifeState(reset: ResetSession(
+                    startedAt: now.addingTimeInterval(-3 * 86400),
+                    morningIndex: 3,
+                    answers: answers
+                )))
             default: return seeded(LifeState())
             }
         }

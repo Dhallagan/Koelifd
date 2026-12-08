@@ -86,6 +86,18 @@ public enum Jump {
         return result
     }
 
+    /// The first-move list: up to two moves from the ChatGPT/Claude import (spec 0004) first, then
+    /// the suggestions for the picks, without repeats.
+    public static func moves(for wantIDs: [String], imported: [String]) -> [String] {
+        var result: [String] = []
+        for move in imported.map(\.trimmed).filter({ !$0.isEmpty }).prefix(2) + suggestedMoves(for: wantIDs)
+            where !result.contains(where: { $0.caseInsensitiveCompare(move) == .orderedSame })
+        {
+            result.append(move)
+        }
+        return result
+    }
+
     /// "a, b and c" from phrases.
     public static func sentence(_ phrases: [String]) -> String {
         let parts = phrases.map(\.trimmed).filter { !$0.isEmpty }
@@ -110,7 +122,7 @@ public enum Jump {
 
     /// The check-in Koe will send for a first move, for the soft ask's preview.
     public static func checkInPreview(for draft: CommitmentParser.Draft) -> String {
-        let action = CheckInVoice.lowerFirst(draft.title.trimmed)
+        let action = CheckInVoice.lowerFirst(Voice.secondPerson(draft.title.trimmed))
         return "Did you \(action)\(draft.schedule.isRecurring ? " today" : "")?"
     }
 
@@ -139,8 +151,10 @@ public extension ResetFlow {
         let move = firstMove.trimmed
         guard !move.isEmpty else { return false }
         let today = DayKey(now, calendar: calendar)
-        let drafts = CommitmentParser(calendar: calendar).parse(move, today: today)
-        let draft = drafts.first ?? CommitmentParser.Draft(title: move, schedule: .daily, checkInTime: .evening)
+        // An imported "12:30 pm — action" keeps its time and the whole action.
+        let draft = AboutYouImport.timedMoveDraft(move, at: now, calendar: calendar)
+            ?? CommitmentParser(calendar: calendar).parse(move, today: today).first
+            ?? CommitmentParser.Draft(title: move, schedule: .daily, checkInTime: .evening)
         let commitment = Commitment(title: draft.title, schedule: draft.schedule, checkInTime: draft.checkInTime, createdAt: now)
 
         let vision = Jump.newYou(wants, own: ownWant)
@@ -155,7 +169,8 @@ public extension ResetFlow {
         state.settings.onboardingDone = true
 
         var lines: [String] = []
-        let wanted = Jump.sentence(Jump.options(wants, in: Jump.wants).map(\.phrase) + [ownWant])
+        // The picks are in the user's voice ("work for myself"); Koe says them back in its own.
+        let wanted = Voice.secondPerson(Jump.sentence(Jump.options(wants, in: Jump.wants).map(\.phrase) + [ownWant]))
         if !wanted.isEmpty {
             lines.append("You said you want to \(wanted). That's the life we're building.")
         }

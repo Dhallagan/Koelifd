@@ -1,0 +1,11 @@
+What's new
+
+- A 60-second start. Pick where you are and where you want to be, choose one small first move, and Koe checks on it today.
+- Voice brain dump. Tap the mic and just talk; Koe turns what you say into things to do and follows up.
+- Use what ChatGPT or Claude knows about you. Copy one prompt into your AI, paste its answer back, and Koe uses it to plan your first moves. It stays on your iPhone, and you can redo or forget it any time from Koe's chat.
+
+What to test
+
+- Start fresh, tap "Use ChatGPT or Claude a lot?" on the first screen, and try the copy, send and paste steps.
+- After pasting, check that your AI's suggested moves show up first on "Your first move".
+- In Koe's chat, open "What your AI knows" from the card icon at the top and try Redo it and Forget it.

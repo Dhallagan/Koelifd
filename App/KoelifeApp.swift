@@ -129,6 +129,10 @@ struct RootView: View {
                                 .accessibilityIdentifier("reset.later")
                         }
                 }
+                // "What your AI knows": redo or forget the ChatGPT/Claude import (spec 0004).
+                .sheet(isPresented: Bindable(store).isAboutYouOpen) {
+                    AboutYouSheet(store: store)
+                }
             } else {
                 ResetView(store: store)
             }

@@ -83,6 +83,10 @@ public struct CoachView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("What your AI knows", systemImage: "person.text.rectangle") { store.isAboutYouOpen = true }
+                        .accessibilityIdentifier("coach.aboutYou")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Commitments", systemImage: "checklist") { showingCommitments = true }
                         .accessibilityIdentifier("coach.commitments")
                 }

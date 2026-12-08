@@ -16,6 +16,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 | `coach.thinking` | `coach.active`, send any message | "Reading" status tile (dark squircle, animating) with "Reading what you said" under the last message until Koe replies |
 | `coach.waiting` | `coach.active`, answer every open card | "Waiting · Back at <next check-in>" tile under the thread when a check-in is still due later today; none when nothing is left |
 | `coach.checkin.swiped` | `coach.active`, swipe a card left past 96 pt | Card slides out; row tagged "Tomorrow, <time>"; same outcome as `checkin.tomorrow`. Swipe right = `checkin.done` |
+| `coach.about-you` | `coach.about-you`, tap `coach.aboutYou` | Sheet "What your AI knows" shows the import's parts (`about.sections`) with `about.redo` and `about.remove`; Redo shows the prompt and paste field again; saving posts "Updated what I know about you" in the thread; Forget returns the sheet to the prompt |
 | `coach.commitments` | `coach.active`, tap `coach.commitments` | Today with streaks, Later, Practices with Add buttons |
 
 Note: evening review default is 8:30 PM, so at the seed clock (6:30 PM) the futures card isn't posted yet. To check it, change the seed clock or the review time.

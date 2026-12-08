@@ -5,6 +5,65 @@ import VoiceInput
 
 // MARK: Pieces
 
+/// The front door on a first open: the engraved well, the name, one line of what Koelife does,
+/// and two ways in. Our own words, never anyone else's name.
+struct WelcomeStep: View {
+    let start: () -> Void
+    let importFromAI: () -> Void
+    let skip: () -> Void
+
+    var body: some View {
+        ScrollView {
+            // The engraved well (App/Assets.xcassets/ResetHero). Fixed height with the image as an
+            // overlay, so the fill never widens the scroll content past the screen.
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: 380)
+                .overlay {
+                    Image("ResetHero").resizable().scaledToFill()
+                }
+                .clipped()
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Text("Koelife")
+                    .font(.system(.largeTitle, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("welcome.title")
+                Text("Two futures are in front of you. Pick one, and Koe holds you to it, one small move a day.")
+                    .font(.notes)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.top, Theme.Spacing.xxl)
+        }
+        .ignoresSafeArea(edges: .top)
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .safeAreaInset(edge: .bottom) {
+            BottomBar {
+                Button(action: start) {
+                    Text("Start your journey").frame(maxWidth: .infinity)
+                }
+                .inkButton()
+                .controlSize(.large)
+                .accessibilityIdentifier("welcome.start")
+                Button(action: importFromAI) {
+                    Label("Start with what ChatGPT or Claude knows", systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .accessibilityHint(Text("Copy a prompt to your AI and paste its answer here"))
+                .accessibilityIdentifier("welcome.import")
+                Button("Skip, I already know my plan", action: skip)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("reset.skip")
+            }
+        }
+        .background(Theme.Colors.ground)
+    }
+}
+
 /// One tap-to-pick question: chips, up to three, plus "Say it your way".
 struct PickStep: View {
     let index: Int
@@ -16,6 +75,9 @@ struct PickStep: View {
     let next: () -> Void
     let back: (() -> Void)?
     let skip: (() -> Void)?
+    /// "Let ChatGPT or Claude fill this in" (spec 0004); nil hides the row.
+    var importFromAI: (() -> Void)?
+    var hasImported = false
     @State private var showingOwn = false
 
     private var canGoOn: Bool {
@@ -63,6 +125,10 @@ struct PickStep: View {
                 if showingOwn {
                     OwnWords(text: $own, placeholder: "In your own words", id: "jump.own.\(index)")
                         .padding(.top, Theme.Spacing.l)
+                }
+                if let importFromAI {
+                    ImportRow(hasImported: hasImported, action: importFromAI)
+                        .padding(.top, Theme.Spacing.xl)
                 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
@@ -172,6 +238,43 @@ struct OwnWords: View {
                 .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
                 .accessibilityIdentifier(id)
         }
+    }
+}
+
+/// The jump's way in to the ChatGPT/Claude import: optional, under the chips, never in the way.
+struct ImportRow: View {
+    let hasImported: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                Image(systemName: hasImported ? "checkmark.circle.fill" : "sparkles")
+                    .foregroundStyle(Theme.Colors.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(hasImported ? "Koe read what your AI knows" : "Use ChatGPT or Claude a lot?")
+                        .font(.subheadline.weight(.semibold))
+                    Text(
+                        hasImported
+                            ? "Its moves for the next 24 hours are in your first-move list."
+                            : "Let it tell Koe what it already knows about you. About a minute."
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .padding(Theme.Spacing.l)
+            .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("jump.import")
     }
 }
 

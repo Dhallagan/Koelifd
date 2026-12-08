@@ -151,7 +151,8 @@ public enum Agenda {
 public enum CheckInVoice {
     /// "Apply for the Stripe job" → "Did you apply for the Stripe job?"
     public static func question(for item: Agenda.Item) -> String {
-        let action = lowerFirst(item.commitment.title.trimmed)
+        // "Spend one hour on my own thing" → "Did you spend one hour on your own thing today?"
+        let action = lowerFirst(Voice.secondPerson(item.commitment.title.trimmed))
         let today = item.commitment.schedule.isRecurring ? " today" : ""
         switch item.missedInARow {
         case 0:

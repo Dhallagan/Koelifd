@@ -33,6 +33,11 @@ public final class LifeStore {
     /// The full 1-day reset, opened from the coach after the 60-second jump ("go deeper").
     /// Not saved: a relaunch lands in the coach, which offers to continue.
     public var isDeepResetOpen = false
+    /// "What your AI knows" (spec 0004), opened from the coach's toolbar. Not saved.
+    public var isAboutYouOpen = false
+    /// Opens the jump on its first question instead of the welcome. Set for seeded states; the
+    /// welcome also steps aside on its own once there's an import or a reset to come back to.
+    public var jumpSkipsWelcome = false
 
     private let repository: any LifeRepository
     private let clock: any DateProviding
@@ -132,6 +137,13 @@ public final class LifeStore {
         mutate { $0.reset = ResetSession(startedAt: self.now) }
     }
 
+    /// Sets aside a reset started before onboarding (it had no way out but its last screen):
+    /// the jump opens, every answer stays, and the coach offers to continue it afterwards.
+    public func setResetAside() {
+        // Rescheduling drops the day's interrupts while the reset waits.
+        mutate { ResetFlow.setAside(&$0, at: self.now) }
+    }
+
     public func skipReset() {
         mutate { ResetFlow.skip(&$0, at: self.now, calendar: self.calendar) }
         refresh()
@@ -198,7 +210,7 @@ public final class LifeStore {
         isThinking = true
         defer { isThinking = false }
         do {
-            let suggestion = try await planAgent.suggest(for: session)
+            let suggestion = try await planAgent.suggest(for: session, about: state.aboutYou)
             updatePlan { plan in
                 if plan.identity.isEmpty {
                     plan.identity = suggestion.identity
@@ -460,7 +472,23 @@ public extension LifeStore {
     func openDeepReset() {
         if !deepResetInProgress {
             startReset()
+        } else if state.reset?.setAsideAt != nil {
+            // Picking a set-aside reset back up: its interrupts come back too.
+            mutate { $0.reset?.setAsideAt = nil }
         }
         isDeepResetOpen = true
+    }
+}
+
+extension LifeStore {
+    /// Reschedules, after asking for notification permission when `ask` is true (the first time
+    /// the coach starts, so check-ins can be delivered).
+    func reschedule(askingPermission ask: Bool) {
+        Task {
+            if ask {
+                _ = await notifications.requestAuthorization()
+            }
+            reschedule()
+        }
     }
 }

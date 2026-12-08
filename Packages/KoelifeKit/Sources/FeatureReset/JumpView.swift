@@ -10,10 +10,18 @@ struct JumpView: View {
     let store: LifeStore
 
     enum Step: Int, CaseIterable {
-        case autopilot, wants, move, futures, checkIns
+        case welcome, autopilot, wants, move, futures, checkIns
     }
 
-    @State private var step: Step = .autopilot
+    init(store: LifeStore) {
+        self.store = store
+        // The welcome is for a first open. Someone who imported, set a reset aside, or was seeded
+        // past it goes straight to the first question.
+        let skipsWelcome = store.jumpSkipsWelcome || store.state.aboutYou != nil || store.state.reset != nil
+        _step = State(initialValue: skipsWelcome ? .autopilot : .welcome)
+    }
+
+    @State private var step: Step
     @State private var autopilot: [String] = []
     @State private var wants: [String] = []
     @State private var ownAutopilot = ""
@@ -21,6 +29,14 @@ struct JumpView: View {
     @State private var pickedMove: String?
     @State private var ownMove = ""
     @State private var showingOwnMove = false
+    @State private var showingImport = false
+    /// The import was opened from the welcome, so closing it moves on to the first question.
+    @State private var importFromWelcome = false
+
+    /// First-move suggestions: the import's moves first (spec 0004), then the picks'.
+    private var suggestions: [String] {
+        Jump.moves(for: wants, imported: store.state.aboutYou?.moves ?? [])
+    }
 
     private var firstMove: String {
         let own = ownMove.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -29,13 +45,23 @@ struct JumpView: View {
 
     private var moveDraft: CommitmentParser.Draft? {
         guard !firstMove.isEmpty else { return nil }
-        return CommitmentParser(calendar: store.calendar).parse(firstMove, today: store.today).first
+        return AboutYouImport.timedMoveDraft(firstMove, at: store.now, calendar: store.calendar)
+            ?? CommitmentParser(calendar: store.calendar).parse(firstMove, today: store.today).first
             ?? CommitmentParser.Draft(title: firstMove, schedule: .daily, checkInTime: .evening)
     }
 
     var body: some View {
         Group {
             switch step {
+            case .welcome:
+                WelcomeStep(
+                    start: { go(.autopilot) },
+                    importFromAI: {
+                        importFromWelcome = true
+                        showingImport = true
+                    },
+                    skip: { store.skipReset() }
+                )
             case .autopilot:
                 PickStep(
                     index: 0,
@@ -43,10 +69,13 @@ struct JumpView: View {
                     options: Jump.autopilot,
                     picks: $autopilot,
                     own: $ownAutopilot,
-                    showsHero: true,
+                    // The welcome carries the engraved hero, so the import row fits above the fold here.
+                    showsHero: false,
                     next: { go(.wants) },
                     back: nil,
-                    skip: { store.skipReset() }
+                    skip: { store.skipReset() },
+                    importFromAI: { showingImport = true },
+                    hasImported: store.state.aboutYou != nil
                 )
             case .wants:
                 PickStep(
@@ -57,8 +86,8 @@ struct JumpView: View {
                     own: $ownWant,
                     showsHero: false,
                     next: {
-                        if pickedMove == nil || !Jump.suggestedMoves(for: wants).contains(pickedMove ?? "") {
-                            pickedMove = Jump.suggestedMoves(for: wants).first
+                        if pickedMove == nil || !suggestions.contains(pickedMove ?? "") {
+                            pickedMove = suggestions.first
                         }
                         go(.move)
                     },
@@ -77,6 +106,16 @@ struct JumpView: View {
         .background(Theme.Colors.ground)
         .tint(Theme.Colors.accent)
         .sensoryFeedback(.selection, trigger: step)
+        .sheet(isPresented: $showingImport, onDismiss: afterImport) {
+            AboutYouSheet(store: store)
+        }
+    }
+
+    /// Closing the import opened from the welcome moves on to the first question.
+    private func afterImport() {
+        guard importFromWelcome else { return }
+        importFromWelcome = false
+        go(.autopilot)
     }
 
     private func go(_ next: Step) {
@@ -99,14 +138,16 @@ struct JumpView: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, Theme.Spacing.s)
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Jump.suggestedMoves(for: wants), id: \.self) { move in
+                    ForEach(suggestions, id: \.self) { move in
                         let isOn = !showingOwnMove && pickedMove == move
                         Button {
                             showingOwnMove = false
                             pickedMove = move
                         } label: {
                             TodoRow(move, state: isOn ? .done : .open) {
-                                if let draft = CommitmentParser(calendar: store.calendar).parse(move, today: store.today).first {
+                                if let draft = AboutYouImport.timedMoveDraft(move, at: store.now, calendar: store.calendar)
+                                    ?? CommitmentParser(calendar: store.calendar).parse(move, today: store.today).first
+                                {
                                     Tag(draft.schedule.label, symbol: "repeat")
                                     Tag("\(draft.checkInTime)", symbol: "bell")
                                 }
@@ -163,13 +204,14 @@ struct JumpView: View {
     }
 
     /// The shared image carries only the app's own words (the picks and a suggested move), never
-    /// anything typed or spoken (state map: no user-written text on the share card).
+    /// anything typed, spoken or imported (state map: no user-written text on the share card).
     private var shareCard: JumpCard {
         JumpCard(
             identity: Jump.identity(wants),
             newYou: Jump.newYou(wants),
             oldYou: Jump.oldYou(autopilot),
-            firstMove: showingOwnMove ? "" : (moveDraft?.title ?? "")
+            // A move from the ChatGPT/Claude import is the person's own material too, so it stays off.
+            firstMove: showingOwnMove || !Jump.suggestedMoves(for: wants).contains(firstMove) ? "" : (moveDraft?.title ?? "")
         )
     }
 
