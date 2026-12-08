@@ -117,7 +117,8 @@ public enum NotificationPlanner {
 
     /// During reset day: the interrupt questions at the planned times.
     static func resetPlan(for state: LifeState, from now: Date) -> [PlannedNotification] {
-        guard let reset = state.reset, reset.phase == .day else { return [] }
+        // A reset set aside for the jump sends nothing until it's opened again from the coach.
+        guard let reset = state.reset, reset.phase == .day, reset.setAsideAt == nil else { return [] }
         return zip(reset.interruptTimes, Prompts.interrupts).compactMap { date, prompt in
             guard date > now, reset.interruptAnswers[prompt.id] == nil else { return nil }
             return PlannedNotification(

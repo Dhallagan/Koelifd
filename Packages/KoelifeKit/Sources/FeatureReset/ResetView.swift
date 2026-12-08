@@ -14,9 +14,15 @@ public struct ResetView: View {
         self.store = store
     }
 
+    /// After onboarding: the reset's own phase (the coach opened it). Before: the front door,
+    /// unless a reset is under way and hasn't been set aside for the jump.
+    private var phase: ResetPhase? {
+        store.state.hasStarted ? store.state.reset?.phase : store.state.resetPhaseBeforeOnboarding
+    }
+
     public var body: some View {
         Group {
-            switch store.state.reset?.phase {
+            switch phase {
             case nil, .done?:
                 if store.state.hasStarted {
                     ResetIntroView(store: store)
@@ -31,7 +37,19 @@ public struct ResetView: View {
                 EveningView(store: store)
             }
         }
-        .animation(.snappy, value: store.state.reset?.phase)
+        .overlay(alignment: .topTrailing) {
+            // A reset started before onboarding had no way out but its last screen. The coach's
+            // cover adds its own "Later" after onboarding, so this shows only before it.
+            if !store.state.hasStarted, phase != nil, phase != .done {
+                Button("Quick start") { store.setResetAside() }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, Theme.Spacing.xl)
+                    .padding(.top, Theme.Spacing.s)
+                    .accessibilityHint(Text("Sets this reset aside with your answers and opens the 60-second start"))
+                    .accessibilityIdentifier("reset.quickStart")
+            }
+        }
+        .animation(.snappy, value: phase)
         .tint(Theme.Colors.accent)
         .safeAreaInset(edge: .top) {
             if let error = store.saveError {
@@ -138,4 +156,14 @@ struct AnswerField: View {
     ResetView(store: .seeded(LifeState()))
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Welcome, dark, large text") {
+    WelcomeStep(start: {}, importFromAI: {}, skip: {})
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Reset started before onboarding: Quick start") {
+    ResetView(store: .seeded(LifeState(reset: ResetSession(startedAt: .now, morningIndex: 3))))
 }

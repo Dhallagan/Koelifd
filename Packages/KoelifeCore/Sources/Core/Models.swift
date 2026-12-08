@@ -269,6 +269,13 @@ public struct LifeState: Codable, Sendable, Equatable {
         settings.onboardingDone
     }
 
+    /// Before onboarding, the reset screens to show: nil means the front door (welcome and jump).
+    /// A reset that was set aside waits behind the jump; the coach continues it later.
+    public var resetPhaseBeforeOnboarding: ResetPhase? {
+        guard let reset, reset.isUnderWay, reset.setAsideAt == nil else { return nil }
+        return reset.phase
+    }
+
     public func commitment(_ id: UUID) -> Commitment? {
         commitments.first { $0.id == id }
     }
