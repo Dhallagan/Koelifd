@@ -212,8 +212,8 @@ public enum AboutYouImport {
     public static func identityStatement(_ line: String) -> String {
         var text = line.trimmed
         guard !text.isEmpty else { return "" }
-        for (from, to) in [("You are ", "I am "), ("You're ", "I'm "), ("You\u{2019}re ", "I'm ")] where text.hasPrefix(from) {
-            text = to + text.dropFirst(from.count)
+        for (from, replacement) in [("You are ", "I am "), ("You're ", "I'm "), ("You\u{2019}re ", "I'm ")] where text.hasPrefix(from) {
+            text = replacement + text.dropFirst(from.count)
         }
         return text
     }
