@@ -2,14 +2,14 @@ import Core
 import Foundation
 import Testing
 
+private let fence = String(repeating: "`", count: 3)
+
 /// Replies shaped like what ChatGPT and Claude return for the fixed template: a code block, labels in
 /// capitals, moves as "time — action". The persona is made up.
 @Suite("Fixed-format import replies")
 struct RigidImportTests {
-    private let fence = String(repeating: "`", count: 3)
-
     /// ChatGPT: a code block tagged "plaintext", then a follow-up question after the end marker.
-    private var chatGPT: String { """
+    private let chatGPT = """
     \(fence)plaintext
     WHO YOU ARE NOW: A senior product manager in Austin who builds side projects at night and rarely ships them.
     WHAT YOU KEEP TOLERATING: A role you've outgrown and a calendar run by other people's meetings.
@@ -30,10 +30,10 @@ struct RigidImportTests {
     \(fence)
 
     Want me to turn this into a 90-day plan?
-    """ }
+    """
 
     /// Claude: a bare code block, curly apostrophes, en dashes, one part it isn't sure about.
-    private var claude: String { """
+    private let claude = """
     \(fence)
     WHO YOU ARE NOW: You lead a small design team and spend most evenings on client work you don\u{2019}t enjoy.
     WHAT YOU KEEP TOLERATING: Saying yes to every request.
@@ -52,7 +52,7 @@ struct RigidImportTests {
     - 8:30 pm \u{2013} Paint for 30 minutes before opening email
     END KOELIFE
     \(fence)
-    """ }
+    """
 
     @Test("A ChatGPT-shaped reply fills every part; the follow-up question after the block is dropped")
     func chatGPTReply() throws {
