@@ -28,6 +28,26 @@ public struct AboutYou: Codable, Sendable, Equatable {
     public var moves: [String] {
         AboutYouImport.moves(in: section(.moves))
     }
+
+    /// Koe's direction from the import. Replies to the older prompt, without the last three
+    /// headings, fall back to the closest parts. Empty fields mean the reply didn't say.
+    public var direction: Direction {
+        let goals = section(.goals).split(whereSeparator: \.isNewline)
+            .map { AboutYouImport.stripMarkers(String($0)) }
+            .filter { !$0.isEmpty }
+        let becoming = AboutYouImport.oneLine(section(.becoming))
+        let wanting = AboutYouImport.oneLine(section(.wanting))
+        let drifting = section(.drifting)
+        let year = AboutYouImport.oneLine(section(.yearGoal))
+        let month = AboutYouImport.oneLine(section(.monthProject))
+        return Direction(
+            identity: becoming.isEmpty ? wanting : becoming,
+            vision: section(.wanting),
+            antiVision: drifting.isEmpty ? section(.tolerating) : drifting,
+            yearGoal: year.isEmpty ? (goals.first ?? "") : year,
+            currentFocus: month.isEmpty ? (goals.dropFirst().first ?? "") : month
+        )
+    }
 }
 
 public enum AboutYouImport {
@@ -45,6 +65,9 @@ public enum AboutYouImport {
         case drifting = "The life you're drifting into"
         case wanting = "The life you want"
         case goals = "Goals and projects"
+        case becoming = "Who you're becoming"
+        case yearGoal = "One goal for this year"
+        case monthProject = "This month's project"
         case inTheWay = "What gets in your way"
         case constraints = "What you won't sacrifice"
         case moves = "Three moves for the next 24 hours"
@@ -58,6 +81,9 @@ public enum AboutYouImport {
             case .drifting: "The life you're drifting into"
             case .wanting: "The life you want"
             case .goals: "Goals and projects"
+            case .becoming: "Who you're becoming"
+            case .yearGoal: "Your goal this year"
+            case .monthProject: "This month"
             case .inTheWay: "What gets in your way"
             case .constraints: "What you won't sacrifice"
             case .moves: "Three moves for today"
@@ -85,6 +111,9 @@ public enum AboutYouImport {
             (Heading.drifting, "If nothing changes for five years, describe an ordinary Tuesday."),
             (Heading.wanting, "What I keep saying I want, and what seems to light me up."),
             (Heading.goals, "What I'm working on now and what I've said I want this year."),
+            (Heading.becoming, "One sentence I could live by, in my words, starting \"I am\"."),
+            (Heading.yearGoal, "The one goal for this year that would change the most. One line."),
+            (Heading.monthProject, "The one project for this month that moves that goal. One line."),
             (Heading.inTheWay, "The patterns, fears and habits that keep stopping me."),
             (Heading.constraints, "What I care about too much to give up for any goal."),
             (Heading.moves, "Exactly three concrete things I can do in the next 24 hours, one per line, each with a when."),
@@ -148,6 +177,12 @@ public enum AboutYouImport {
         }
     }
 
+    /// The first line of a part, list markers removed and quotes around it dropped.
+    public static func oneLine(_ text: String) -> String {
+        let first = text.split(whereSeparator: \.isNewline).map { stripMarkers(String($0)) }.first { !$0.isEmpty } ?? ""
+        return first.trimmingCharacters(in: CharacterSet(charactersIn: "\"\u{201C}\u{201D}"))
+    }
+
     /// Up to three moves from the moves section, with list markers removed.
     public static func moves(in text: String) -> [String] {
         let lines = text.split(whereSeparator: \.isNewline)
@@ -159,7 +194,7 @@ public enum AboutYouImport {
     /// Context for an on-device agent: the parts that help plan, within `limit` characters.
     public static func agentContext(_ about: AboutYou?, limit: Int = 1200) -> String {
         guard let about else { return "" }
-        let wanted: [Heading] = [.now, .behavior, .wanting, .goals, .inTheWay, .constraints]
+        let wanted: [Heading] = [.now, .behavior, .wanting, .becoming, .goals, .yearGoal, .monthProject, .inTheWay, .constraints]
         var result = ""
         for section in about.sections where wanted.contains(section.heading) {
             let entry = section.heading.label.uppercased() + ": " + section.text.replacingOccurrences(of: "\n", with: " ")
@@ -252,6 +287,92 @@ public extension ResetFlow {
             state.thread.append(ThreadMessage(at: now, author: .coach, text: line))
         }
         return true
+    }
+
+    /// What "Set up Koe with this" would write: the direction and the moves as commitments.
+    struct ImportPlan: Sendable, Equatable {
+        public var direction: Direction
+        public var moves: [CommitmentParser.Draft]
+
+        /// Nothing the import would add.
+        public var isEmpty: Bool {
+            direction.isEmpty && moves.isEmpty
+        }
+    }
+
+    /// The plan for an import, without changing anything. A move with no date is due today
+    /// (the prompt asks for the next 24 hours); moves already in the list are left out.
+    static func importPlan(_ about: AboutYou, for state: LifeState, at now: Date, calendar: Calendar = .current) -> ImportPlan {
+        let today = DayKey(now, calendar: calendar)
+        let parser = CommitmentParser(calendar: calendar)
+        let existing = Set(state.active.map { $0.title.trimmed.lowercased() })
+        var drafts: [CommitmentParser.Draft] = []
+        for move in about.moves {
+            var draft = parser.parse(move, today: today).first
+                ?? CommitmentParser.Draft(title: move, schedule: .once(due: today), checkInTime: .evening)
+            if case .once(nil) = draft.schedule {
+                draft.schedule = .once(due: today)
+            }
+            let key = draft.title.trimmed.lowercased()
+            guard !existing.contains(key), !drafts.contains(where: { $0.title.trimmed.lowercased() == key }) else { continue }
+            drafts.append(draft)
+        }
+        return ImportPlan(direction: about.direction, moves: drafts)
+    }
+
+    /// "Set up Koe with this": writes the import's direction and adds its moves as commitments.
+    /// Before onboarding it finishes onboarding and Koe says hello with the plan; after, the
+    /// imported fields replace the old ones (blank ones keep what was there) and Koe says what
+    /// changed. Returns the commitments added; false-y (empty, nothing changed) without an import.
+    @discardableResult
+    static func setUpFromImport(_ state: inout LifeState, at now: Date, calendar: Calendar = .current) -> [Commitment] {
+        guard let about = state.aboutYou else { return [] }
+        let plan = importPlan(about, for: state, at: now, calendar: calendar)
+        let created = plan.moves.map {
+            Commitment(title: $0.title, schedule: $0.schedule, checkInTime: $0.checkInTime, createdAt: now)
+        }
+        let wasStarted = state.hasStarted
+        state.direction = state.direction.filled(from: plan.direction)
+        state.commitments += created
+        if wasStarted {
+            var line = "Updated your plan from what your AI knows"
+            line += created.isEmpty ? "." : ", and added \(created.count) thing\(created.count == 1 ? "" : "s") to check on."
+            if !plan.direction.identity.isBlank {
+                line += "\nRemember: \(plan.direction.identity.trimmed)"
+            }
+            state.thread.append(ThreadMessage(at: now, author: .coach, text: line))
+            if !created.isEmpty {
+                state.thread.append(ThreadMessage(
+                    at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)
+                ))
+            }
+        } else {
+            state.settings.onboardingDone = true
+            var lines: [String] = []
+            if !plan.direction.identity.isBlank {
+                lines
+                    .append(
+                        "Your AI says you're becoming this: \u{201C}\(plan.direction.identity.trimmed)\u{201D} That's the life we're building."
+                    )
+            }
+            lines.append(
+                created.isEmpty
+                    ? "Tell me the first thing you'll do and I'll hold you to it."
+                    : "I'll check in on these. Answer with Done, Tomorrow or Drop:"
+            )
+            for commitment in created {
+                lines.append("• \(commitment.title) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
+            }
+            state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
+            if !created.isEmpty {
+                state.thread.append(ThreadMessage(
+                    at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)
+                ))
+            }
+            // Today's first message; the morning briefing right under it would be a second hello.
+            state.coach.lastBriefing = DayKey(now, calendar: calendar)
+        }
+        return created
     }
 
     /// Forgets the import.

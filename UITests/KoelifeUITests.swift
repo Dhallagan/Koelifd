@@ -50,6 +50,30 @@ final class KoelifeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["about.notice"].waitForExistence(timeout: 3))
     }
 
+    /// The import sets Koe up: welcome → paste the answer → Use this → Set up Koe → the coach.
+    @MainActor
+    func testImportSetsUpKoe() {
+        let app = launch("reset.intro")
+        let start = app.buttons["welcome.import"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3))
+        start.tap()
+        let answer = app.textViews["about.answer"].exists ? app.textViews["about.answer"] : app.textFields["about.answer"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 3))
+        answer.tap()
+        answer.typeText(
+            "## The life you want\nWriting every morning.\n## Who you're becoming\nI am a writer who ships.\n"
+                + "## One goal for this year\nLaunch the newsletter.\n## Three moves for the next 24 hours\n1. Write 500 words by 9pm\n"
+        )
+        app.buttons["about.save"].tap()
+        let setUp = app.buttons["about.setUp"]
+        XCTAssertTrue(setUp.waitForExistence(timeout: 3))
+        if !setUp.isHittable {
+            app.swipeUp()
+        }
+        setUp.tap()
+        XCTAssertTrue(app.textFields["coach.input"].waitForExistence(timeout: 5) || app.textViews["coach.input"].exists)
+    }
+
     /// Redo it later from the coach: the saved parts show, and Forget it clears them.
     @MainActor
     func testAboutYouFromCoachCanBeForgotten() {

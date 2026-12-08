@@ -1,0 +1,125 @@
+import Core
+import Foundation
+import Testing
+
+@Suite("The ChatGPT/Claude import sets up Koe")
+struct ImportSetUpTests {
+    /// A reply to the current prompt, bold-numbered the way ChatGPT often writes headings.
+    private let reply = """
+    Here's an honest profile.
+
+    **1. Who you are now**
+    A designer in Denver who writes on the side.
+
+    **2. What you keep tolerating**
+    Evenings on your phone.
+
+    **3. The life you're drifting into**
+    Same desk at 45.
+
+    **4. The life you want**
+    Writing every morning and earning from your own work.
+
+    **5. Goals and projects**
+    - Launch the newsletter
+    - Leave the job within a year
+
+    **6. Who you're becoming**
+    "I am someone who ships before I feel ready."
+
+    **7. One goal for this year**
+    Earn $2k a month from writing.
+
+    **8. This month's project**
+    Publish four essays.
+
+    **9. Three moves for the next 24 hours**
+    1. Publish your oldest draft by 9pm
+    2. Put your phone in the kitchen at 9pm
+    3. Tell one friend about the newsletter
+    """
+
+    /// A reply to the older prompt: no becoming, year goal or month headings.
+    private let olderReply = """
+    ## The life you're drifting into
+    Same desk at 45.
+    ## The life you want
+    Writing every morning.
+    ## Goals and projects
+    1. Launch the newsletter
+    2. Leave the job within a year
+    ## Three moves for the next 24 hours
+    - Write 500 words by 9pm
+    """
+
+    @Test("The prompt asks for the three new headings")
+    func prompt() {
+        for heading in [AboutYouImport.Heading.becoming, .yearGoal, .monthProject] {
+            #expect(AboutYouImport.prompt.contains("## \(heading.rawValue)"))
+        }
+    }
+
+    @Test("Bold numbered headings parse, new ones included")
+    func parses() {
+        let about = AboutYou(text: reply, importedAt: at(2026, 12, 8))
+        #expect(about.sections.count == 9)
+        #expect(about.moves.count == 3)
+    }
+
+    @Test("The import maps to Koe's direction")
+    func direction() {
+        let direction = AboutYou(text: reply, importedAt: at(2026, 12, 8)).direction
+        #expect(direction.identity == "I am someone who ships before I feel ready.")
+        #expect(direction.vision == "Writing every morning and earning from your own work.")
+        #expect(direction.antiVision == "Same desk at 45.")
+        #expect(direction.yearGoal == "Earn $2k a month from writing.")
+        #expect(direction.currentFocus == "Publish four essays.")
+    }
+
+    @Test("Older replies fall back to the closest parts")
+    func olderDirection() {
+        let direction = AboutYou(text: olderReply, importedAt: at(2026, 12, 8)).direction
+        #expect(direction.identity == "Writing every morning.")
+        #expect(direction.yearGoal == "Launch the newsletter")
+        #expect(direction.currentFocus == "Leave the job within a year")
+    }
+
+    @Test("Before onboarding, Set up Koe finishes onboarding with the plan and a first message")
+    func setUpFresh() {
+        var state = LifeState()
+        #expect(ResetFlow.importAboutYou(reply, into: &state, at: at(2026, 12, 8, 10)))
+        let created = ResetFlow.setUpFromImport(&state, at: at(2026, 12, 8, 10), calendar: utc)
+        #expect(state.hasStarted)
+        #expect(created.count == 3)
+        #expect(state.commitments.count == 3)
+        // "Tell one friend…" has no date: it's due today, the next 24 hours.
+        #expect(state.commitments[2].schedule == .once(due: day(2026, 12, 8)))
+        #expect(state.direction.yearGoal == "Earn $2k a month from writing.")
+        #expect(state.thread.first?.text.contains("I am someone who ships before I feel ready.") == true)
+        #expect(state.thread.last?.kind == .added(commitmentIDs: created.map(\.id), undone: false))
+    }
+
+    @Test("After onboarding, it updates the direction and skips moves already in the list")
+    func setUpAgain() {
+        var state = started([Commitment(title: "Publish your oldest draft", createdAt: at(2026, 12, 1))])
+        state.direction = Direction(identity: "I am a writer.", vision: "Old vision", yearGoal: "Old goal")
+        ResetFlow.importAboutYou(olderReply, into: &state, at: at(2026, 12, 8, 10))
+        let before = state.thread.count
+        let created = ResetFlow.setUpFromImport(&state, at: at(2026, 12, 8, 10), calendar: utc)
+        #expect(created.map(\.title) == ["Write 500 words"])
+        #expect(state.direction.vision == "Writing every morning.")
+        #expect(state.direction.yearGoal == "Launch the newsletter")
+        #expect(state.thread.count == before + 2)
+        #expect(state.thread[before].text.hasPrefix("Updated your plan from what your AI knows"))
+        // Run twice: nothing new to add.
+        #expect(ResetFlow.setUpFromImport(&state, at: at(2026, 12, 8, 11), calendar: utc).isEmpty)
+    }
+
+    @Test("Blank imported fields keep what was there")
+    func filled() {
+        let old = Direction(identity: "I am a writer.", vision: "v", antiVision: "a", yearGoal: "y", currentFocus: "m")
+        #expect(old.filled(from: Direction(vision: "new v")) == Direction(
+            identity: "I am a writer.", vision: "new v", antiVision: "a", yearGoal: "y", currentFocus: "m"
+        ))
+    }
+}

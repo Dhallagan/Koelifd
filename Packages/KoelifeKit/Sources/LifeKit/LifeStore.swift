@@ -480,18 +480,15 @@ public extension LifeStore {
     }
 }
 
-// MARK: What your assistant knows (spec 0004)
-
-public extension LifeStore {
-    /// Saves a reply pasted from ChatGPT or Claude. Returns false when it's too short to be a profile.
-    @discardableResult
-    func importAboutYou(_ pasted: String) -> Bool {
-        var imported = false
-        mutate(reschedule: false) { imported = ResetFlow.importAboutYou(pasted, into: &$0, at: self.now) }
-        return imported
-    }
-
-    func removeAboutYou() {
-        mutate(reschedule: false) { ResetFlow.removeAboutYou(from: &$0) }
+extension LifeStore {
+    /// Reschedules, after asking for notification permission when `ask` is true (the first time
+    /// the coach starts, so check-ins can be delivered).
+    func reschedule(askingPermission ask: Bool) {
+        Task {
+            if ask {
+                _ = await notifications.requestAuthorization()
+            }
+            reschedule()
+        }
     }
 }

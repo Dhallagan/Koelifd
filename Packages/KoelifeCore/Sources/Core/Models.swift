@@ -195,6 +195,20 @@ public struct Direction: Codable, Sendable, Equatable {
         self.currentFocus = currentFocus
     }
 
+    /// These fields, with any non-blank field from `other` written over them.
+    public func filled(from other: Self) -> Self {
+        func pick(_ new: String, _ old: String) -> String {
+            new.isBlank ? old : new.trimmed
+        }
+        return Self(
+            identity: pick(other.identity, identity),
+            vision: pick(other.vision, vision),
+            antiVision: pick(other.antiVision, antiVision),
+            yearGoal: pick(other.yearGoal, yearGoal),
+            currentFocus: pick(other.currentFocus, currentFocus)
+        )
+    }
+
     public var isEmpty: Bool {
         identity.isBlank && vision.isBlank && antiVision.isBlank && yearGoal.isBlank && currentFocus.isBlank
     }

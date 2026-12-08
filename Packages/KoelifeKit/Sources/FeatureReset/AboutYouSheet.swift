@@ -172,6 +172,9 @@ public struct AboutYouSheet: View {
                     .font(.notes)
                     .foregroundStyle(.secondary)
             }
+            if let plan = store.importPlan, !plan.isEmpty {
+                setUpCard(plan)
+            }
             if sections.isEmpty {
                 Text(about.text)
                     .font(.footnote)
@@ -204,6 +207,73 @@ public struct AboutYouSheet: View {
             }
             .controlSize(.large)
         }
+    }
+}
+
+// MARK: Set up Koe
+
+extension AboutYouSheet {
+    /// "Koe will set up:" the direction and first moves the import gives, and the button that writes
+    /// them. Before onboarding it's the way in; after, it updates the plan.
+    func setUpCard(_ plan: ResetFlow.ImportPlan) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            Text("Koe will set up")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                // Older replies have no "becoming" part; then identity repeats the vision, so show it once.
+                if plan.direction.identity != plan.direction.vision {
+                    planRow("Who you're becoming", plan.direction.identity)
+                }
+                planRow("The life you want", plan.direction.vision)
+                planRow("The life you refuse", plan.direction.antiVision)
+                planRow("This year", plan.direction.yearGoal)
+                planRow("This month", plan.direction.currentFocus)
+            }
+            if !plan.moves.isEmpty {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text("Koe checks on").font(.subheadline.weight(.semibold))
+                    ForEach(plan.moves, id: \.title) { move in
+                        Label {
+                            Text("\(move.title) · \(move.schedule.label.lowercasedFirstLetter) at \(move.checkInTime)")
+                        } icon: {
+                            Image(systemName: "square")
+                        }
+                        .font(.footnote)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Button {
+                store.setUpFromImport()
+                dismiss()
+            } label: {
+                Text(store.state.hasStarted ? "Update Koe with this" : "Set up Koe with this").frame(maxWidth: .infinity)
+            }
+            .inkButton()
+            .controlSize(.large)
+            .accessibilityIdentifier("about.setUp")
+        }
+        .padding(Theme.Spacing.l)
+        .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
+    }
+
+    @ViewBuilder
+    private func planRow(_ title: LocalizedStringKey, _ value: String) -> some View {
+        if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(value).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+private extension String {
+    var lowercasedFirstLetter: String {
+        guard let first else { return self }
+        return first.lowercased() + dropFirst()
     }
 }
 
