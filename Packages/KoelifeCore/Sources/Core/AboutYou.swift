@@ -231,8 +231,16 @@ public enum AboutYouImport {
     /// The first sentence of a longer answer, for Koe's messages.
     public static func firstSentence(_ text: String) -> String {
         let line = oneLine(text)
-        guard let end = line.firstIndex(where: { ".!?".contains($0) }) else { return line }
-        return String(line[...end])
+        // A sentence ends at . ! or ? followed by a space, so "$2.5k" stays whole.
+        var index = line.startIndex
+        while index < line.endIndex {
+            let next = line.index(after: index)
+            if ".!?".contains(line[index]), next == line.endIndex || line[next].isWhitespace {
+                return String(line[...index])
+            }
+            index = next
+        }
+        return line
     }
 
     /// Up to three moves from the moves section, with list markers removed.

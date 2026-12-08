@@ -137,6 +137,7 @@ struct RigidImportTests {
             + "earning somewhat more money and solving other people's problems."
         #expect(AboutYouImport.brief(drifting) == "You could still be working in a large institution.")
         #expect(AboutYouImport.brief("Ship the app") == "Ship the app.")
+        #expect(AboutYouImport.brief("Earn $2.5k per month from writing. Then more.") == "Earn $2.5k per month from writing.")
         #expect(AboutYouImport.brief("") == "")
         #expect(AboutYouImport.brief("I focus on what I keeps") == "I focus on what I keep.")
     }
