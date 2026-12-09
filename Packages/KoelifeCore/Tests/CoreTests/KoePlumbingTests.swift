@@ -4,6 +4,17 @@ import Testing
 
 @Suite("Koe: notifications, harness and storage")
 struct KoePlumbingTests {
+    @Test("A repeat reset re-aims the game at the new answers")
+    func reconcile() {
+        var game = Game(stakes: "Old fear", win: "Old dream", mission: "Old goal")
+        GameRules.start(&game, title: "Old project", today: day(2026, 12, 1), calendar: utc)
+        let direction = Direction(vision: "A studio", antiVision: "A desk job", yearGoal: "10 clients", currentFocus: "First client")
+        GameRules.reconcile(&game, with: direction, today: day(2026, 12, 8), calendar: utc)
+        #expect(game.mission == "10 clients")
+        #expect(game.boss?.title == "First client")
+        #expect(game.pastBosses.last?.title == "Old project")
+    }
+
     @Test("Koe's messages reach the lock screen; the morning names today's quests")
     func lockScreen() {
         var state = started([Commitment(

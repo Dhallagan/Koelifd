@@ -86,6 +86,26 @@ public enum GameRules {
         }
     }
 
+    /// After a repeat reset: the stakes, win and mission follow the new answers, and a new month
+    /// focus becomes the boss fight (the old one is filed, unfinished).
+    public static func reconcile(_ game: inout Game, with direction: Direction, today: DayKey, calendar: Calendar) {
+        let stakes = ResetSession.headline(direction.antiVision, maxLength: 120)
+        let win = ResetSession.headline(direction.vision, maxLength: 120)
+        if !stakes.isBlank {
+            game.stakes = stakes
+        }
+        if !win.isBlank {
+            game.win = win
+        }
+        if !direction.yearGoal.isBlank {
+            game.mission = direction.yearGoal.trimmed
+        }
+        let focus = ResetSession.headline(direction.currentFocus, maxLength: 90)
+        if !focus.isBlank, game.boss?.title != focus {
+            start(&game, title: focus, today: today, calendar: calendar)
+        }
+    }
+
     /// The last day of this month, or of next month when fewer than 10 days are left.
     public static func defaultEnd(from today: DayKey, calendar: Calendar) -> DayKey {
         let date = today.date(calendar: calendar)

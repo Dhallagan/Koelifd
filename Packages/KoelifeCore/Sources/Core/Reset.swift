@@ -155,6 +155,10 @@ public enum ResetFlow {
             }
         }
         state.commitments += created
+        // A repeat reset replaces the direction Koe steers by (the first one seeds it on the next run).
+        if state.agentState != nil {
+            GameRules.reconcile(&state.koe.game, with: state.direction, today: today, calendar: calendar)
+        }
         session.phase = .done
         session.finishedAt = now
         state.reset = session

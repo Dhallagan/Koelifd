@@ -63,7 +63,7 @@ public struct KoeCloudSnapshot: Codable, Sendable, Equatable {
             .filter(KoePlan.mayLeaveDevice)
             .map(\.id))
         let pending = state.koe.policy.paused ? [] : (previous?.items ?? []).filter {
-            $0.fireAt <= now && $0.fireAt > now - deliveryWindow && still.contains($0.id)
+            $0.fireAt <= now && $0.fireAt > now - deliveryWindow && (still.contains($0.id) || silenceStillDue($0, in: state))
         }
         let items = pending.filter { item in !upcoming.contains { $0.id == item.id } } + upcoming
         let policy = state.koe.policy
@@ -71,5 +71,12 @@ public struct KoeCloudSnapshot: Codable, Sendable, Equatable {
             deviceToken: deviceToken, environment: environment, timeZone: calendar.timeZone.identifier, paused: policy.paused,
             quietStart: policy.quietStart.hour, quietEnd: policy.quietEnd.hour, items: items
         )
+    }
+
+    /// Delivering a silence check to the thread marks it sent, so `KoeClock` stops listing it; it
+    /// is still due on the lock screen unless the check was turned off or the person came back.
+    static func silenceStillDue(_ item: Item, in state: LifeState) -> Bool {
+        item.id.hasPrefix("silence-") && state.koe.isEnabled(.silence) && state.koe.delivered.contains(item.id)
+            && (state.koe.lastUserActivity ?? .distantPast) < item.fireAt
     }
 }
