@@ -123,7 +123,9 @@ public extension CoachEngine {
 
 public extension GameRules {
     /// Days of the fight so far (through `today`) with at least one quest done, out of days elapsed.
-    static func daysHit(_ boss: BossFight, in state: LifeState, through today: DayKey, calendar: Calendar = .current) -> (hit: Int, elapsed: Int) {
+    static func daysHit(
+        _ boss: BossFight, in state: LifeState, through today: DayKey, calendar: Calendar = .current
+    ) -> (hit: Int, elapsed: Int) {
         let last = min(today, boss.endsOn)
         guard boss.startsOn <= last else { return (0, 0) }
         var hitDays = Set<DayKey>()
