@@ -297,8 +297,8 @@ struct GoalBar: View {
                 .foregroundStyle(urgent ? Theme.Colors.deadline : .secondary)
             ProgressView(value: min(max(progress, 0), 1))
                 .tint(Theme.Colors.accent)
-                .padding(.trailing, 72)
         }
+        .padding(.trailing, 72)
         .accessibilityElement(children: .combine)
     }
 }
