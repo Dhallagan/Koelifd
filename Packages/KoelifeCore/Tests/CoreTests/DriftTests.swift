@@ -89,4 +89,31 @@ struct DriftTests {
         #expect(record.hit == 2)
         #expect(record.elapsed == 4)
     }
+
+    @Test("The score keeps counting past the chart's window")
+    func longHistory() throws {
+        var write = Commitment(title: "Write", schedule: .daily, createdAt: at(2025, 1, 1, 6))
+        write.checkInTime = TimeOfDay(hour: 7)
+        var cursor = day(2025, 1, 1)
+        let today = day(2026, 12, 9)
+        while cursor <= today {
+            write.history.append(CheckIn(day: cursor, outcome: .done, at: cursor.date(calendar: utc)))
+            cursor = cursor.adding(days: 1, calendar: utc)
+        }
+        let drift = try #require(Drift.make(started([write]), today: today, calendar: utc))
+        #expect(drift.days.count == Drift.maxDays)
+        #expect(drift.score == write.history.count)
+    }
+
+    @Test("A one-off missed Monday and done Wednesday still shows as missed on Monday")
+    func missedThenDone() {
+        var apply = Commitment(title: "Apply", schedule: .once(due: day(2026, 12, 7)), createdAt: at(2026, 12, 1))
+        apply.history = [CheckIn(day: day(2026, 12, 9), outcome: .done, at: at(2026, 12, 9, 18))]
+        apply.status = .done
+        apply.endedAt = at(2026, 12, 9, 18)
+        let state = started([apply])
+        #expect(Drift.missed(on: day(2026, 12, 7), in: state, calendar: utc).map(\.title) == ["Apply"])
+        #expect(Drift.missed(on: day(2026, 12, 9), in: state, calendar: utc).isEmpty)
+        #expect(Drift.missed(on: day(2026, 12, 6), in: state, calendar: utc).isEmpty)
+    }
 }

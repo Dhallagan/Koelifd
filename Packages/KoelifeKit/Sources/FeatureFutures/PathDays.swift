@@ -94,7 +94,8 @@ struct DayTodos: View {
         let answered = store.state.commitments.compactMap { commitment in
             commitment.checkIn(on: day).map { (commitment, $0.outcome) }
         }
-        let missed = Agenda.items(for: day, in: store.state, calendar: store.calendar).filter { $0.answeredToday == nil }
+        // Rebuilt for that day, so finishing something later doesn't erase the day it was missed.
+        let missed = Drift.missed(on: day, in: store.state, calendar: store.calendar)
         ListHeading(heading)
         if answered.isEmpty, missed.isEmpty {
             Text("Nothing was due.").font(.notes).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s)
@@ -109,8 +110,8 @@ struct DayTodos: View {
                 }
             }
         }
-        ForEach(missed) { item in
-            TodoRow(item.commitment.title, state: .open) {
+        ForEach(missed) { commitment in
+            TodoRow(commitment.title, state: .open) {
                 Tag(String(localized: "Missed"), symbol: "flag.fill", color: Theme.Colors.deadline)
             }
         }
