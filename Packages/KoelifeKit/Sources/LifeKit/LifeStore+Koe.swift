@@ -216,7 +216,15 @@ public extension LifeStore {
         agent.working = true
         defer { agent.working = false }
         let snapshot = state
-        let rewrites = await writer.rewrites(for: pending, in: snapshot)
+        let written = await writer.rewrites(for: pending, in: snapshot)
+        // The state may have moved on while the model ran (a new boss fight, a switched writer):
+        // keep only rewrites whose draft is still exactly what Koe would send now.
+        guard state.koe.policy.claudeWrites == snapshot.koe.policy.claudeWrites else { return }
+        let current = KoeContext.pendingRewrites(in: state, from: now, calendar: calendar)
+        let rewrites = written.filter { id, _ in
+            guard let draft = pending.first(where: { $0.id == id })?.text else { return false }
+            return current.contains { $0.id == id && $0.text == draft }
+        }
         guard !rewrites.isEmpty else { return }
         // The writer uses Claude (egress-safe fields only) or the on-device model for the whole batch.
         let fromClaude = snapshot.koe.policy.claudeWrites && writer.hasRemote
