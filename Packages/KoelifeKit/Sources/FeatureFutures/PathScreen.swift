@@ -150,14 +150,23 @@ struct DriftChart: View {
         drift.today.adding(days: Self.aheadDays, calendar: calendar).date(calendar: calendar)
     }
 
-    private var leadIn: Date {
-        drift.startedOn.adding(days: -Self.leadInDays, calendar: calendar).date(calendar: calendar)
+    /// More than a year in, the chart shows the last year and the start is off the left edge.
+    private var isTruncated: Bool {
+        (drift.days.first?.day ?? drift.startedOn) > drift.startedOn
     }
 
-    /// Starts at zero the day before you started, so the line visibly leaves autopilot.
+    private var leadIn: Date {
+        let first = drift.days.first?.day ?? drift.startedOn
+        return first.adding(days: isTruncated ? -1 : -Self.leadInDays, calendar: calendar).date(calendar: calendar)
+    }
+
+    /// Starts the day before the first shown day at the score carried into it: zero on day one, so
+    /// the line visibly leaves autopilot.
     private var record: [Point] {
-        let first = drift.days.first.map { $0.day.adding(days: -1, calendar: calendar).date(calendar: calendar) } ?? start
-        return [Point(date: first, value: 0)] + drift.days.map { Point(date: $0.day.date(calendar: calendar), value: Double($0.total)) }
+        guard let first = drift.days.first else { return [] }
+        let dayBefore = first.day.adding(days: -1, calendar: calendar).date(calendar: calendar)
+        let before = Point(date: dayBefore, value: Double(first.total - first.net))
+        return [before] + drift.days.map { Point(date: $0.day.date(calendar: calendar), value: Double($0.total)) }
     }
 
     private var slips: [Point] {
@@ -195,12 +204,16 @@ struct DriftChart: View {
             .annotation(position: .top, alignment: .trailing, spacing: 2) {
                 Text(destination).font(.caption2.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
             }
-            PointMark(x: .value("Date", start), y: .value("Points", 0))
-                .symbol { Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9) }
-                .annotation(position: .bottom, alignment: .leading, spacing: 4) {
-                    Text("You left \(start.formatted(.dateTime.month(.abbreviated).day()))")
-                        .font(.caption2.weight(.semibold)).foregroundStyle(ink)
-                }
+            if !isTruncated {
+                PointMark(x: .value("Date", start), y: .value("Points", 0))
+                    .symbol {
+                        Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9)
+                    }
+                    .annotation(position: .bottom, alignment: .leading, spacing: 4) {
+                        Text("You left \(start.formatted(.dateTime.month(.abbreviated).day()))")
+                            .font(.caption2.weight(.semibold)).foregroundStyle(ink)
+                    }
+            }
             ForEach(slips) { point in
                 PointMark(x: .value("Date", point.date), y: .value("Points", point.value))
                     .foregroundStyle(Theme.Colors.deadline)
