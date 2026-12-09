@@ -58,6 +58,12 @@ public extension KoeAgentState {
     mutating func remember(_ text: String, key: String, scope: MemoryEntry.Scope, source: MemoryEntry.Source, at now: Date) {
         let text = text.trimmed
         guard !text.isEmpty else { return }
+        // What the person removed stays removed; only they can bring it back.
+        if source == .feedback {
+            forgottenKeys.remove(key)
+        } else if forgottenKeys.contains(key) {
+            return
+        }
         if let index = memory.firstIndex(where: { $0.key == key }) {
             if memory[index].isPinned, source != .feedback {
                 return

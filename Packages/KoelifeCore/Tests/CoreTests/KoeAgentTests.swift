@@ -303,6 +303,11 @@ struct KoeMemoryTests {
         agent.remember("Writes at night", key: "habit", scope: .user, source: .feedback, at: at(2026, 12, 1))
         agent.remember("Writes in the morning", key: "habit", scope: .user, source: .discovery, at: at(2026, 12, 2))
         #expect(agent.memory.first { $0.key == "habit" }?.text == "Writes at night")
+        if let habit = agent.memory.first(where: { $0.key == "habit" }) {
+            agent.forget(habit.id)
+        }
+        agent.remember("Writes in the morning", key: "habit", scope: .user, source: .discovery, at: at(2026, 12, 3))
+        #expect(!agent.memory.contains { $0.key == "habit" })
 
         var state = started()
         state.direction.identity = "I am a builder."
@@ -351,6 +356,9 @@ struct KoeMemoryTests {
         #expect(!state.koe.memory.contains { $0.key == "old" })
         #expect(state.koe.memory.contains { $0.key == "pinned" })
         #expect(KoeClock.schedules(for: day(2026, 12, 3), in: state, calendar: utc).count(where: \.isInterrupt) == 1)
+        // Dreaming again over the same traces never stops interrupts altogether.
+        KoeDreaming.dream(&state, at: at(2026, 12, 3, 4), calendar: utc)
+        #expect(KoeClock.schedules(for: day(2026, 12, 4), in: state, calendar: utc).count(where: \.isInterrupt) == 1)
     }
 }
 

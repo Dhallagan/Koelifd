@@ -96,7 +96,9 @@ public enum KoeClock {
         if let reset = state.reset, reset.phase == .day, reset.setAsideAt == nil {
             return []
         }
-        let count = min(max(koe.policy.interruptsPerDay + koe.interruptAdjustment, 0), 3)
+        // Backing off never goes below one a day: an interrupt is how Koe learns it may send more.
+        let wanted = koe.policy.interruptsPerDay
+        let count = wanted == 0 ? 0 : min(max(wanted + koe.interruptAdjustment, 1), 3)
         guard count > 0 else { return [] }
         var random = SeededRandom(seed: UInt64(day.year * 10000 + day.month * 100 + day.day))
         let hours = interruptHours(count: count, preferred: koe.preferredHours, random: &random)
