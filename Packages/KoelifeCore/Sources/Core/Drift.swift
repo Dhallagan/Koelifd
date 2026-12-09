@@ -64,22 +64,85 @@ public struct Drift: Sendable, Equatable {
         return started.map { DayKey($0, calendar: calendar) }
     }
 
-    /// The drift up to `today`, or nil before there's anything to measure.
+    /// The drift up to `today`, or nil before there's anything to measure. The score counts every day
+    /// since you started; only the last `maxDays` are kept for the chart.
+    ///
+    /// Counted straight from each commitment's history (no agenda rebuilds), so it stays fast with a
+    /// long record. It matches `TwoFutures.on`: answers count whatever the status now, and a
+    /// commitment finished or dropped later was still open on the days before it ended.
     public static func make(_ state: LifeState, today: DayKey, calendar: Calendar = .current) -> Self? {
         guard let start = startDay(of: state, calendar: calendar), start <= today else { return nil }
+        var kept: [DayKey: Int] = [:]
+        var slipped: [DayKey: Int] = [:]
+        for commitment in state.commitments {
+            let outcomes = outcomesByDay(commitment)
+            for (day, outcome) in outcomes where day >= start && day <= today {
+                switch outcome {
+                case .done: kept[day, default: 0] += 1
+                case .notToday: slipped[day, default: 0] += 1
+                case .dropped: break
+                }
+            }
+            // Days that passed with it still open. Today's open ones aren't missed yet.
+            let ended = endDay(commitment, calendar: calendar)
+            var day = max(Agenda.firstAskDay(commitment, calendar: calendar), start)
+            while day < today, ended.map({ day < $0 }) ?? true {
+                if isOpen(commitment, on: day, outcomes: outcomes, calendar: calendar) {
+                    slipped[day, default: 0] += 1
+                }
+                day = day.adding(days: 1, calendar: calendar)
+            }
+        }
         let earliest = today.adding(days: -(maxDays - 1), calendar: calendar)
-        var cursor = max(start, earliest)
+        var cursor = start
         var total = 0
         var days: [Day] = []
         while cursor <= today {
-            let futures = TwoFutures.on(cursor, in: state, calendar: calendar)
-            // Today's open ones aren't missed yet; an earlier day's are.
-            let slipped = futures.forAntiVision + (cursor < today ? futures.open : 0)
-            total += futures.forVision - slipped
-            days.append(Day(day: cursor, kept: futures.forVision, slipped: slipped, total: total))
+            let dayKept = kept[cursor] ?? 0
+            let daySlipped = slipped[cursor] ?? 0
+            total += dayKept - daySlipped
+            if cursor >= earliest {
+                days.append(Day(day: cursor, kept: dayKept, slipped: daySlipped, total: total))
+            }
             cursor = cursor.adding(days: 1, calendar: calendar)
         }
         return Self(startedOn: start, today: today, days: days)
+    }
+
+    /// Commitments that were due on a past `day` and went unanswered: the slips the chart counts.
+    public static func missed(on day: DayKey, in state: LifeState, calendar: Calendar = .current) -> [Commitment] {
+        state.commitments.filter { commitment in
+            guard Agenda.firstAskDay(commitment, calendar: calendar) <= day else { return false }
+            if let ended = endDay(commitment, calendar: calendar), ended <= day {
+                return false
+            }
+            return isOpen(commitment, on: day, outcomes: outcomesByDay(commitment), calendar: calendar)
+        }
+        .sorted { $0.checkInTime < $1.checkInTime }
+    }
+
+    /// The last answer per day (a later answer that day replaces an earlier one).
+    private static func outcomesByDay(_ commitment: Commitment) -> [DayKey: Outcome] {
+        var outcomes: [DayKey: Outcome] = [:]
+        for entry in commitment.history {
+            outcomes[entry.day] = entry.outcome
+        }
+        return outcomes
+    }
+
+    /// The day a finished or dropped commitment stopped being asked about (its last answer, or
+    /// when it ended, whichever is later); nil while it's active.
+    private static func endDay(_ commitment: Commitment, calendar: Calendar) -> DayKey? {
+        guard commitment.status != .active else { return nil }
+        let lastAnswer = commitment.history.map(\.day).max()
+        return [lastAnswer, commitment.endedAt.map { DayKey($0, calendar: calendar) }].compactMap(\.self).max()
+    }
+
+    /// Due that day (or pushed there with "Tomorrow") and not answered.
+    private static func isOpen(_ commitment: Commitment, on day: DayKey, outcomes: [DayKey: Outcome], calendar: Calendar) -> Bool {
+        guard outcomes[day] == nil else { return false }
+        return commitment.schedule.isDue(on: day, calendar: calendar)
+            || outcomes[day.adding(days: -1, calendar: calendar)] == .notToday
     }
 }
 
@@ -123,7 +186,9 @@ public extension CoachEngine {
 
 public extension GameRules {
     /// Days of the fight so far (through `today`) with at least one quest done, out of days elapsed.
-    static func daysHit(_ boss: BossFight, in state: LifeState, through today: DayKey, calendar: Calendar = .current) -> (hit: Int, elapsed: Int) {
+    static func daysHit(
+        _ boss: BossFight, in state: LifeState, through today: DayKey, calendar: Calendar = .current
+    ) -> (hit: Int, elapsed: Int) {
         let last = min(today, boss.endsOn)
         guard boss.startsOn <= last else { return (0, 0) }
         var hitDays = Set<DayKey>()
