@@ -85,9 +85,8 @@ public extension LifeStore {
         var handled = false
         mutate {
             handled = KoeRuntime.intercept(text, in: &$0, at: self.now, calendar: self.calendar)
-            if handled {
-                $0.koe.lastUserActivity = self.now
-            }
+            // Anything the person writes is an answer, so the last message counts as engaged.
+            $0.koe.lastUserActivity = self.now
         }
         return handled
     }
