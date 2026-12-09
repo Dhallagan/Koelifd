@@ -1,13 +1,17 @@
-# Two Futures
+# Path and Two Futures
 
-Code: `Packages/KoelifeKit/Sources/FeatureFutures/FuturesView.swift`, `TwoPathsView.swift`, `ShareCard.swift`, `Core/Coach.swift` (`TwoFutures`), `Core/Trajectory.swift`. Spec: 0001 §C.
+Code: `Packages/KoelifeKit/Sources/FeatureFutures/PathScreen.swift`, `TwoFuturesView.swift`, `TwoPathsView.swift`, `Core/Drift.swift` (`Drift`, `GameRules.daysHit`), `Core/Coach.swift` (`TwoFutures`), `Core/Trajectory.swift`. Spec: 0001 §C. Design: `docs/design/0006-path-and-koe.md`.
+
+Three tabs: Path, Koe (opens first), Two Futures. Private by design: no share button or share card.
 
 | State | Seed | Must be true |
 | --- | --- | --- |
-| `futures.active` | `futures.active`, Two Futures tab | "★ Two Futures"; vision under its heading; "NN% toward" pie + day pies (`futures.needle`); refused life with ☾; Your Path project row (`path.open`); Today to-dos with checkboxes; Magic Plus (`futures.add`) |
-| `futures.voted` | `futures.active`, tap "Did it" | Tap a Today checkbox: it fills blue and the count goes up; needle and count update |
-| `futures.share` | `futures.active`, tap `futures.share` | White card "Today I voted for the writer." with one checkbox per commitment, pie + "N of M kept", "made with Koelife", `share.link` |
-| `futures.empty-direction` | `coach.empty`, Two Futures tab | Fallback lines ask to write the vision / anti-vision in a reset; an empty week pie with "No check-ins yet" (never "50% toward" with nothing answered); "Nothing due today." |
-| `futures.chart` | `futures.active`, Two Futures tab | "Old you, new you" heading; 3 months / 1 year / 5 years switch (`futures.horizon`, 1 year selected); chart (`futures.chart`) with a solid record line up to "Today", a dotted ink line rising through the remaining jumps as checkboxes (made ones filled), a gray dashed line ending at "Autopilot", and a light fill between them; "At your pace: kept N of M in the last two weeks"; "New you" with "<jump> by <month>" dates; "Old you" quoting the anti-vision; the "estimate, not a promise" line |
-| `futures.chart-horizon` | `futures.active`, tap "5 years" in `futures.horizon` | The chart reaches the destination (bold, the last jump) and the dotted line flattens there; month labels show two-digit years |
-| `futures.chart-empty` | `path.empty`, Two Futures tab | No "Old you, new you" heading, chart or explainer at all; the screen opens on "The life you're building". Your Path has the one "Map my path" button. Vision, identity and anti-vision show as one short line each (`AboutYouImport.brief`) |
+| `futures.active` | `futures.active`, Path tab | Title "Your path"; drift headline (`path.drift`) like "+3 off autopilot" with "On track N of 7 days"; the drift chart; the week strip with today selected; Today to-dos with checkboxes; Goals bars when there's a boss fight (`path.goal.boss`, days left in red) or a year goal (`path.goal.year`); Your Path project row (`path.open`); Magic Plus (`futures.add`) |
+| `futures.drift` | `futures.active`, Path tab | Chart: a gray dashed flat autopilot line labelled with the refused life; your solid line leaving it at "You left <date>" (an open ring at zero); red dots on slip days; a dotted line from today at your two-week pace, labelled with the destination; a light fill between your line and autopilot; "Today" rule |
+| `futures.voted` | `futures.active`, tap a Today checkbox | It fills and the count goes up; the drift score and the day's dot update |
+| `futures.week` | `futures.active`, tap an earlier day in the strip | That day's list: kept (checked), Moved / Dropped tags, open ones tagged "Missed" in red; tap a later day: what's due with its bell time; chevrons (`path.week.previous` / `path.week.next`) page weeks |
+| `futures.empty-direction` | `coach.empty`, Path tab then Two Futures tab | Path: "Your line starts with your first commitment." instead of the chart, "Nothing due today." Two Futures: fallback lines ask to write the vision / anti-vision in a reset; no "Your words" |
+| `futures.two` | `futures.active`, Two Futures tab | "★ Two Futures", "What you're working toward"; the old-you/new-you map; "New you" (vision, ★ identity) and "Old you" (☾ refused life) as one short line each; "Your words" (`futures.words`) folds open to the reset answers with their questions |
+| `futures.chart` | `futures.active`, Two Futures tab | "Old you, new you" heading; 3 months / 1 year / 5 years switch (`futures.horizon`); chart (`futures.chart`) with the record line, the dotted line through the remaining jumps, the gray dashed autopilot line and the fill between |
+| `futures.chart-horizon` | `futures.active`, tap "5 years" in `futures.horizon` | The chart reaches the destination and the dotted line flattens there |
+| `futures.chart-empty` | `path.empty`, Two Futures tab | No "Old you, new you" chart; the Your Path row with the one "Map my path" button shows here and on Path |

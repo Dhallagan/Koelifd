@@ -8,7 +8,7 @@ import VoiceInput
 /// and asks "Did you…?" with Done / Tomorrow / Drop.
 public struct CoachView: View {
     @Bindable private var store: LifeStore
-    private let openFutures: () -> Void
+    private let openPath: () -> Void
     @State private var draft = ""
     @State private var showingCommitments = false
     @State private var showingAgent = false
@@ -18,9 +18,9 @@ public struct CoachView: View {
     @Environment(\.dictation) private var dictation
     @FocusState private var inputFocused: Bool
 
-    public init(store: LifeStore, openFutures: @escaping () -> Void = {}) {
+    public init(store: LifeStore, openPath: @escaping () -> Void = {}) {
         self.store = store
-        self.openFutures = openFutures
+        self.openPath = openPath
     }
 
     public var body: some View {
@@ -43,17 +43,16 @@ public struct CoachView: View {
                             if showsTimestamp(at: index) {
                                 Timestamp(date: message.at)
                             }
-                            MessageView(message: message, store: store, openFutures: openFutures)
+                            MessageView(message: message, store: store, openPath: openPath)
                                 .id(message.id)
                         }
                         if showsDeeperCard {
                             DeeperCard(inProgress: store.deepResetInProgress) { store.openDeepReset() }
                                 .padding(.top, Theme.Spacing.s)
                         }
+                        // While Koe reads, the tile shows it working; when it's waiting, the header says so.
                         if store.isThinking {
                             StatusRow(.reading).id("status").padding(.top, Theme.Spacing.s)
-                        } else if let next = nextCheckIn {
-                            StatusRow(.waiting(until: next)).id("status").padding(.top, Theme.Spacing.s)
                         }
                     }
                     .padding(.horizontal, Theme.Spacing.m)
@@ -74,26 +73,40 @@ public struct CoachView: View {
             }
             .background(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
-            .navigationTitle("Koe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if !store.hasDoneDeepReset {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("The full reset", systemImage: "sun.horizon") { store.openDeepReset() }
-                            .accessibilityIdentifier("coach.deeper")
+                ToolbarItem(placement: .principal) {
+                    KoeHeader(status: status)
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    // How far off autopilot you are; tap for Path.
+                    if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
+                        Button(action: openPath) {
+                            Text(drift.score > 0 ? "+\(drift.score)" : "\(drift.score)")
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                        }
+                        .accessibilityLabel("\(drift.score) points off autopilot")
+                        .accessibilityHint("Opens Path")
+                        .accessibilityIdentifier("coach.drift")
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
-                        .accessibilityIdentifier("coach.agent")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("What your AI knows", systemImage: "person.text.rectangle") { store.isAboutYouOpen = true }
-                        .accessibilityIdentifier("coach.aboutYou")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Commitments", systemImage: "checklist") { showingCommitments = true }
-                        .accessibilityIdentifier("coach.commitments")
+                    // One menu for everything that isn't the conversation.
+                    Menu {
+                        Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
+                            .accessibilityIdentifier("coach.agent")
+                        Button("Commitments", systemImage: "checklist") { showingCommitments = true }
+                            .accessibilityIdentifier("coach.commitments")
+                        Button("What your AI knows", systemImage: "person.text.rectangle") { store.isAboutYouOpen = true }
+                            .accessibilityIdentifier("coach.aboutYou")
+                        if !store.hasDoneDeepReset {
+                            Button("The full reset", systemImage: "sun.horizon") { store.openDeepReset() }
+                                .accessibilityIdentifier("coach.deeper")
+                        }
+                    } label: {
+                        Label("More", systemImage: "ellipsis")
+                    }
+                    .accessibilityIdentifier("coach.more")
                 }
             }
             .sheet(isPresented: $showingCommitments) {
@@ -111,6 +124,22 @@ public struct CoachView: View {
     }
 
     private var inputBar: some View {
+        VStack(spacing: Theme.Spacing.s) {
+            if draftIsEmpty, !inputFocused, !store.isThinking, store.state.pendingReasonFor == nil {
+                Button("What should I do now?") { store.askWhatNow() }
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Theme.Colors.card, in: .capsule)
+                    .overlay(Capsule().strokeBorder(Theme.Colors.accent, lineWidth: 1.5))
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .accessibilityIdentifier("coach.whatNow")
+            }
+            composer
+        }
+    }
+
+    private var composer: some View {
         GlassEffectContainer {
             HStack(alignment: .bottom, spacing: Theme.Spacing.s) {
                 TextField(placeholder, text: $draft, axis: .vertical)
@@ -178,6 +207,17 @@ public struct CoachView: View {
         Task { await store.say(text) }
     }
 
+    /// "Thinking", "Back at 6:00 PM", or "Watching" under Koe's name.
+    private var status: String {
+        if store.isThinking {
+            return String(localized: "Thinking")
+        }
+        if let next = nextCheckIn {
+            return String(localized: "Back at \(next.formatted(date: .omitted, time: .shortened))")
+        }
+        return String(localized: "Watching")
+    }
+
     /// When Koe will next speak up today, if anything is still waiting for its check-in time.
     private var nextCheckIn: Date? {
         let day = store.today
@@ -192,6 +232,30 @@ public struct CoachView: View {
         let thread = store.state.thread
         guard index > 0 else { return true }
         return thread[index].at.timeIntervalSince(thread[index - 1].at) > 3600
+    }
+}
+
+/// Koe's face in the navigation bar: a small orb, the name, and what it's doing.
+struct KoeHeader: View {
+    let status: String
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Circle()
+                .fill(RadialGradient(
+                    colors: [Theme.Colors.card, Theme.Colors.someday, Theme.Colors.accent],
+                    center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 18
+                ))
+                .frame(width: 26, height: 26)
+                .overlay(Circle().strokeBorder(Theme.Colors.accent.opacity(0.6), lineWidth: 1))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Koe").font(.headline)
+                Text(status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("coach.header")
     }
 }
 

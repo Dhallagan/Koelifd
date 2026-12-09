@@ -117,7 +117,7 @@ struct RootView: View {
     let store: LifeStore
     @State private var tab: Tab = .coach
 
-    enum Tab: Hashable { case coach, futures }
+    enum Tab: Hashable { case path, coach, futures }
 
     var body: some View {
         switch store.loadState {
@@ -133,12 +133,17 @@ struct RootView: View {
             }
         case .ready:
             if store.state.hasStarted {
+                // Path (your days and progress), Koe (the conversation), Two Futures (what you're
+                // working toward). Koe opens first.
                 TabView(selection: $tab) {
+                    SwiftUI.Tab("Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: .path) {
+                        PathScreen(store: store)
+                    }
                     SwiftUI.Tab("Koe", systemImage: "bubble.left.and.bubble.right", value: .coach) {
-                        CoachView(store: store, openFutures: { tab = .futures })
+                        CoachView(store: store, openPath: { tab = .path })
                     }
                     SwiftUI.Tab("Two Futures", systemImage: "star", value: .futures) {
-                        FuturesView(store: store)
+                        TwoFuturesView(store: store)
                     }
                 }
                 .tint(Theme.Colors.accent)

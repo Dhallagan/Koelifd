@@ -7,7 +7,7 @@ import SwiftUI
 struct MessageView: View {
     let message: ThreadMessage
     let store: LifeStore
-    let openFutures: () -> Void
+    let openPath: () -> Void
 
     /// A card left open on a finished or withdrawn commitment shows how it ended, not buttons.
     private static func closed(_ commitment: Commitment) -> Outcome? {
@@ -57,7 +57,7 @@ struct MessageView: View {
                 }
             }
         case let .futures(day):
-            FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openFutures)
+            FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openPath)
         case let .voiceNote(seconds):
             VoiceNoteBubble(text: message.text, seconds: seconds)
         case .interrupt:
@@ -288,7 +288,7 @@ struct FuturesBubble: View {
                     ProgressPie(futures.kept ?? 0, color: Theme.Colors.star, size: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
-                        Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
+                        Text("Open Path").font(.meta).foregroundStyle(Theme.Colors.accent)
                     }
                 }
             }

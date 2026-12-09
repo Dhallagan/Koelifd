@@ -78,6 +78,9 @@ final class KoelifeUITests: XCTestCase {
     @MainActor
     func testAboutYouFromCoachCanBeForgotten() {
         let app = launch("coach.about-you")
+        let more = app.buttons["coach.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 3))
+        more.tap()
         let button = app.buttons["coach.aboutYou"]
         XCTAssertTrue(button.waitForExistence(timeout: 3))
         button.tap()
@@ -155,7 +158,7 @@ final class KoelifeUITests: XCTestCase {
     @MainActor
     func testMapPathFromEmpty() {
         let app = launch("path.empty")
-        app.tabBars.buttons["Two Futures"].tap()
+        app.tabBars.buttons["Path"].tap()
         let map = app.buttons["path.map"]
         XCTAssertTrue(map.waitForExistence(timeout: 3))
         map.tap()
@@ -163,8 +166,10 @@ final class KoelifeUITests: XCTestCase {
         let save = app.buttons["path.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
-        // With a path, Two Futures draws old you vs new you above the path row.
+        // With a path, Two Futures draws old you vs new you.
+        app.tabBars.buttons["Two Futures"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["futures.chart"].firstMatch.waitForExistence(timeout: 3))
+        app.tabBars.buttons["Path"].tap()
         let open = app.buttons["path.open"]
         XCTAssertTrue(open.waitForExistence(timeout: 3))
         if !open.isHittable {

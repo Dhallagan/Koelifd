@@ -1,0 +1,30 @@
+# 0006 · Path, Koe, Two Futures
+
+Three tabs instead of a chat with everything in it. Mock: `art/0006-path-and-koe.png`.
+
+## Why
+
+The thread was carrying the boss fight, streaks, progress and settings. Dylan wanted progress visible on its own screen, a calendar of to-dos by day, and a view of how far you've moved off your old path, while keeping the written Two Futures (what you're working toward) private, with no share card.
+
+## Path (tab 1)
+
+1. **Your path**, then the drift headline: "+N off autopilot" and "On track N of 7 days".
+2. **Drift chart.** Autopilot is the flat dashed line at zero. Your line leaves it on the day you started (the reset, or your first commitment). Kept = +1, slipped (Tomorrow, or a day that passed with it open) = −1, Drop = 0. Slip days are red dots. A dotted line continues 3 weeks at your two-week pace.
+3. **Week strip**, Monday to Sunday, paged with chevrons. Each day has a dot: a pie of what was kept, red for a slip, an empty ring ahead. Tap a day for its to-dos: today is checkable, past days show what happened, future days show what's due.
+4. **Goals**: the boss fight (days with a quest done out of days so far; days left in red) and the year goal (jumps made on your path).
+5. **Your Path** project row, unchanged.
+
+## Two Futures (tab 3)
+
+What you're working toward: the old-you/new-you map (`TwoPathsSection`), "New you" (vision, identity) and "Old you" (refused life) as one short line each, and "Your words", the reset answers folded away. No share card.
+
+## Koe (tab 2, opens first)
+
+- Header in the nav bar: orb, "Koe", status ("Back at 6:00 PM", "Thinking", "Watching"). No Waiting tile in the thread.
+- Drift score top left; tap opens Path.
+- One ••• menu replaces four toolbar icons.
+- "What should I do now?" above the composer: Koe answers in one line with the open thing for today (boss quest, then overdue, then soonest).
+
+## Copy
+
+Short. One line per idea, no explainer paragraphs on either screen.
