@@ -279,6 +279,30 @@ struct KoeSignalTests {
         #expect(!plan.contains { $0.id.hasPrefix("interrupt-") })
     }
 
+    @Test("Only Claude's egress-safe rewrites reach the server; on-device ones stay on the phone")
+    func cloudRewrites() {
+        var state = started()
+        let ids = KoePlan.upcoming(for: state, from: at(2026, 12, 2, 8), calendar: utc).map(\.id)
+        guard ids.count >= 2 else {
+            Issue.record("Need two upcoming messages")
+            return
+        }
+        state.koe.rewrites = [ids[0]: "From memory: private", ids[1]: "From Claude"]
+        state.koe.cloudSafeRewrites = [ids[1]]
+        let snapshot = KoeCloudSnapshot.make(for: state, deviceToken: "t", environment: "sandbox", from: at(2026, 12, 2, 8), calendar: utc)
+        #expect(!snapshot.items.contains { $0.body.contains("private") })
+        #expect(snapshot.items.contains { $0.body == "From Claude" })
+    }
+
+    @Test("A message pushed past midnight by quiet hours stays planned the next morning")
+    func deferredPastMidnight() {
+        var state = started()
+        state.koe.policy.quietStart = TimeOfDay(hour: 18)
+        state.koe.game.rules = [Rule(text: "No phone after dinner", checkAt: TimeOfDay(hour: 21))]
+        let plan = KoePlan.upcoming(for: state, from: at(2026, 12, 3, 6), calendar: utc)
+        #expect(plan.contains { $0.id.hasPrefix("rule-") && $0.id.hasSuffix(day(2026, 12, 2).id) })
+    }
+
     @Test("An alert the thread already showed stays with the server until its window passes")
     func pendingAlertsKept() {
         let state = started()

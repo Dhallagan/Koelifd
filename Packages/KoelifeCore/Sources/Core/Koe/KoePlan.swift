@@ -21,9 +21,10 @@ public enum KoePlan {
         let today = DayKey(now, calendar: calendar)
         let budget = KoeRuntime.todaysBudget(state, today: today, calendar: calendar)
         var result: [AgentSchedule] = []
-        for offset in 0 ..< days {
+        // From yesterday: quiet hours can push an evening message past midnight.
+        for offset in -1 ..< days {
             let day = today.adding(days: offset, calendar: calendar)
-            let left = max(offset == 0 ? budget - state.koe.sent(on: today) : budget, 0)
+            let left = max(offset <= 0 ? budget - state.koe.sent(on: day) : budget, 0)
             let all = KoeClock.schedules(for: day, in: state, calendar: calendar)
                 .filter { !state.koe.delivered.contains($0.id) }
             // A boss fight's end asks for a decision, so like its proposal in the thread it is

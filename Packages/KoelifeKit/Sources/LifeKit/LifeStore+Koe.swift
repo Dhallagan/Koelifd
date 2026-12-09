@@ -132,6 +132,7 @@ public extension LifeStore {
         mutate(reschedule: false) {
             $0.koe.policy.claudeWrites = enabled
             $0.koe.rewrites = [:]
+            $0.koe.cloudSafeRewrites = []
         }
         Task { await writeAhead(force: true) }
     }
@@ -217,7 +218,16 @@ public extension LifeStore {
         let snapshot = state
         let rewrites = await writer.rewrites(for: pending, in: snapshot)
         guard !rewrites.isEmpty else { return }
-        mutate { $0.koe.rewrites.merge(rewrites) { _, new in new } }
+        // The writer uses Claude (egress-safe fields only) or the on-device model for the whole batch.
+        let fromClaude = snapshot.koe.policy.claudeWrites && writer.hasRemote
+        mutate {
+            $0.koe.rewrites.merge(rewrites) { _, new in new }
+            if fromClaude {
+                $0.koe.cloudSafeRewrites.formUnion(rewrites.keys)
+            } else {
+                $0.koe.cloudSafeRewrites.subtract(rewrites.keys)
+            }
+        }
     }
 
     /// Sends the server the next few days of Koe's messages, when it changed.

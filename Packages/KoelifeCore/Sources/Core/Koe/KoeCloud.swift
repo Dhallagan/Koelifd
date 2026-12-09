@@ -49,7 +49,10 @@ public struct KoeCloudSnapshot: Codable, Sendable, Equatable {
         for state: LifeState, deviceToken: String, environment: String, from now: Date, calendar: Calendar,
         keeping previous: Self? = nil
     ) -> Self {
-        let upcoming = KoePlan.upcoming(for: state, from: now, days: 3, calendar: calendar)
+        // On-device rewrites may draw on memory: the server gets fixed wording instead.
+        var shared = state
+        shared.koe.rewrites = state.koe.rewrites.filter { state.koe.cloudSafeRewrites.contains($0.key) }
+        let upcoming = KoePlan.upcoming(for: shared, from: now, days: 3, calendar: calendar)
             .filter(KoePlan.mayLeaveDevice)
             .map { Item(id: $0.id, fireAt: $0.fireAt, title: $0.isInterrupt ? "Interrupt" : "Koe", body: $0.text) }
         let pending = state.koe.policy.paused ? [] : (previous?.items ?? []).filter {

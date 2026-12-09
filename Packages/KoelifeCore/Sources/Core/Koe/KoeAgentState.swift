@@ -37,6 +37,9 @@ public struct KoeAgentState: Codable, Sendable, Equatable {
     public var awaitingNextBoss: Bool
     /// Reworded text for upcoming schedules (by schedule key), written by the language model.
     public var rewrites: [String: String]
+    /// Rewrites Claude wrote from the egress-safe fields only. On-device rewrites may draw on
+    /// memory, so only these may reach Koe's server.
+    public var cloudSafeRewrites: Set<String>
 
     public init() {
         game = Game()
@@ -59,6 +62,7 @@ public struct KoeAgentState: Codable, Sendable, Equatable {
         awaitingShrinkFor = nil
         awaitingNextBoss = false
         rewrites = [:]
+        cloudSafeRewrites = []
     }
 
     public func isEnabled(_ check: HeartbeatItem.Check) -> Bool {

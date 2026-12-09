@@ -23,6 +23,7 @@ public enum KoeDreaming {
             now: now,
             calendar: calendar
         ) }
+        koe.cloudSafeRewrites.formIntersection(koe.rewrites.keys)
         state.koe = koe
     }
 
