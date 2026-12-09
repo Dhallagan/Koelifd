@@ -73,11 +73,11 @@ public struct CoachView: View {
             }
             .background(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
+            .navigationTitle("Koe")
+            // The system title and subtitle grow with Dynamic Type; a custom principal item clips.
+            .navigationSubtitle(status)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    KoeHeader(status: status)
-                }
                 ToolbarItem(placement: .topBarLeading) {
                     // How far off autopilot you are; tap for Path.
                     if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
@@ -232,30 +232,6 @@ public struct CoachView: View {
         let thread = store.state.thread
         guard index > 0 else { return true }
         return thread[index].at.timeIntervalSince(thread[index - 1].at) > 3600
-    }
-}
-
-/// Koe's face in the navigation bar: a small orb, the name, and what it's doing.
-struct KoeHeader: View {
-    let status: String
-
-    var body: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Circle()
-                .fill(RadialGradient(
-                    colors: [Theme.Colors.card, Theme.Colors.someday, Theme.Colors.accent],
-                    center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 18
-                ))
-                .frame(width: 26, height: 26)
-                .overlay(Circle().strokeBorder(Theme.Colors.accent.opacity(0.6), lineWidth: 1))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Koe").font(.headline)
-                Text(status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("coach.header")
     }
 }
 
