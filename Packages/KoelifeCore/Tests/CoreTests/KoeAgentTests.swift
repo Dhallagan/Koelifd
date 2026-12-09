@@ -305,7 +305,9 @@ struct KoeSignalTests {
         state.koe.cloudSnapshot = snapshot
         let plan = NotificationPlanner.plan(for: state, from: at(2026, 12, 2, 21), calendar: utc, koeFromServer: true)
         #expect(plan.contains { $0.id == followUp?.id })
-        #expect(!plan.contains { $0.id.hasPrefix("interrupt-") })
+        // What the server holds isn't also scheduled here; days beyond its plan are.
+        #expect(!plan.contains { note in snapshot.items.contains { $0.id == note.id } })
+        #expect(plan.contains { $0.id.hasPrefix("interrupt-") && $0.date > at(2026, 12, 6) })
     }
 
     @Test("A follow-up is cancelled once its commitment is done or dropped")
