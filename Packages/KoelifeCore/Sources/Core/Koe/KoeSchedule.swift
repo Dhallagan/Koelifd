@@ -82,7 +82,7 @@ public enum KoeClock {
         return result.map { schedule in
             var schedule = schedule
             schedule.fireAt = outsideQuietHours(schedule.fireAt, policy: koe.policy, calendar: calendar)
-            if let rewrite = koe.rewrites[schedule.id] {
+            if let rewrite = koe.rewrites[schedule.id], koe.rewriteSources[schedule.id] == schedule.text {
                 schedule.text = rewrite
             }
             return schedule

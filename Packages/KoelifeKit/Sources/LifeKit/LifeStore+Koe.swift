@@ -230,6 +230,9 @@ public extension LifeStore {
         let fromClaude = snapshot.koe.policy.claudeWrites && writer.hasRemote
         mutate {
             $0.koe.rewrites.merge(rewrites) { _, new in new }
+            for schedule in pending where rewrites[schedule.id] != nil {
+                $0.koe.rewriteSources[schedule.id] = schedule.text
+            }
             if fromClaude {
                 $0.koe.cloudSafeRewrites.formUnion(rewrites.keys)
             } else {

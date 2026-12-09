@@ -203,6 +203,10 @@ public extension KoeRuntime {
             KoeSignals.say("Smaller it is: \"\(text)\". Same time, same question. A small yes still counts.", in: &state, at: now)
             return true
         }
+        // Only while no fight is running: one started in settings meanwhile answers the question.
+        if state.koe.awaitingNextBoss, state.koe.game.boss != nil {
+            state.koe.awaitingNextBoss = false
+        }
         if state.koe.awaitingNextBoss {
             state.koe.awaitingNextBoss = false
             state.thread.append(ThreadMessage(at: now, author: .user, text: text))

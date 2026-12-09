@@ -219,6 +219,33 @@ struct KoeSignalTests {
         #expect(!state.koe.memory.contains { $0.key.hasPrefix("seed.import.") })
     }
 
+    @Test("A fight started in settings answers the next-boss question")
+    func nextBossFromSettings() {
+        var state = started()
+        state.koe.awaitingNextBoss = true
+        GameRules.start(&state.koe.game, title: "Ship the landing page", today: day(2026, 12, 3), calendar: utc)
+        #expect(!KoeRuntime.intercept("Email 3 clients tomorrow", in: &state, at: at(2026, 12, 3, 9), calendar: utc))
+        #expect(state.koe.game.boss?.title == "Ship the landing page")
+    }
+
+    @Test("A cached rewrite is dropped once its draft changes")
+    func staleRewrite() {
+        var state = started()
+        guard let schedule = KoeContext.pendingRewrites(in: state, from: at(2026, 12, 2, 8), calendar: utc).first else {
+            Issue.record("Nothing pending")
+            return
+        }
+        state.koe.rewrites[schedule.id] = "Reworded"
+        state.koe.rewriteSources[schedule.id] = schedule.text
+        let fresh = KoeClock.schedules(for: day(2026, 12, 2), in: state, calendar: utc).first { $0.id == schedule.id }
+        #expect(fresh?.text == "Reworded")
+        #expect(!KoeContext.pendingRewrites(in: state, from: at(2026, 12, 2, 8), calendar: utc).contains { $0.id == schedule.id })
+        state.koe.rewriteSources[schedule.id] = "An older draft"
+        let stale = KoeClock.schedules(for: day(2026, 12, 2), in: state, calendar: utc).first { $0.id == schedule.id }
+        #expect(stale?.text == schedule.text)
+        #expect(KoeContext.pendingRewrites(in: state, from: at(2026, 12, 2, 8), calendar: utc).contains { $0.id == schedule.id })
+    }
+
     @Test("A boss fight's end stays on the lock screen after the day's budget is spent")
     func bossOverOutsideBudget() {
         var state = started()
@@ -287,7 +314,9 @@ struct KoeSignalTests {
             Issue.record("Need two upcoming messages")
             return
         }
+        let drafts = KoePlan.upcoming(for: state, from: at(2026, 12, 2, 8), calendar: utc)
         state.koe.rewrites = [ids[0]: "From memory: private", ids[1]: "From Claude"]
+        state.koe.rewriteSources = [ids[0]: drafts[0].text, ids[1]: drafts[1].text]
         state.koe.cloudSafeRewrites = [ids[1]]
         let snapshot = KoeCloudSnapshot.make(for: state, deviceToken: "t", environment: "sandbox", from: at(2026, 12, 2, 8), calendar: utc)
         #expect(!snapshot.items.contains { $0.body.contains("private") })

@@ -40,6 +40,9 @@ public struct KoeAgentState: Codable, Sendable, Equatable {
     /// Rewrites Claude wrote from the egress-safe fields only. On-device rewrites may draw on
     /// memory, so only these may reach Koe's server.
     public var cloudSafeRewrites: Set<String>
+    /// The fixed draft each rewrite was written from. A rewrite is used only while its draft is
+    /// unchanged, so a progress count or a boss title never goes stale.
+    public var rewriteSources: [String: String]
 
     public init() {
         game = Game()
@@ -63,6 +66,7 @@ public struct KoeAgentState: Codable, Sendable, Equatable {
         awaitingNextBoss = false
         rewrites = [:]
         cloudSafeRewrites = []
+        rewriteSources = [:]
     }
 
     public func isEnabled(_ check: HeartbeatItem.Check) -> Bool {

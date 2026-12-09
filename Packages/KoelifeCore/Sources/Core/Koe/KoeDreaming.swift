@@ -24,6 +24,7 @@ public enum KoeDreaming {
             calendar: calendar
         ) }
         koe.cloudSafeRewrites.formIntersection(koe.rewrites.keys)
+        koe.rewriteSources = koe.rewriteSources.filter { koe.rewrites[$0.key] != nil }
         state.koe = koe
     }
 

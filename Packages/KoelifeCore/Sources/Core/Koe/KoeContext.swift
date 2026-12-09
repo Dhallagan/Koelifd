@@ -87,6 +87,8 @@ public enum KoeContext {
         let days = [today, today.adding(days: 1, calendar: calendar)]
         return days.flatMap { KoeClock.schedules(for: $0, in: state, calendar: calendar) }
             .filter { $0.fireAt > now && $0.fireAt < now + hours * 3600 }
-            .filter { state.koe.rewrites[$0.id] == nil && !state.koe.delivered.contains($0.id) && skills[KoeRuntime.label($0.task)] != nil }
+            // A cached rewrite whose draft changed isn't applied (the text is the draft again): write it anew.
+            .filter { state.koe.rewrites[$0.id] != $0.text }
+            .filter { !state.koe.delivered.contains($0.id) && skills[KoeRuntime.label($0.task)] != nil }
     }
 }
