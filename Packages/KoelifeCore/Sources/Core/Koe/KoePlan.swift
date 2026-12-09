@@ -20,17 +20,21 @@ public enum KoePlan {
         guard state.hasStarted, !state.koe.policy.paused else { return [] }
         let today = DayKey(now, calendar: calendar)
         let budget = KoeRuntime.todaysBudget(state, today: today, calendar: calendar)
+        // From yesterday: quiet hours can push an evening message past midnight. Each message
+        // counts against the day it is actually delivered, after quiet hours moved it.
+        let pending = (-1 ..< days)
+            .flatMap { KoeClock.schedules(for: today.adding(days: $0, calendar: calendar), in: state, calendar: calendar) }
+            .filter { !state.koe.delivered.contains($0.id) }
+        let byDay = Dictionary(grouping: pending) { DayKey($0.fireAt, calendar: calendar) }
         var result: [AgentSchedule] = []
-        // From yesterday: quiet hours can push an evening message past midnight.
-        for offset in -1 ..< days {
+        for offset in 0 ..< days {
             let day = today.adding(days: offset, calendar: calendar)
-            let left = max(offset <= 0 ? budget - state.koe.sent(on: day) : budget, 0)
-            let all = KoeClock.schedules(for: day, in: state, calendar: calendar)
-                .filter { !state.koe.delivered.contains($0.id) }
+            let all = byDay[day] ?? []
+            // The budget counts the whole day, already-sent ones included, so the plan matches the thread.
+            let left = max(offset == 0 ? budget - state.koe.sent(on: day) : budget, 0)
             // A boss fight's end asks for a decision, so like its proposal in the thread it is
             // outside the budget: messages delivered earlier in the day can't push it out.
             let decisions = all.filter(\.isDecision)
-            // The budget counts the whole day, already-sent ones included, so the plan matches the thread.
             let chosen = all.filter { !$0.isDecision }
                 .sorted { (rank($0.task), $0.fireAt) < (rank($1.task), $1.fireAt) }
                 .prefix(left)
@@ -58,7 +62,7 @@ public enum KoePlan {
     }
 }
 
-extension AgentSchedule {
+public extension AgentSchedule {
     var isDecision: Bool {
         if case .bossOver = task {
             return true

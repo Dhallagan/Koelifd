@@ -301,6 +301,10 @@ public final class LifeStore {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         guard state.pendingReasonFor == nil else { return await say(text) }
+        // A spoken answer to Koe's own question (smallest version, next boss fight) goes to Koe.
+        if koeTakes(text) {
+            return
+        }
         var sorted = BrainDump.sort(text, today: today, calendar: calendar)
         mutate { $0.thread.append(ThreadMessage(at: self.now, author: .user, text: text, kind: .voiceNote(seconds: seconds))) }
         if aiAvailable, state.settings.aiHelpEnabled {
