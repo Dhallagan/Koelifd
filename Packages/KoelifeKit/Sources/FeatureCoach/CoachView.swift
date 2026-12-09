@@ -11,6 +11,7 @@ public struct CoachView: View {
     private let openFutures: () -> Void
     @State private var draft = ""
     @State private var showingCommitments = false
+    @State private var showingAgent = false
     @State private var showingBrainDump = false
     @State private var shownCount = Self.page
     private static let page = 120
@@ -83,6 +84,10 @@ public struct CoachView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
+                        .accessibilityIdentifier("coach.agent")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("What your AI knows", systemImage: "person.text.rectangle") { store.isAboutYouOpen = true }
                         .accessibilityIdentifier("coach.aboutYou")
                 }
@@ -93,6 +98,9 @@ public struct CoachView: View {
             }
             .sheet(isPresented: $showingCommitments) {
                 CommitmentsSheet(store: store)
+            }
+            .sheet(isPresented: $showingAgent) {
+                KoeAgentSheet(store: store)
             }
             .fullScreenCover(isPresented: $showingBrainDump) {
                 if let dictation {

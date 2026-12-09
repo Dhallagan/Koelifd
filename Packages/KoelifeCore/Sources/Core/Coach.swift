@@ -16,6 +16,10 @@ public struct ThreadMessage: Codable, Sendable, Equatable, Identifiable {
         case futures(day: DayKey)
         /// A spoken brain dump from the user; `text` holds the transcript.
         case voiceNote(seconds: Int)
+        /// A daily autopilot interrupt Koe sent on its own (the article's questions).
+        case interrupt(promptID: String)
+        /// A change Koe proposes and waits on (shrink, close the boss fight, redo the reset).
+        case proposal(approvalID: UUID)
     }
 
     public var id: UUID

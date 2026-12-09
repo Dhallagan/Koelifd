@@ -19,6 +19,21 @@ jobs:
       # Core, Persistence and AgentKit are platform-agnostic (FoundationModels is behind #if canImport).
       - run: swift test --package-path Packages/KoelifeCore
 
+  server:
+    # Koe's Vercel server (ADR 0004): typecheck and unit tests.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   ios:
     runs-on: macos-26            # bump with the Xcode version below
     timeout-minutes: 45

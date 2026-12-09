@@ -28,6 +28,12 @@ public extension LifeStore {
     /// A store loaded with exactly `state`, for seeded UI-test states.
     /// `usesClaude` stands in a scripted Claude proxy for Your Path, as when Secrets.xcconfig is set.
     static func seeded(_ state: LifeState, aiAvailable: Bool = true, usesClaude: Bool = false, now: Date = .now) -> LifeStore {
+        var state = state
+        // Seeded states keep Koe's own messages out of the way (UI tests count thread messages),
+        // unless the state sets the agent up itself.
+        if state.agentState == nil {
+            state.koe.policy.paused = true
+        }
         let model: any LanguageModelProvider = ScriptedLanguageModel(
             keyed: ["JUMP:": Samples.pathReply, "IDENTITY:": Samples.planReply],
             // The sample path is about angel investing; any other goal gets the template to fill in.

@@ -60,6 +60,12 @@ struct MessageView: View {
             FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openFutures)
         case let .voiceNote(seconds):
             VoiceNoteBubble(text: message.text, seconds: seconds)
+        case .interrupt:
+            InterruptBubble(text: message.text)
+        case let .proposal(approvalID):
+            ProposalCard(text: message.text, approval: store.state.koe.approvals.first { $0.id == approvalID }) { option in
+                store.decide(approvalID, option: option)
+            }
         }
     }
 }

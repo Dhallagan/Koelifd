@@ -45,6 +45,8 @@ public final class LifeStore {
     private let planAgent: PlanAgent
     private let captureAgent: CaptureAgent
     private let pathAgent: PathAgent
+    /// Koe's writer, server and push state (the persistent agent's outside world).
+    public let agent: KoeServices
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var scheduling: Task<Void, Never>?
@@ -57,8 +59,10 @@ public final class LifeStore {
         notifications: any NotificationScheduling,
         model: any LanguageModelProvider,
         remotePaths: (any RemotePathMapping)? = nil,
+        agent: KoeServices? = nil,
         initialState: LifeState = LifeState()
     ) {
+        self.agent = agent ?? KoeServices()
         self.repository = repository
         self.clock = clock
         self.notifications = notifications
@@ -102,7 +106,7 @@ public final class LifeStore {
             loadState = .ready
             aiAvailable = await planAgent.isAvailable()
             pathAIAvailable = await pathAgent.isAvailable()
-            refresh()
+            refreshAfterLoad()
         } catch {
             logger.error("Load failed: \(error.localizedDescription, privacy: .public)")
             loadState = .failed(String(localized: "Couldn't open your data. Nothing was deleted."))
@@ -114,11 +118,6 @@ public final class LifeStore {
         loadState = .ready
         self.aiAvailable = aiAvailable
         self.pathAIAvailable = pathAIAvailable ?? aiAvailable
-    }
-
-    /// Brings the coach up to date. Call on launch, foreground and notification taps.
-    public func refresh() {
-        mutate { CoachEngine.refresh(&$0, at: self.now, calendar: self.calendar) }
     }
 
     /// Saves immediately (e.g. when the app goes to the background).
@@ -247,10 +246,15 @@ public final class LifeStore {
     // MARK: Coach
 
     public func say(_ text: String) async {
+        if koeTakes(text) {
+            return
+        }
         var drafts: [CommitmentParser.Draft] = []
-        let awaitingReason = state.pendingReasonFor != nil
+        let awaitingReason = state.pendingReasonFor
         mutate { drafts = CoachEngine.userSaid(text, in: &$0, at: self.now, calendar: self.calendar) }
-        guard !awaitingReason else { return }
+        if let awaitingReason {
+            return koeHeard(reason: text, for: awaitingReason)
+        }
         if aiAvailable, state.settings.aiHelpEnabled {
             isThinking = true
             drafts = await captureAgent.extract(text, today: today, fallback: drafts)
@@ -288,6 +292,10 @@ public final class LifeStore {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         guard state.pendingReasonFor == nil else { return await say(text) }
+        // A spoken answer to Koe's own question (smallest version, next boss fight) goes to Koe.
+        if koeTakes(text) {
+            return
+        }
         var sorted = BrainDump.sort(text, today: today, calendar: calendar)
         mutate { $0.thread.append(ThreadMessage(at: self.now, author: .user, text: text, kind: .voiceNote(seconds: seconds))) }
         if aiAvailable, state.settings.aiHelpEnabled {
@@ -304,7 +312,10 @@ public final class LifeStore {
     }
 
     public func answer(_ outcome: Outcome, commitmentID: UUID, day: DayKey) {
-        mutate { CoachEngine.answer(outcome, commitmentID: commitmentID, day: day, in: &$0, at: self.now, calendar: self.calendar) }
+        mutate {
+            CoachEngine.answer(outcome, commitmentID: commitmentID, day: day, in: &$0, at: self.now, calendar: self.calendar)
+            $0.koe.noteActivity(at: self.now)
+        }
     }
 
     public func undo(messageID: UUID) {
@@ -362,7 +373,7 @@ public final class LifeStore {
     /// Replacements run one at a time, and a plan superseded while it waited is skipped,
     /// so an older plan can never finish adding requests after a newer one cleared them.
     private func reschedule() {
-        let plan = NotificationPlanner.plan(for: state, from: now, calendar: calendar)
+        let plan = NotificationPlanner.plan(for: state, from: now, calendar: calendar, koeFromServer: agent.serverDelivers)
         let notifications = notifications
         let previous = scheduling
         scheduleGeneration += 1
@@ -373,20 +384,6 @@ public final class LifeStore {
             await notifications.replaceAll(with: plan)
         }
     }
-}
-
-/// Does nothing. For previews, tests and `-ui-testing`.
-public struct NoNotifications: NotificationScheduling {
-    public let allow: Bool
-    public init(allow: Bool = true) {
-        self.allow = allow
-    }
-
-    public func requestAuthorization() async -> Bool {
-        allow
-    }
-
-    public func replaceAll(with _: [PlannedNotification]) async {}
 }
 
 // MARK: Your Path

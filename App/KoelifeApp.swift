@@ -7,6 +7,7 @@ import FeatureReset
 import LifeKit
 import Persistence
 import SwiftUI
+import UIKit
 import UserNotifications
 import VoiceInput
 
@@ -20,6 +21,21 @@ struct KoelifeApp: App {
             return proxy
         }
         return AnthropicDirectPathMapper.fromBundle(info)
+    }
+
+    /// Koe's writer and server (ADR 0004): the Vercel server when set up, else the direct key for
+    /// Claude's wording; the on-device model otherwise.
+    @MainActor
+    private static func koeServices() -> KoeServices {
+        let info = Bundle.main.infoDictionary
+        let server = KoeServerClient.fromBundle(info)
+        let remote: (any KoeRemoteWriting)? = server ?? AnthropicDirectKoeWriter.fromBundle(info)
+        let environment = (info?["KoelifeApsEnvironment"] as? String).flatMap { $0.hasPrefix("$(") || $0.isEmpty ? nil : $0 }
+        return KoeServices(
+            writer: KoeWriter(onDevice: FoundationModelsProvider(), remote: remote), cloud: server,
+            // The entitlement says "development"; APNs calls that endpoint "sandbox".
+            pushEnvironment: environment == "development" ? "sandbox" : environment ?? "production"
+        )
     }
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -48,10 +64,12 @@ struct KoelifeApp: App {
                 notifications: scheduler,
                 model: FoundationModelsProvider(),
                 // Claude with web search through our proxy, when Secrets.xcconfig sets it up (ADR 0003).
-                remotePaths: Self.claudePaths()
+                remotePaths: Self.claudePaths(),
+                agent: Self.koeServices()
             )
         }
         _store = State(initialValue: store)
+        AppDelegate.launchStore = store
         // UI tests and the simulator speak a fixed script; a real device uses on-device transcription.
         let engine: any SpeechEngine = arguments
             .contains("-ui-testing") ? ScriptedSpeechEngine(wordDelay: .milliseconds(30)) : AppleSpeechEngine()
@@ -68,7 +86,7 @@ struct KoelifeApp: App {
                     while !Task.isCancelled {
                         try? await Task.sleep(for: .seconds(30))
                         if store.loadState == .ready {
-                            store.refresh()
+                            store.refresh(.tick)
                         }
                     }
                 }
@@ -77,12 +95,18 @@ struct KoelifeApp: App {
                     if store.loadState == .loading {
                         await store.load()
                     }
+                    // Koe's server can push only once iOS hands over a token.
+                    if store.agent.cloudStatus != .off {
+                        UIApplication.shared.registerForRemoteNotifications()
+                    }
                 }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .active: store.refresh()
-            case .background: Task { await store.flush() }
+            case .active: store.refresh(.opened)
+            case .background:
+                Heartbeat.scheduleNext()
+                Task { await store.flush() }
             default: break
             }
         }

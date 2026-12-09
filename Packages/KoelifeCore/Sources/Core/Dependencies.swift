@@ -42,6 +42,8 @@ public struct PlannedNotification: Sendable, Equatable {
         case interrupt = "koelife.interrupt"
         /// Morning briefing / evening review; opens the coach.
         case coach = "koelife.coach"
+        /// Something Koe decided to say on its own (interrupt, review, silence check); opens the coach.
+        case koe = "koelife.koe"
     }
 
     public let id: String
@@ -78,7 +80,11 @@ public enum NotificationPlanner {
     /// Check-ins win the 64-request budget over the briefing and review.
     /// Check-ins name the commitment ("Did you apply to Stripe?"), a product decision so they can be
     /// answered from the notification. Journal answers, reasons and notes are never included.
-    public static func plan(for state: LifeState, from now: Date, days: Int = 14, calendar: Calendar = .current) -> [PlannedNotification] {
+    /// `koeFromServer`: the server sends Koe's own messages by push, so only follow-ups (which quote
+    /// the person's reasons and never leave the phone) are scheduled here.
+    public static func plan(
+        for state: LifeState, from now: Date, days: Int = 14, calendar: Calendar = .current, koeFromServer: Bool = false
+    ) -> [PlannedNotification] {
         // A full reset under way after the 60-second jump still sends its autopilot checks (spec 0003).
         let interrupts = resetPlan(for: state, from: now)
         guard state.hasStarted else { return interrupts }
@@ -90,7 +96,8 @@ public enum NotificationPlanner {
             if briefing > now {
                 result.append(PlannedNotification(
                     id: "brief-\(day.id)", category: .coach, title: "Koe",
-                    body: "Morning. Here's what you said you'd do today.", date: briefing
+                    body: KoeVoice.morningBody(open: Agenda.items(for: day, in: state, calendar: calendar), game: state.koe.game),
+                    date: briefing
                 ))
             }
             for item in Agenda.items(for: day, in: state, calendar: calendar) where item.answeredToday == nil {
@@ -98,21 +105,33 @@ public enum NotificationPlanner {
                 guard date > now else { continue }
                 result.append(PlannedNotification(
                     id: "check-\(item.commitment.id)-\(day.id)", category: .checkIn, title: "Koe",
-                    body: CheckInVoice.question(for: item), date: date, reference: item.commitment.id.uuidString
+                    body: KoeVoice.checkInBody(item, game: state.koe.game), date: date, reference: item.commitment.id.uuidString
                 ))
             }
             let review = state.settings.eveningReview.on(day, calendar: calendar)
             if review > now {
                 result.append(PlannedNotification(
                     id: "review-\(day.id)", category: .coach, title: "Two futures",
-                    body: "Which life did today vote for? Take a look.", date: review
+                    body: KoeVoice.eveningBody(game: state.koe.game), date: review
                 ))
             }
         }
         let byDate: (PlannedNotification, PlannedNotification) -> Bool = { $0.date < $1.date }
+        let koe = KoePlan.upcoming(for: state, from: now, days: days, calendar: calendar)
+            // The server sends only what its last accepted snapshot holds (three days): anything
+            // past that, or not synced yet, stays a local notification so nothing goes quiet.
+            .filter { schedule in
+                !koeFromServer || !KoePlan.mayLeaveDevice(schedule)
+                    || state.koe.cloudSnapshot?.items.contains { $0.id == schedule.id } != true
+            }
+        let koeIDs = Set(koe.map(\.id))
+        let koeNotes = KoePlan.notifications(for: state, from: now, days: days, calendar: calendar).filter { koeIDs.contains($0.id) }
         let checkIns = result.filter { $0.category == .checkIn }.sorted(by: byDate).prefix(limit - interrupts.count)
-        let coach = result.filter { $0.category != .checkIn }.sorted(by: byDate).prefix(limit - interrupts.count - checkIns.count)
-        return (interrupts + Array(checkIns) + Array(coach)).sorted(by: byDate)
+        // Koe's own messages come next (they're few: the daily budget), then the briefing and review.
+        let proactive = koeNotes.prefix(max(0, limit - interrupts.count - checkIns.count))
+        let coach = result.filter { $0.category != .checkIn }.sorted(by: byDate)
+            .prefix(max(0, limit - interrupts.count - checkIns.count - proactive.count))
+        return (interrupts + Array(checkIns) + Array(proactive) + Array(coach)).sorted(by: byDate)
     }
 
     /// During reset day: the interrupt questions at the planned times.
