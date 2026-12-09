@@ -30,6 +30,8 @@ public final class KoeServices {
     @ObservationIgnored var serverHasSnapshot = false
     @ObservationIgnored var working = false
     /// One sync at a time; a change made meanwhile is sent right after, so the server ends on the latest state.
+    /// The scene became active before the saved state loaded: apply `.opened` once it has.
+    @ObservationIgnored var openedBeforeLoad = false
     @ObservationIgnored var syncing = false
     @ObservationIgnored var syncAgain = false
 
@@ -52,6 +54,26 @@ public final class KoeServices {
 }
 
 public extension LifeStore {
+    /// Runs Koe: brings the coach up to date, delivers what's due, runs the heartbeat checklist.
+    /// Call on launch, foreground, notification taps and the open-app tick.
+    func refresh(_ trigger: KoeTrigger = .tick) {
+        // Opened before the saved state loaded: apply it to that state, not the empty one.
+        guard loadState == .ready || trigger != .opened else {
+            agent.openedBeforeLoad = true
+            return
+        }
+        mutate { KoeRuntime.handle(trigger, in: &$0, at: self.now, calendar: self.calendar) }
+        afterRun()
+    }
+
+    /// Loading alone isn't the person opening the app (a background launch loads too), unless
+    /// the scene became active while it loaded.
+    internal func refreshAfterLoad() {
+        let opened = agent.openedBeforeLoad
+        agent.openedBeforeLoad = false
+        refresh(opened ? .opened : .tick)
+    }
+
     /// The background heartbeat (iOS app refresh or a wake push): the run is saved in the inbox
     /// first, so if iOS cuts it off the next launch finishes it.
     func heartbeat() async {
@@ -75,6 +97,8 @@ public extension LifeStore {
     func decide(_ approvalID: UUID, option: Int) {
         var openReset = false
         mutate { openReset = KoeRuntime.decide(approvalID, option: option, in: &$0, at: self.now, calendar: self.calendar) }
+        // A decided boss fight takes its alerts off the server.
+        Task { await syncCloud() }
         if openReset {
             openDeepReset()
         }

@@ -106,9 +106,7 @@ public final class LifeStore {
             loadState = .ready
             aiAvailable = await planAgent.isAvailable()
             pathAIAvailable = await pathAgent.isAvailable()
-            // Loading isn't the person opening the app: a background launch loads too.
-            // The scene becoming active sends `.opened`.
-            refresh(.tick)
+            refreshAfterLoad()
         } catch {
             logger.error("Load failed: \(error.localizedDescription, privacy: .public)")
             loadState = .failed(String(localized: "Couldn't open your data. Nothing was deleted."))
@@ -120,13 +118,6 @@ public final class LifeStore {
         loadState = .ready
         self.aiAvailable = aiAvailable
         self.pathAIAvailable = pathAIAvailable ?? aiAvailable
-    }
-
-    /// Runs Koe: brings the coach up to date, delivers what's due, runs the heartbeat checklist.
-    /// Call on launch, foreground, notification taps and the open-app tick.
-    public func refresh(_ trigger: KoeTrigger = .tick) {
-        mutate { KoeRuntime.handle(trigger, in: &$0, at: self.now, calendar: self.calendar) }
-        afterRun()
     }
 
     /// Saves immediately (e.g. when the app goes to the background).
