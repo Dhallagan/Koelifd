@@ -6,6 +6,10 @@ import UserNotifications
 /// Receives notification taps and Done / Tomorrow / Drop actions and routes them to the store.
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    /// The store the app built in `KoelifeApp.init`. The App struct is created on every launch,
+    /// background ones included, while the window (and its `.task`) may never appear.
+    static var launchStore: LifeStore?
+
     /// Set by the app once the store exists. Responses that arrived earlier are applied then.
     var store: LifeStore? {
         didSet {
@@ -33,7 +37,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(UserNotificationScheduler.categories)
-        Heartbeat.register { [weak self] in self?.store }
+        Heartbeat.register { [weak self] in self?.store ?? Self.launchStore }
+        // A background launch (silent push, app refresh) has no window: take the store from launch.
+        if store == nil {
+            store = Self.launchStore
+        }
+        // The token is needed to sync the server's plan, in the background too. iOS hands back the same token.
+        if store?.agent.cloudStatus != .off {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
         return true
     }
 
@@ -51,7 +63,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// A silent wake push from the server: run the heartbeat.
     func application(_: UIApplication, didReceiveRemoteNotification _: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
-        guard let store else { return .noData }
+        guard let store = store ?? Self.launchStore else { return .noData }
         if store.loadState != .ready {
             await store.load()
         }

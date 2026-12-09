@@ -69,6 +69,7 @@ struct KoelifeApp: App {
             )
         }
         _store = State(initialValue: store)
+        AppDelegate.launchStore = store
         // UI tests and the simulator speak a fixed script; a real device uses on-device transcription.
         let engine: any SpeechEngine = arguments
             .contains("-ui-testing") ? ScriptedSpeechEngine(wordDelay: .milliseconds(30)) : AppleSpeechEngine()
