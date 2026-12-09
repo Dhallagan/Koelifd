@@ -117,7 +117,7 @@ public enum NotificationPlanner {
             }
         }
         let byDate: (PlannedNotification, PlannedNotification) -> Bool = { $0.date < $1.date }
-        let koe = KoePlan.upcoming(for: state, from: now, calendar: calendar)
+        let koe = KoePlan.upcoming(for: state, from: now, days: days, calendar: calendar)
             // The server sends only what its last accepted snapshot holds (three days): anything
             // past that, or not synced yet, stays a local notification so nothing goes quiet.
             .filter { schedule in
@@ -125,7 +125,7 @@ public enum NotificationPlanner {
                     || state.koe.cloudSnapshot?.items.contains { $0.id == schedule.id } != true
             }
         let koeIDs = Set(koe.map(\.id))
-        let koeNotes = KoePlan.notifications(for: state, from: now, calendar: calendar).filter { koeIDs.contains($0.id) }
+        let koeNotes = KoePlan.notifications(for: state, from: now, days: days, calendar: calendar).filter { koeIDs.contains($0.id) }
         let checkIns = result.filter { $0.category == .checkIn }.sorted(by: byDate).prefix(limit - interrupts.count)
         // Koe's own messages come next (they're few: the daily budget), then the briefing and review.
         let proactive = koeNotes.prefix(max(0, limit - interrupts.count - checkIns.count))
