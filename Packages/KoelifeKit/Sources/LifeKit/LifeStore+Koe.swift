@@ -293,7 +293,6 @@ public extension LifeStore {
             agent.serverHasSnapshot = true
             return
         }
-        let wasDelivering = agent.serverDelivers
         do {
             try await cloud.sync(snapshot)
             mutate(reschedule: false) { $0.koe.cloudSnapshot = snapshot }
@@ -303,9 +302,7 @@ public extension LifeStore {
             Logger(subsystem: "app.koelife", category: "koe").error("Sync failed: \(error.localizedDescription, privacy: .public)")
             agent.cloudStatus = .failed
         }
-        // Who sends Koe's messages changed: move them between local notifications and push.
-        if wasDelivering != agent.serverDelivers {
-            reschedule(askingPermission: false)
-        }
+        // What the server holds changed: local notifications cover everything else.
+        reschedule(askingPermission: false)
     }
 }

@@ -118,7 +118,12 @@ public enum NotificationPlanner {
         }
         let byDate: (PlannedNotification, PlannedNotification) -> Bool = { $0.date < $1.date }
         let koe = KoePlan.upcoming(for: state, from: now, calendar: calendar)
-            .filter { !koeFromServer || !KoePlan.mayLeaveDevice($0) }
+            // The server sends only what its last accepted snapshot holds (three days): anything
+            // past that, or not synced yet, stays a local notification so nothing goes quiet.
+            .filter { schedule in
+                !koeFromServer || !KoePlan.mayLeaveDevice(schedule)
+                    || state.koe.cloudSnapshot?.items.contains { $0.id == schedule.id } != true
+            }
         let koeIDs = Set(koe.map(\.id))
         let koeNotes = KoePlan.notifications(for: state, from: now, calendar: calendar).filter { koeIDs.contains($0.id) }
         let checkIns = result.filter { $0.category == .checkIn }.sorted(by: byDate).prefix(limit - interrupts.count)

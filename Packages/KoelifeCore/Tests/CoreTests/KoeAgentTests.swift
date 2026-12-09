@@ -301,6 +301,8 @@ struct KoeSignalTests {
         // It never leaves the phone.
         let snapshot = KoeCloudSnapshot.make(for: state, deviceToken: "t", environment: "sandbox", from: at(2026, 12, 2, 21), calendar: utc)
         #expect(!snapshot.items.contains { $0.body.contains("tired") })
+        // Once the server holds that snapshot, it sends the interrupts; the follow-up stays local.
+        state.koe.cloudSnapshot = snapshot
         let plan = NotificationPlanner.plan(for: state, from: at(2026, 12, 2, 21), calendar: utc, koeFromServer: true)
         #expect(plan.contains { $0.id == followUp?.id })
         #expect(!plan.contains { $0.id.hasPrefix("interrupt-") })

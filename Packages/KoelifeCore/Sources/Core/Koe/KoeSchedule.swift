@@ -143,7 +143,8 @@ public enum KoeClock {
         guard let boss = state.koe.game.boss, boss.result == nil, day >= boss.startsOn, day < boss.endsOn,
               calendar.component(.weekday, from: day.date(calendar: calendar)) == 1 else { return nil }
         return AgentSchedule(
-            id: "review-boss-\(day.id)", task: .weeklyReview, fireAt: TimeOfDay(hour: 18).on(day, calendar: calendar),
+            // The fight's id is part of it, so a replaced fight's review is a different message.
+            id: "review-\(boss.id)-\(day.id)", task: .weeklyReview, fireAt: TimeOfDay(hour: 18).on(day, calendar: calendar),
             origin: .developer, text: KoeVoice.weeklyReview(boss, in: state, today: day, calendar: calendar)
         )
     }
