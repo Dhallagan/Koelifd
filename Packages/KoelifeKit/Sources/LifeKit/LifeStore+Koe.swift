@@ -24,7 +24,6 @@ public final class KoeServices {
     public internal(set) var pushToken: String?
     public internal(set) var cloudStatus: CloudStatus
     @ObservationIgnored var lastWrite: Date?
-    @ObservationIgnored var lastSnapshot: KoeCloudSnapshot?
     /// Set by the first successful sync. A later failed sync doesn't hand delivery back to the
     /// phone: the server still holds the last snapshot and keeps sending it.
     @ObservationIgnored var serverHasSnapshot = false
@@ -69,6 +68,8 @@ public extension LifeStore {
     /// Loading alone isn't the person opening the app (a background launch loads too), unless
     /// the scene became active while it loaded.
     internal func refreshAfterLoad() {
+        // The server already holds a plan from an earlier launch: it still delivers.
+        agent.serverHasSnapshot = state.koe.cloudSnapshot != nil
         let opened = agent.openedBeforeLoad
         agent.openedBeforeLoad = false
         refresh(opened ? .opened : .tick)
@@ -286,13 +287,16 @@ public extension LifeStore {
             environment: agent.pushEnvironment,
             from: now,
             calendar: calendar,
-            keeping: agent.lastSnapshot
+            keeping: state.koe.cloudSnapshot
         )
-        guard snapshot != agent.lastSnapshot else { return }
+        guard snapshot != state.koe.cloudSnapshot else {
+            agent.serverHasSnapshot = true
+            return
+        }
         let wasDelivering = agent.serverDelivers
         do {
             try await cloud.sync(snapshot)
-            agent.lastSnapshot = snapshot
+            mutate(reschedule: false) { $0.koe.cloudSnapshot = snapshot }
             agent.serverHasSnapshot = true
             agent.cloudStatus = .synced(now)
         } catch {

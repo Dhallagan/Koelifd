@@ -43,6 +43,9 @@ public struct KoeAgentState: Codable, Sendable, Equatable {
     /// The fixed draft each rewrite was written from. A rewrite is used only while its draft is
     /// unchanged, so a progress count or a boss title never goes stale.
     public var rewriteSources: [String: String]
+    /// The last snapshot Koe's server accepted. Saved, so a cold launch still knows which alerts
+    /// the server holds (and keeps the ones that just came due).
+    public var cloudSnapshot: KoeCloudSnapshot?
 
     public init() {
         game = Game()
@@ -67,6 +70,7 @@ public struct KoeAgentState: Codable, Sendable, Equatable {
         rewrites = [:]
         cloudSafeRewrites = []
         rewriteSources = [:]
+        cloudSnapshot = nil
     }
 
     public func isEnabled(_ check: HeartbeatItem.Check) -> Bool {

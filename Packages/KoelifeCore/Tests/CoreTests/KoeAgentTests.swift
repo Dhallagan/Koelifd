@@ -306,6 +306,23 @@ struct KoeSignalTests {
         #expect(!plan.contains { $0.id.hasPrefix("interrupt-") })
     }
 
+    @Test("A follow-up is cancelled once its commitment is done or dropped")
+    func followUpCancelled() {
+        let write = daily("Write", since: day(2026, 12, 1), doneOn: day(2026, 12, 1))
+        var state = started([write])
+        KoeRuntime.afterReason("too tired", for: write.id, in: &state, at: at(2026, 12, 2, 20), calendar: utc)
+        let isFollowUp: (AgentSchedule) -> Bool = {
+            if case .followUp = $0.task {
+                true
+            } else {
+                false
+            }
+        }
+        #expect(KoeClock.schedules(for: day(2026, 12, 3), in: state, calendar: utc).contains(where: isFollowUp))
+        state.update(write.id) { $0.status = .dropped }
+        #expect(!KoeClock.schedules(for: day(2026, 12, 3), in: state, calendar: utc).contains(where: isFollowUp))
+    }
+
     @Test("Only Claude's egress-safe rewrites reach the server; on-device ones stay on the phone")
     func cloudRewrites() {
         var state = started()

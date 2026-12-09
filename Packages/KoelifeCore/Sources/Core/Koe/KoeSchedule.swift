@@ -78,7 +78,13 @@ public enum KoeClock {
         {
             result.append(silence)
         }
-        result += koe.schedules.filter { DayKey($0.fireAt, calendar: calendar) == day }
+        result += koe.schedules.filter { schedule in
+            // A follow-up about a commitment that's since been done or dropped has nothing to ask.
+            if case let .followUp(id?) = schedule.task, state.commitment(id)?.status != .active {
+                return false
+            }
+            return DayKey(schedule.fireAt, calendar: calendar) == day
+        }
         return result.map { schedule in
             var schedule = schedule
             schedule.fireAt = outsideQuietHours(schedule.fireAt, policy: koe.policy, calendar: calendar)
