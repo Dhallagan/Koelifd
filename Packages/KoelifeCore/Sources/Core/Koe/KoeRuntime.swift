@@ -35,7 +35,7 @@ public enum KoeRuntime {
     static func run(_ event: KoeEvent, in state: inout LifeState, at now: Date, calendar: Calendar) {
         var trace = RunTrace(at: now, trigger: event.trigger)
         if event.trigger.isInteractive {
-            state.koe.lastUserActivity = max(state.koe.lastUserActivity ?? event.at, event.at)
+            state.koe.noteActivity(at: event.at)
         }
         guard state.hasStarted else { return }
         let today = DayKey(now, calendar: calendar)
@@ -56,11 +56,11 @@ public enum KoeRuntime {
             KoeDreaming.dream(&state, at: now, calendar: calendar)
             trace.steps.append("Dreamed: curated memory and learned from yesterday")
         }
-        if !trace.steps.isEmpty {
+        // A run that sent nothing and only repeats the last one (a held budget, every tick) adds no trace.
+        let repeats = trace.sentAt == nil && state.koe.traces.last.map { $0.sentAt == nil && $0.steps == trace.steps } == true
+        if !trace.steps.isEmpty, !repeats {
             state.koe.traces.append(trace)
-            if state.koe.traces.count > KoeTraces.keep {
-                state.koe.traces.removeFirst(state.koe.traces.count - KoeTraces.keep)
-            }
+            KoeTraces.trim(&state.koe)
         }
     }
 
@@ -241,7 +241,7 @@ public extension KoeRuntime {
         guard approval.options.indices.contains(option) else { return false }
         state.koe.approvals[index].answer = option
         state.thread.append(ThreadMessage(at: now, author: .user, text: approval.options[option]))
-        state.koe.lastUserActivity = now
+        state.koe.noteActivity(at: now)
         switch approval.kind {
         case let .shrink(id):
             decideShrink(id, option: option, in: &state, at: now, calendar: calendar)

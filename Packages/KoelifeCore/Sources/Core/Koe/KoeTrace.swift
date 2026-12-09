@@ -75,6 +75,20 @@ public enum KoeTraces {
     public static let keep = 300
 
     /// Attaches delayed outcomes: engaged if the person showed up within the window, else ignored.
+    /// Over the cap, runs that sent nothing go first: sends carry outcomes and what dreaming learns from.
+    public static func trim(_ agent: inout KoeAgentState) {
+        var excess = agent.traces.count - keep
+        guard excess > 0 else { return }
+        agent.traces.removeAll { trace in
+            guard excess > 0, trace.sentAt == nil else { return false }
+            excess -= 1
+            return true
+        }
+        if excess > 0 {
+            agent.traces.removeFirst(excess)
+        }
+    }
+
     static func attachOutcomes(_ agent: inout KoeAgentState, now: Date) {
         for index in agent.traces.indices where agent.traces[index].outcome == nil {
             guard let sentAt = agent.traces[index].sentAt else { continue }
@@ -98,5 +112,15 @@ public enum KoeTraces {
             }
         }
         return count
+    }
+}
+
+public extension KoeAgentState {
+    /// Records that the person did something. Settles earlier sends against the activity already
+    /// on record first, so a later timestamp never erases evidence that they answered.
+    mutating func noteActivity(at date: Date) {
+        KoeTraces.attachOutcomes(&self, now: date)
+        lastUserActivity = max(lastUserActivity ?? date, date)
+        KoeTraces.attachOutcomes(&self, now: date)
     }
 }

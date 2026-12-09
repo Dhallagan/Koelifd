@@ -319,7 +319,7 @@ public final class LifeStore {
     public func answer(_ outcome: Outcome, commitmentID: UUID, day: DayKey) {
         mutate {
             CoachEngine.answer(outcome, commitmentID: commitmentID, day: day, in: &$0, at: self.now, calendar: self.calendar)
-            $0.koe.lastUserActivity = self.now
+            $0.koe.noteActivity(at: self.now)
         }
     }
 

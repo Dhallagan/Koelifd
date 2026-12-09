@@ -357,6 +357,25 @@ struct KoeSignalTests {
 
 @Suite("Koe: memory, traces and dreaming")
 struct KoeMemoryTests {
+    @Test("An answer on record isn't erased by a later open; idle runs don't crowd out sends")
+    func tracesKeepEvidence() {
+        var agent = KoeAgentState()
+        var sent = RunTrace(at: at(2026, 12, 2, 10), trigger: .tick)
+        sent.sentAt = sent.at
+        sent.kinds = ["interrupt"]
+        agent.traces = [sent]
+        agent.lastUserActivity = at(2026, 12, 2, 11)
+        agent.noteActivity(at: at(2026, 12, 2, 18))
+        #expect(agent.traces.first?.outcome == .engaged)
+
+        for minute in 0 ..< KoeTraces.keep + 5 {
+            agent.traces.append(RunTrace(at: at(2026, 12, 2, 12) + Double(minute) * 60, trigger: .tick, steps: ["Held \(minute)"]))
+        }
+        KoeTraces.trim(&agent)
+        #expect(agent.traces.count == KoeTraces.keep)
+        #expect(agent.traces.contains { $0.id == sent.id })
+    }
+
     @Test("A correction is never overwritten; a forgotten seed isn't re-seeded")
     func curation() {
         var agent = KoeAgentState()

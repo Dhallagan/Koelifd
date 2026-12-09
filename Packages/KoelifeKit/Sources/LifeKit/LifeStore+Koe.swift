@@ -86,7 +86,7 @@ public extension LifeStore {
         mutate {
             handled = KoeRuntime.intercept(text, in: &$0, at: self.now, calendar: self.calendar)
             // Anything the person writes is an answer, so the last message counts as engaged.
-            $0.koe.lastUserActivity = self.now
+            $0.koe.noteActivity(at: self.now)
         }
         return handled
     }
@@ -95,7 +95,7 @@ public extension LifeStore {
     internal func koeHeard(reason: String, for commitmentID: UUID) {
         mutate {
             KoeRuntime.afterReason(reason, for: commitmentID, in: &$0, at: self.now, calendar: self.calendar)
-            $0.koe.lastUserActivity = self.now
+            $0.koe.noteActivity(at: self.now)
         }
     }
 
