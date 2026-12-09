@@ -209,7 +209,8 @@ struct DriftChart: View {
                     .symbol {
                         Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9)
                     }
-                    .annotation(position: .bottom, alignment: .leading, spacing: 4) {
+                    // Below and to the right of the dot, clear of it.
+                    .annotation(position: .bottomTrailing, alignment: .topLeading, spacing: 6) {
                         Text("You left \(start.formatted(.dateTime.month(.abbreviated).day()))")
                             .font(.caption2.weight(.semibold)).foregroundStyle(ink)
                     }
@@ -289,15 +290,14 @@ struct GoalBar: View {
     let urgent: Bool
 
     var body: some View {
+        // Everything on the left: the floating + sits over the right edge of the list.
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.row.weight(.semibold)).lineLimit(2)
-                Spacer()
-                Text(detail).font(.meta.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(urgent ? Theme.Colors.deadline : .secondary)
-            }
+            Text(title).font(.row.weight(.semibold)).lineLimit(2)
+            Text(detail).font(.meta.weight(.semibold).monospacedDigit())
+                .foregroundStyle(urgent ? Theme.Colors.deadline : .secondary)
             ProgressView(value: min(max(progress, 0), 1))
                 .tint(Theme.Colors.accent)
+                .padding(.trailing, 72)
         }
         .accessibilityElement(children: .combine)
     }
