@@ -390,30 +390,3 @@ struct Hairline: View {
 #Preview("Path, nothing yet") {
     PathScreen(store: .seeded({ var state = LifeState(); state.settings.onboardingDone = true; return state }()))
 }
-
-/// A goal as a short name: whole words up to about 24 characters, no ellipsis
-/// ("Leave the job and go full time" becomes "Leave the job and go"; one long word is cut).
-enum ShortName {
-    static func make(_ text: String, limit: Int = 24) -> String {
-        var line = ResetSession.headline(text, maxLength: 200)
-        // Prefer the first clause ("Secure a seed check" from "Secure a seed check by June, so…").
-        for breaker in [",", ";", ":", " - ", " \u{2014} ", " by ", " so ", " and ", " while ", " that ", " with ", " to become "] {
-            if let range = line.range(of: breaker, options: .caseInsensitive) {
-                let clause = String(line[..<range.lowerBound])
-                if clause.split(separator: " ").count >= 2 {
-                    line = clause
-                }
-            }
-        }
-        var name = ""
-        for word in line.split(separator: " ") {
-            let next = name.isEmpty ? String(word) : name + " " + word
-            if next.count > limit {
-                break
-            }
-            name = next
-        }
-        let trimmed = name.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-–—"))
-        return trimmed.isEmpty ? String(line.prefix(limit)) : trimmed
-    }
-}

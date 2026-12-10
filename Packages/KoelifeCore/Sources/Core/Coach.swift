@@ -71,16 +71,12 @@ public enum CoachEngine {
 
     /// First message after the reset.
     public static func welcome(_ state: inout LifeState, created: [Commitment], at now: Date, calendar: Calendar = .current) {
-        var lines = ["That was the hard part. From now on I'll check in on what you said you'd do:"]
+        var lines = ["Done. I'll check in on these:"]
         for commitment in created {
-            lines.append("• \(commitment.shortTitle) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
+            lines.append("• \(commitment.shortTitle) · \(commitment.checkInTime)")
         }
-        lines.append("Answer with Done, Tomorrow or Drop. You can also just tell me new things you'll do.")
         if state.path == nil {
-            lines
-                .append(
-                    "When you're ready, open Two Futures and map your path: the jumps from where you are today to where you want to be."
-                )
+            lines.append("Map your path in Two Futures when you're ready.")
         }
         state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
         if !created.isEmpty {
@@ -101,9 +97,6 @@ public enum CoachEngine {
             state.coach.lastBriefing = today
             let open = Agenda.open(for: today, in: state, calendar: calendar)
             var text = greeting(at: now, calendar: calendar) + " " + CheckInVoice.briefing(open: open)
-            if !state.direction.identity.isBlank {
-                text += "\nRemember: \(ResetSession.headline(state.direction.identity.trimmed, maxLength: 60))"
-            }
             state.thread.append(ThreadMessage(at: now, author: .coach, text: text))
         }
 
@@ -275,31 +268,22 @@ public enum CoachEngine {
         case .done:
             if commitment.schedule.isRecurring, let updated = state.commitment(commitment.id) {
                 let streak = Agenda.streak(updated, today: day, calendar: calendar)
-                return streak > 1 ? "Logged. \(streak) days in a row." : "Logged. That's a vote for who you said you're becoming."
+                return streak > 1 ? "Logged. \(streak) in a row." : "Logged."
             }
-            return "Done and crossed off. One less thing living in your head."
+            return "Done."
         case .notToday:
-            return "Okay, I'll ask again tomorrow. What got in the way? (One line is enough.)"
+            return "Moved to tomorrow. What got in the way?"
         case .dropped:
-            return "Dropped. Better a clear no than a quiet maybe."
+            return "Dropped."
         }
     }
 
     static func reasonReply(_ reason: String, commitment: Commitment) -> String {
-        let obstacle = reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that"
-        return "Noted. Tomorrow, make \"\(commitment.shortTitle)\" the first thing, before \(obstacle) gets a chance."
+        "Noted. Do \"\(commitment.shortTitle)\" first tomorrow."
     }
 
-    static func nudgeText(for item: Agenda.Item, direction: Direction) -> String {
-        var text = "\"\(item.commitment.shortTitle)\" has slipped \(item.missedInARow) days running."
-        let antiVision = ResetSession.headline(direction.antiVision, maxLength: 60)
-        if !antiVision.isEmpty {
-            // A quote that already ends a sentence ends ours too (no `."."`).
-            let end = antiVision.last.map { ".!?…".contains($0) } == true ? "" : "."
-            text += " You wrote that you refuse this future: \"\(antiVision)\"\(end)"
-        }
-        text += " Make it smaller, move it, or drop it. Which one?"
-        return text
+    static func nudgeText(for item: Agenda.Item, direction _: Direction) -> String {
+        "\"\(item.commitment.shortTitle)\" slipped \(item.missedInARow) days. Smaller, move it, or drop it?"
     }
 }
 
@@ -378,9 +362,9 @@ public struct TwoFutures: Sendable, Equatable {
             return "No votes yet today. There's still time."
         }
         if forVision >= forAntiVision {
-            return "Today you voted for the life you want: \(forVision) to \(forAntiVision)."
+            return "A vote for the life you want: \(forVision) to \(forAntiVision)."
         }
-        return "Today leaned toward the life you refuse: \(forAntiVision) to \(forVision). Tomorrow's a new vote."
+        return "Today leaned old you: \(forAntiVision) to \(forVision)."
     }
 }
 

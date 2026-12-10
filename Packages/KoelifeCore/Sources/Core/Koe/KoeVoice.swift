@@ -29,12 +29,12 @@ public enum KoeVoice {
 
     public static func silence(_ game: Game, direction: Direction) -> String {
         if !game.stakes.isBlank {
-            return "Two quiet days. You wrote: \(quote(game.stakes)). Still true? One word is enough."
+            return "Two quiet days. Still true: \(quote(game.stakes))?"
         }
         if !direction.identity.isBlank {
-            return "Two quiet days. You said: \(quote(direction.identity)). What's one thing that person does today?"
+            return "Two quiet days. One thing for today?"
         }
-        return "Two quiet days. What's one thing you'll do today? Tell me and I'll hold you to it."
+        return "Two quiet days. One thing for today?"
     }
 
     public static func hiddenGoal(_ commitment: Commitment) -> String {
@@ -43,7 +43,7 @@ public enum KoeVoice {
     }
 
     public static func offBoss(_ boss: BossFight) -> String {
-        "None of today's quests moves the boss fight: \(quote(boss.title)). Swap one, or add the smallest step that does?"
+        "Nothing today moves \(quote(boss.title)). Swap one in?"
     }
 
     public static func strongWeek(done: Int) -> String {
@@ -52,7 +52,7 @@ public enum KoeVoice {
 
     public static func longDrift(_ game: Game) -> String {
         let stakes = game.stakes.isBlank ? "" : " You wrote that you refuse this: \(quote(game.stakes))."
-        return "Two weeks of drift.\(stakes) That's the signal to reset, not to try harder. Redo the 1-day reset this weekend?"
+        return "Two weeks of drift.\(stakes) Redo the reset this weekend?"
     }
 
     public static func shrink(_ commitment: Commitment, misses: Int) -> String {
@@ -63,7 +63,7 @@ public enum KoeVoice {
         let left = GameRules.daysLeft(boss, today: today, calendar: calendar)
         let hits = GameRules.hits(boss, in: state)
         let quests = hits == 1 ? "1 quest done" : "\(hits) quests done"
-        return "Boss fight check: \(quote(boss.title)). \(left) days left, \(quests). What's one change for this week?"
+        return "\(quote(boss.title)): \(left) days left, \(quests). One change this week?"
     }
 
     public static func bossOver(_ boss: BossFight, in state: LifeState) -> String {
@@ -77,15 +77,15 @@ public enum KoeVoice {
 
     /// The reason the person gave for a slip, brought back the next morning.
     public static func followUp(on commitment: Commitment, reason: String) -> String {
-        let reason = reason.count > 60 ? "that" : quote(reason.lowercasedFirst)
-        return "Yesterday \(reason) got in the way of \(quote(commitment.shortTitle)). Do it first today, before it gets a chance?"
+        let ask = "Do \(quote(commitment.shortTitle)) first today?"
+        return reason.count > 40 ? ask : "\(quote(reason)) got in the way. \(ask)"
     }
 
     // MARK: Lock-screen copy
 
     /// The morning notification: today's quests, tied to the boss fight when they serve it.
     public static func morningBody(open: [Agenda.Item], game: Game) -> String {
-        guard !open.isEmpty else { return "Nothing on today yet. What's one thing the person you're becoming would do?" }
+        guard !open.isEmpty else { return "Nothing on today. One thing?" }
         let titles = open.prefix(3).map(\.commitment.title.trimmed)
         var text = "Today's quests: " + titles.joined(separator: ", ") + "."
         if let boss = game.boss, open.contains(where: { GameRules.serves($0.commitment, boss) }) {
@@ -108,7 +108,8 @@ public enum KoeVoice {
     }
 
     static func quote(_ text: String) -> String {
-        let text = text.trimmed
+        // Quotes stay short: the first few words, not the whole paragraph.
+        let text = ResetSession.headline(text.trimmed, maxLength: 40)
         let trimmed = text.last.map { ".!".contains($0) } == true ? String(text.dropLast()) : text
         return "\"\(trimmed)\""
     }

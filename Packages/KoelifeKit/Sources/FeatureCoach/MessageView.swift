@@ -74,7 +74,7 @@ struct Bubble: View {
     let author: ThreadMessage.Author
     /// Koe's long messages show their first lines; tap to read the rest.
     @State private var expanded = false
-    private static let foldedLines = 7
+    private static let foldedLines = 4
 
     private var isUser: Bool {
         author == .user
@@ -134,7 +134,7 @@ struct CheckInCard: View {
     var body: some View {
         Group {
             if let answer {
-                TodoRow(commitment.title, state: state) {
+                TodoRow(commitment.shortTitle, state: state) {
                     HStack(spacing: Theme.Spacing.xs) {
                         switch answer {
                         case .done:
@@ -278,7 +278,7 @@ struct TrackingCard: View {
                     .accessibilityIdentifier("tracking.undo")
             }
             ForEach(commitments) { commitment in
-                TodoRow(commitment.title, state: .open) {
+                TodoRow(commitment.shortTitle, state: .open) {
                     HStack(spacing: Theme.Spacing.xs) {
                         Tag(commitment.schedule.label)
                         Tag(commitment.checkInTime.description, symbol: "bell")
