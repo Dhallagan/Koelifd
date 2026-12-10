@@ -1,5 +1,70 @@
 # 0006: what the phone shows vs the mock
 
+## Re-check after `3a5ee4a`–`01f9d6a` (merge `b6d498b`)
+
+Checked on 2026-12-10, in two ways:
+- **Sample data, light mode:** `after-path.png`, `after-koe.png`, `after-two-futures.png`, `after-two-futures-bottom.png` and `side-by-side.png` in this folder.
+- **Dylan's real data, dark and light mode:** Koe on the true iPhone 12 Pro size, Path and Two Futures on the iPhone 17 Pro. These are kept off the repo, in `~/Development/Koelifd-private-evidence/0006-real-data/`.
+
+Tests: `swift test` for KoelifeCore 203/203 and `xcodebuild test` 13/13. The accessibility audit first failed on the pill (Dynamic Type capped, labels shrunk); fixed in `986a97b`.
+
+✓ = fixed, ✗ = still different (with why), ~ = partly fixed.
+
+### Every screen
+- ✓ The composer is fully above the pill, and the pill hides with the keyboard (`9645329`).
+- ✓ Side margins are wider now (about 24 pt vs 16 pt); lines no longer run edge to edge.
+- ✓ Pill: medium-weight labels, a hairline edge, a lighter shadow. Labels wrap at very large text sizes instead of shrinking.
+- ✓ Dark mode: selected controls (tab, Done chip, selected day, horizon pills, mic, Map my path) are a raised gray, not white (`01f9d6a`).
+- ✗ The status bar is still the real system bar (Dynamic Island, green charging battery). Why: it's the device's, not ours.
+- ✗ Titles are still about 10% larger than in the mock. Why: system large-title style; matching would mean a fixed size.
+- ✓ When a page scrolls, content is cut off cleanly below the status bar; it no longer runs under the clock.
+
+### Path
+- ✓ The streak chip shows the 🔥 emoji, and "🔥 0" when the streak is 0 (it used to disappear).
+- ✓ Slip days carry a label ("Tue slip"), the start is labelled "Left Nov 20", and the score reads "4 pts off autopilot".
+- ✓ Behind autopilot (real data): the score label sits below the line, nothing strikes through it, and the start label is clear.
+- ✓ Real data: to-do titles are clamped to 2 lines with "…". Three to-dos and both goal bars fit on screen without scrolling.
+- ✓ Checkboxes have a bold black border, as in the mock. Only "Boss" is red; "Overdue" is grey.
+- ~ The chart is shorter (about 290 px vs 325 px) but still taller than the mock's 245 px.
+- ✗ Sample data: "Tue slip" sits on the red dots and the line, and the line runs through "Left Nov 20". Why: the labels are placed at the point without avoiding collisions.
+- ✗ The goal label is cut off: "An angel investor" (sample data), and with real data a two-word fragment that doesn't make sense on its own. The goal bars show "Leave the job a…" (sample) and fragments or "…" with real data. Why: `shortTitle` cuts to the first few words, and for real goals that leaves a fragment. The mock's names are written short.
+- ✗ The autopilot line is still flat with the sample data (the mock's slopes down to "Same desk at 45"). It slopes down with real data.
+- ✗ There's no done or struck-through row and no "13 in a row". Why: nothing is done today in either dataset. Not checked on a day with a done item.
+- ✗ The week row still has no black or half-filled dots. Why: no day in either dataset was kept or partly kept.
+
+### Koe
+- ✓ The orb is larger (about 64 px vs 46 px).
+- ✓ The ••• menu is gone.
+- ✓ The "Drop it" rows are gone.
+- ✓ Real data: the chip fits on one line when behind autopilot (it used to wrap onto two).
+- ✓ Real data: the "Continue the full 1-day reset" card is gone from the bottom.
+- ✓ Real data: the status reads "Back at <time>". Time stamps between messages are back.
+- ✗ Sample data: the status still says "Watching", because nothing is due later today. That's the intended state, but the mock only shows "Back at…".
+- ✗ Messages are still long. Real data: the morning message is 6 lines and cut off with "…", and the check-in is 6 lines because it quotes the to-do's full title, not its short one. Sample data: the slip nudge is 6 lines and quotes the old-you sentence in full. Why: message wording uses the full title in check-ins and nudges.
+- ✗ Real data: an "Interrupt" question from the reset sits at the top of the thread. It isn't in the mock.
+- ✗ There's no reply bubble from you on the right. Why: neither dataset has a reply on screen.
+
+### Two Futures
+- ✓ Horizon chips: "1 year" / "5 years" only.
+- ✓ The star is filled black. Quotes have no quote marks, and real data reads in the first person where it can (the identity line). Old you has a hollow ring.
+- ✓ No path mapped (real data): there's a chart now (your line, autopilot, the goal) with a "+ Map my path" button over it, instead of an empty screen. The New you and Old you sections sit below.
+- ✓ The "Your Path" row no longer slides under the pill.
+- ~ The map is still busy with the sample data: 4 jump squares with 2 labels, both cut off or overlapping the dotted line ("Save a $25k investing…", "Build your own deal…"). Squares are smaller than the mock's.
+- ✗ Real data: the New you and Old you sentences are still in the second person ("You want…", "You could…"). Why: that's how they're stored. Only the identity line was rewritten.
+- ✗ The "Your Path" section is still there with the sample data; the mock has no such section.
+- ✗ The chart still starts with a step, not a smooth "Write daily" line, with the sample data.
+
+### Remaining, in the order you'd notice them on the phone
+1. Long Koe messages: check-ins and nudges quote full titles. Use `shortTitle` in those messages, and keep briefings to one sentence.
+2. Goal names cut to fragments. The agent should write short goal names; `shortTitle`'s cut by word count isn't enough.
+3. Chart labels that collide with the line (slip label, start label) and jump labels that get cut off on Two Futures.
+4. New you / Old you stored in the second person.
+5. Large text: at the largest accessibility size, "What should I do now?" is cut off. `b863c76` fixes the Koe header; I haven't re-checked the rest.
+
+---
+
+## Before (`8095218`, the build on the phone)
+
 ## What was captured, and how
 
 - **Build:** `8095218`, the commit installed on Dylan's iPhone 12 Pro on 2026-12-10. The branch has moved on since (`9645329` lifts Koe's composer above the pill), but this is what the phone shows.
@@ -91,7 +156,7 @@
 What the real data changes, beyond the sample data:
 
 - **Path to-dos are paragraphs.** Each to-do title runs 5–6 lines of 26 px semibold text, so a single to-do is about 310 px tall. One to-do fills the space the mock gives to three. Only two fit on screen, and the goal bars are pushed below the pill.
-- **The Path chart falls apart when you're behind.** The score is negative (behind autopilot), so the projected dotted line slopes **down** to the goal. The goal ends up bottom right, with its label cut off. The score label "5 behind autopilot" is struck through by the dashed autopilot line, and "You left Dec 8" is overlapped by the line and dots. The mock only shows the ahead case.
+- **The Path chart falls apart when you're behind.** The score is negative (behind autopilot), so the projected dotted line slopes **down** to the goal. The goal ends up bottom right, with its label cut off. The score label is struck through by the dashed autopilot line, and the "You left <date>" label is overlapped by the line and dots. The mock only shows the ahead case.
 - **The streak chip is missing**, because the streak is 0. The title row has nothing on the right.
 - **Koe messages are very long.** The morning briefing is a single 12-line bubble, and it quotes a long to-do title and a long identity sentence. The check-in bubble is 6 lines plus chips.
 - **The Koe chip wraps** onto two lines ("-5 pts off / autopilot"), so it's taller than the orb. It shows a minus sign.
