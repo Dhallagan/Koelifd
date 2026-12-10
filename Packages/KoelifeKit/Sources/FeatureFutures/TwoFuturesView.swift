@@ -95,7 +95,7 @@ struct WorkingToward: View {
                     .font(.headline)
                 if !direction.identity.isEmpty {
                     Label {
-                        Text(AboutYouImport.brief(direction.identity)).foregroundStyle(.secondary)
+                        Text(AboutYouImport.brief(Voice.firstPerson(direction.identity))).foregroundStyle(.secondary)
                     } icon: {
                         Image(systemName: "star.fill").foregroundStyle(Theme.Colors.accent)
                     }

@@ -8,6 +8,28 @@ public enum ShortName {
         "i", "you", "who", "that", "which", "is", "are", "be", "so", "but", "as",
     ]
 
+    /// A to-do in a few words: its first words (at most `words` and about `limit` characters), with "…"
+    /// when cut, never ending on a little word. "Send five personalised outreach emails to founders, each…"
+    /// becomes "Send five personalised outreach emails…".
+    public static func todo(_ text: String, words maxWords: Int = 8, limit: Int = 40) -> String {
+        let line = ResetSession.headline(text, maxLength: 400).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        let all = line.split(separator: " ").map(String.init)
+        var kept: [String] = []
+        for word in all {
+            let next = (kept + [word]).joined(separator: " ")
+            if kept.count == maxWords || (next.count > limit && !kept.isEmpty) {
+                break
+            }
+            kept.append(word)
+        }
+        guard kept.count < all.count else { return line }
+        while kept.count > 1, let last = kept.last, danglers.contains(last.lowercased().trimmingCharacters(in: .punctuationCharacters)) {
+            kept.removeLast()
+        }
+        let cut = kept.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-–—"))
+        return cut + "…"
+    }
+
     public static func make(_ text: String, limit: Int = 24) -> String {
         var line = ResetSession.headline(text, maxLength: 200)
         // Prefer the first clause ("Secure a seed check" from "Secure a seed check by June, so…").

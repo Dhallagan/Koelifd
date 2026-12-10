@@ -135,9 +135,10 @@ public struct CheckIn: Codable, Sendable, Equatable {
 
 /// Something the user said they'd do. The agent follows up on it.
 public extension Commitment {
-    /// The title cut to a few words for messages and rows; a pasted paragraph still reads as a to-do.
+    /// The title cut to a few words for messages and rows (at most eight words, about 40 characters);
+    /// a pasted paragraph still reads as a to-do. Rows also clamp it to one line.
     var shortTitle: String {
-        ResetSession.headline(title, maxLength: 40)
+        ShortName.todo(title)
     }
 }
 

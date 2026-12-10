@@ -162,7 +162,7 @@ public enum CheckInVoice {
                 ? "Did you \(action) today? It slipped yesterday."
                 : "You were going to \(action). Done yet?"
         default:
-            return "\(item.missedInARow) days without \"\(item.commitment.shortTitle.trimmed)\". What's in the way?"
+            return "\"\(item.commitment.shortTitle.trimmed)\" slipped \(item.missedInARow) days. What's in the way?"
         }
     }
 

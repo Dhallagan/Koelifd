@@ -102,15 +102,10 @@ public enum CoachEngine {
 
         for item in Agenda.followUps(at: now, in: state, calendar: calendar) {
             let id = item.commitment.id
+            // After a few slips the check-in itself is the nudge ("…slipped 3 days. What's in the way?"),
+            // with Done / Tomorrow / Drop under it: one message, not a nudge plus a question saying the same.
             if item.missedInARow >= nudgeAfterMisses {
-                let key = "\(id)|\(today.id)"
-                if !state.coach.nudges.contains(key) {
-                    state.coach.nudges.insert(key)
-                    state.thread.append(ThreadMessage(
-                        at: now, author: .coach, text: nudgeText(for: item, direction: state.direction),
-                        kind: .nudge(commitmentID: id)
-                    ))
-                }
+                state.coach.nudges.insert("\(id)|\(today.id)")
             }
             let key = "\(id)|\(today.id)"
             guard !state.coach.askedCheckIns.contains(key) else { continue }
@@ -280,10 +275,6 @@ public enum CoachEngine {
 
     static func reasonReply(_: String, commitment: Commitment) -> String {
         "Noted. Do \"\(commitment.shortTitle)\" first tomorrow."
-    }
-
-    static func nudgeText(for item: Agenda.Item, direction _: Direction) -> String {
-        "\"\(item.commitment.shortTitle)\" slipped \(item.missedInARow) days. Smaller, move it, or drop it?"
     }
 }
 

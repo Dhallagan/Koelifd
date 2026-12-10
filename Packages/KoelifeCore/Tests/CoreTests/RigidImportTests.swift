@@ -140,5 +140,10 @@ struct RigidImportTests {
         #expect(AboutYouImport.brief("Earn $2.5k per month from writing. Then more.") == "Earn $2.5k per month from writing.")
         #expect(AboutYouImport.brief("") == "")
         #expect(AboutYouImport.brief("I focus on what I keeps") == "I focus on what I keep.")
+        // "In ten years," goes like "In five years,", and a cut with no clause break ends in "…", not a full stop.
+        #expect(AboutYouImport.brief("In ten years, I could still be sitting in the same weekly meetings, waiting for permission")
+            == "I could still be sitting in the same weekly meetings.")
+        #expect(AboutYouImport.brief("I could still be sitting in the same weekly status meetings that never seem to end")
+            == "I could still be sitting in the same weekly status meetings…")
     }
 }

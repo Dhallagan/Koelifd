@@ -174,6 +174,7 @@ struct PathTodoRow: View {
     let row: PathTodo
     let store: LifeStore
     let day: DayKey
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.xs) {
@@ -186,7 +187,8 @@ struct PathTodoRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title)
                     .font(.body.weight(.medium))
-                    .lineLimit(2)
+                    // One line, as in the design; at accessibility sizes it may wrap rather than cut off.
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .foregroundStyle(row.state == .open ? .primary : .secondary)
                     .strikethrough(row.state != .open, color: .secondary)
                 notes.font(.footnote)
