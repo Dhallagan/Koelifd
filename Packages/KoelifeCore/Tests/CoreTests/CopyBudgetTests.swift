@@ -167,7 +167,7 @@ struct CopyBudgetTests {
         let inputs = Self.longTitles + [
             Self.direction.yearGoal, Self.direction.currentFocus, Self.boss.title,
             "Leave the job and go full time on my own work",
-            "Secure a customer-facing role at a company I admire",
+            "Restore a wooden sailing boat with my brother before next summer",
             "An angel investor writing my own checks by 2030",
             "Become the kind of person who",
             "Ship",
