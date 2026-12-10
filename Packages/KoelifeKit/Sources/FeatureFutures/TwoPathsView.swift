@@ -8,6 +8,8 @@ import SwiftUI
 /// against the autopilot line from your anti-vision. Ink only; the gap between them is what's at stake.
 struct TwoPathsSection: View {
     let store: LifeStore
+    /// Opens the path editor, from the sketch shown before a path is mapped.
+    var mapPath: () -> Void = {}
     @State private var horizon: Trajectory.Horizon = .year
 
     private var trajectory: Trajectory? {
@@ -15,7 +17,12 @@ struct TwoPathsSection: View {
     }
 
     var body: some View {
-        // Without a path there is no chart; Your Path below has the one "Map my path" button.
+        // Without a path: a sketch of the two lines with the one "Map my path" button on it.
+        if trajectory == nil {
+            UnmappedSketch(destination: sketchDestination, mapPath: mapPath)
+                .frame(height: 170)
+                .padding(.top, Theme.Spacing.m)
+        }
         if let trajectory {
             // Pills, not a segmented control: quieter, like the mock.
             HStack(spacing: Theme.Spacing.s) {
@@ -42,10 +49,15 @@ struct TwoPathsSection: View {
             TwoPathsChart(trajectory: trajectory)
                 // The chart has a fixed height, so its labels stop growing at xxLarge. VoiceOver reads its summary.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .frame(height: 240)
+                .frame(height: 170)
                 .padding(.top, Theme.Spacing.s)
                 .accessibilityIdentifier("futures.chart")
         }
+    }
+
+    private var sketchDestination: String {
+        let vision = store.state.direction.yearGoal.isEmpty ? store.state.direction.vision : store.state.direction.yearGoal
+        return vision.isEmpty ? String(localized: "New you") : ShortName.make(vision)
     }
 
     private func label(_ horizon: Trajectory.Horizon) -> LocalizedStringKey {
@@ -93,7 +105,7 @@ struct TwoPathsChart: View {
                 .foregroundStyle(ink.opacity(0.3))
                 .lineStyle(StrokeStyle(lineWidth: 1))
                 .annotation(position: .top, alignment: .leading, spacing: 2) {
-                    Text("Today").font(.caption2.weight(.semibold)).foregroundStyle(ink)
+                    Text("TODAY").font(.caption2).tracking(0.6).foregroundStyle(gray)
                 }
             if let end = trajectory.oldYou.last {
                 PointMark(x: .value("Date", end.date), y: .value("Level", end.level))
@@ -218,4 +230,79 @@ struct TwoPathsChart: View {
     .background(Theme.Colors.ground)
     .preferredColorScheme(.dark)
     .dynamicTypeSize(.accessibility2)
+}
+
+/// Before a path is mapped: the same two lines, drawn loosely. The dotted new line rises to where you
+/// want to be, the dashed autopilot line sinks, and the button in the gap maps the jumps between.
+struct UnmappedSketch: View {
+    let destination: String
+    let mapPath: () -> Void
+
+    private let ink = Theme.Colors.accent
+    private let gray = Theme.Colors.someday
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+            let today = CGPoint(x: width * 0.22, y: height * 0.62)
+            let goal = CGPoint(x: width - 6, y: height * 0.16)
+            let autopilot = CGPoint(x: width - 6, y: height * 0.86)
+            ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: today)
+                    path.addLine(to: goal)
+                    path.addLine(to: autopilot)
+                    path.closeSubpath()
+                }
+                .fill(ink.opacity(0.06))
+                Path { path in
+                    path.move(to: CGPoint(x: today.x, y: 0))
+                    path.addLine(to: CGPoint(x: today.x, y: height))
+                }
+                .stroke(Theme.Colors.checkboxStroke.opacity(0.6), lineWidth: 1)
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: today.y))
+                    path.addLine(to: today)
+                }
+                .stroke(ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                Path { path in
+                    path.move(to: today)
+                    path.addLine(to: autopilot)
+                }
+                .stroke(gray, style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
+                Path { path in
+                    path.move(to: today)
+                    path.addLine(to: goal)
+                }
+                .stroke(ink, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
+                Circle().fill(ink).frame(width: 10, height: 10).position(today)
+                RoundedRectangle(cornerRadius: 2).fill(ink).frame(width: 11, height: 11).position(goal)
+                Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.ground))
+                    .frame(width: 9, height: 9).position(autopilot)
+                Text("TODAY").font(.caption2).tracking(0.6).foregroundStyle(gray)
+                    .position(x: today.x + 22, y: 8)
+                Text(destination).font(.caption.weight(.bold)).foregroundStyle(ink).lineLimit(1)
+                    .frame(width: width * 0.6, alignment: .trailing)
+                    .position(x: width - 6 - width * 0.3, y: goal.y - 14)
+                Text("Autopilot").font(.caption2).foregroundStyle(gray)
+                    .frame(width: 120, alignment: .trailing)
+                    .position(x: width - 66, y: autopilot.y - 14)
+                Button(action: mapPath) {
+                    Label("Map my path", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, Theme.Spacing.l)
+                        .frame(minHeight: 44)
+                        .foregroundStyle(Theme.Colors.onAccent)
+                        .background(ink, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .position(x: width * 0.6, y: height * 0.52)
+                .accessibilityIdentifier("path.map")
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Your two futures, not mapped yet")
+    }
 }

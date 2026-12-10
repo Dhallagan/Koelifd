@@ -26,19 +26,16 @@ public struct PathScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("Your path").font(.largeTitle.bold())
+                            Text("Your path").font(.title.bold())
                                 .accessibilityAddTraits(.isHeader)
                             Spacer(minLength: Theme.Spacing.s)
-                            if bestStreak > 1 {
-                                Label("\(bestStreak)", systemImage: "flame.fill")
-                                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                                    .labelStyle(StreakLabelStyle())
-                                    .padding(.horizontal, Theme.Spacing.s)
-                                    .padding(.vertical, Theme.Spacing.xs)
-                                    .background(Theme.Colors.well, in: .capsule)
-                                    .accessibilityLabel("Best streak, \(bestStreak) days")
-                                    .accessibilityIdentifier("path.streak")
-                            }
+                            Text(verbatim: "\u{1F525} \(bestStreak)")
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .padding(.horizontal, Theme.Spacing.s)
+                                .padding(.vertical, Theme.Spacing.xs)
+                                .background(Theme.Colors.well, in: .capsule)
+                                .accessibilityLabel("Best streak, \(bestStreak) days")
+                                .accessibilityIdentifier("path.streak")
                         }
                         if let drift {
                             let week = drift.onTrackThisWeek
@@ -51,7 +48,7 @@ public struct PathScreen: View {
                     if let drift {
                         DriftChart(drift: drift, destination: destination, calendar: store.calendar)
                             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                            .frame(height: 190)
+                            .frame(height: 150)
                             .padding(.top, Theme.Spacing.xxl)
                             .accessibilityElement()
                             .accessibilityLabel("Your line against autopilot")
@@ -70,7 +67,7 @@ public struct PathScreen: View {
                     GoalBars(store: store)
                         .padding(.top, Theme.Spacing.l)
                 }
-                .padding(.horizontal, Theme.Spacing.l)
+                .padding(.horizontal, Theme.Spacing.xl)
                 .padding(.bottom, Theme.Spacing.xxl)
             }
             .background(Theme.Colors.ground)
@@ -92,17 +89,7 @@ public struct PathScreen: View {
     private var destination: String {
         let path = store.state.path?.destination ?? ""
         let text = path.isEmpty ? store.state.direction.yearGoal : path
-        return text.isEmpty ? String(localized: "New you") : ResetSession.headline(text, maxLength: 18)
-    }
-}
-
-/// The flame in red, the number in ink.
-private struct StreakLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
-            configuration.icon.foregroundStyle(Theme.Colors.deadline)
-            configuration.title
-        }
+        return text.isEmpty ? String(localized: "New you") : ShortName.make(text)
     }
 }
 
@@ -130,8 +117,8 @@ struct DriftChart: View {
     static func headline(_ score: Int) -> String {
         switch score {
         case 0: String(localized: "On the autopilot line")
-        case 1...: String(localized: "+\(score) off autopilot")
-        default: String(localized: "\(-score) behind autopilot")
+        case 1...: String(localized: "\(score) pts off autopilot")
+        default: String(localized: "\(-score) pts behind autopilot")
         }
     }
 
@@ -152,8 +139,15 @@ struct DriftChart: View {
         drift.today.adding(days: Self.aheadDays, calendar: calendar).date(calendar: calendar)
     }
 
+    /// Where the dotted new line ends: your pace if it climbs, otherwise a few points above where you
+    /// are now, so the line always points at the destination instead of down when you're behind.
     private var projected: Double {
-        drift.projected(daysAhead: Self.aheadDays)
+        max(drift.projected(daysAhead: Self.aheadDays), Double(max(drift.score, 0) + 4))
+    }
+
+    /// Whether the record dips below autopilot, so start labels go above the line instead of below.
+    private var dipsBelow: Bool {
+        drift.days.contains { $0.total < 0 }
     }
 
     /// More than a year in, the chart shows the last year and the start is off the left edge.
@@ -187,7 +181,7 @@ struct DriftChart: View {
             // The gap: what you've kept so far, and what your pace adds.
             ForEach(record + [Point(date: end, value: projected)]) { point in
                 AreaMark(x: .value("Date", point.date), yStart: .value("Autopilot", 0), yEnd: .value("You", point.value))
-                    .foregroundStyle(ink.opacity(0.08))
+                    .foregroundStyle(ink.opacity(0.06))
                     .interpolationMethod(.linear)
             }
             autopilotLine
@@ -202,15 +196,22 @@ struct DriftChart: View {
                     .symbol {
                         Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.ground)).frame(width: 10, height: 10)
                     }
-                    .annotation(position: .bottom, alignment: .leading, spacing: 6) {
-                        Text("You left \(start.formatted(.dateTime.month(.abbreviated).day()))")
-                            .font(.caption2.weight(.semibold)).foregroundStyle(ink)
+                    .annotation(position: dipsBelow ? .top : .bottom, alignment: .leading, spacing: 6) {
+                        Text("Left \(start.formatted(.dateTime.month(.abbreviated).day()))")
+                            .font(.caption2).foregroundStyle(gray)
                     }
             }
             ForEach(slips) { point in
                 PointMark(x: .value("Date", point.date), y: .value("Points", point.value))
                     .foregroundStyle(Theme.Colors.deadline)
                     .symbolSize(28)
+                    .annotation(position: .topLeading, alignment: .trailing, spacing: 2) {
+                        // Only the latest slip gets words ("Sun slip"); the rest are dots.
+                        if point.id == slips.last?.id {
+                            Text("\(point.date.formatted(.dateTime.weekday(.abbreviated))) slip")
+                                .font(.caption2).foregroundStyle(Theme.Colors.deadline)
+                        }
+                    }
             }
             RuleMark(x: .value("Today", today))
                 .foregroundStyle(Theme.Colors.checkboxStroke.opacity(0.6))
@@ -222,7 +223,9 @@ struct DriftChart: View {
                 .foregroundStyle(ink)
                 .symbolSize(70)
                 .annotation(
-                    position: drift.score >= 0 ? .bottomTrailing : .topTrailing, alignment: .leading, spacing: 4,
+                    // Below the dot either way: under the dotted line when ahead, away from the dashed
+                    // autopilot line when behind.
+                    position: .bottomTrailing, alignment: .leading, spacing: 4,
                     overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                 ) {
                     Text(Self.headline(drift.score)).font(.caption.weight(.bold)).foregroundStyle(ink)
@@ -247,7 +250,7 @@ struct DriftChart: View {
                 Circle().strokeBorder(gray, lineWidth: 2).background(Circle().fill(Theme.Colors.ground)).frame(width: 9, height: 9)
             }
             .annotation(
-                position: projected >= 0 ? .bottom : .top, alignment: .trailing, spacing: 4,
+                position: dipsBelow ? .top : .bottom, alignment: .trailing, spacing: 4,
                 overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
             ) {
                 Text("Autopilot").font(.caption2).foregroundStyle(gray)
@@ -264,7 +267,7 @@ struct DriftChart: View {
         PointMark(x: .value("Date", end), y: .value("Points", projected))
             .symbol { RoundedRectangle(cornerRadius: 3).fill(ink).frame(width: 11, height: 11) }
             .annotation(
-                position: projected >= 0 ? .top : .bottom, alignment: .trailing, spacing: 4,
+                position: .top, alignment: .trailing, spacing: 4,
                 overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
             ) {
                 Text(destination).font(.caption.weight(.bold)).foregroundStyle(ink).lineLimit(1)
@@ -295,7 +298,7 @@ struct GoalBars: View {
                     let path = store.state.path
                     let progress = path.map { $0.jumps.isEmpty ? 0 : Double($0.doneCount) / Double($0.jumps.count) } ?? 0
                     GoalBar(
-                        title: ResetSession.headline(yearGoal, maxLength: 16),
+                        title: ShortName.make(yearGoal),
                         progress: progress,
                         detail: "\(Int((progress * 100).rounded()))%",
                         urgent: false
@@ -306,7 +309,7 @@ struct GoalBars: View {
                     let record = GameRules.daysHit(boss, in: store.state, through: store.today, calendar: store.calendar)
                     let left = GameRules.daysLeft(boss, today: store.today, calendar: store.calendar)
                     GoalBar(
-                        title: ResetSession.headline(boss.title, maxLength: 16),
+                        title: ShortName.make(boss.title),
                         progress: record.elapsed == 0 ? 0 : Double(record.hit) / Double(record.elapsed),
                         detail: String(localized: "\(left)d"),
                         urgent: true
@@ -336,15 +339,24 @@ struct GoalBar: View {
             Text(title)
                 .font(.subheadline)
                 .lineLimit(typeSize > .xxLarge ? nil : 1)
-                .frame(maxWidth: typeSize > .xxLarge ? nil : 150, alignment: .leading)
-            ProgressView(value: min(max(progress, 0), 1))
-                .tint(Theme.Colors.accent)
+                .frame(width: typeSize > .xxLarge ? nil : 120, alignment: .leading)
+            // A thick ink bar on a pale track, like the mock; ProgressView's track is too thin.
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.Colors.well)
+                    Capsule().fill(Theme.Colors.accent)
+                        .frame(width: proxy.size.width * min(max(progress, 0), 1))
+                }
+            }
+            .frame(height: 7)
+            .accessibilityHidden(true)
             Text(detail)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(urgent ? Theme.Colors.deadline : Theme.Colors.accent)
                 .frame(minWidth: 40, alignment: .trailing)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int((min(max(progress, 0), 1) * 100).rounded())) percent")
     }
 }
 
@@ -367,4 +379,22 @@ struct Hairline: View {
 
 #Preview("Path, nothing yet") {
     PathScreen(store: .seeded({ var state = LifeState(); state.settings.onboardingDone = true; return state }()))
+}
+
+/// A goal as a short name: whole words up to about 18 characters, no ellipsis
+/// ("Leave the job and go full time" becomes "Leave the job and go"; one long word is cut).
+enum ShortName {
+    static func make(_ text: String, limit: Int = 18) -> String {
+        let line = ResetSession.headline(text, maxLength: 200)
+        var name = ""
+        for word in line.split(separator: " ") {
+            let next = name.isEmpty ? String(word) : name + " " + word
+            if next.count > limit {
+                break
+            }
+            name = next
+        }
+        let trimmed = name.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-–—"))
+        return trimmed.isEmpty ? String(line.prefix(limit)) : trimmed
+    }
 }

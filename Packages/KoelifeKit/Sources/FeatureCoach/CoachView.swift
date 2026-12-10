@@ -55,7 +55,7 @@ public struct CoachView: View {
                             StatusRow(.reading).id("status").padding(.top, Theme.Spacing.s)
                         }
                     }
-                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.horizontal, Theme.Spacing.l)
                     .padding(.bottom, Theme.Spacing.m)
                     .animation(.snappy, value: store.isThinking)
                 }
@@ -93,40 +93,7 @@ public struct CoachView: View {
 
     private var header: some View {
         HStack(spacing: Theme.Spacing.m) {
-            // A soft gray sphere: light from the top left, an ink rim.
-            Circle()
-                .fill(RadialGradient(
-                    colors: [Color.white, Color(white: 0.72), Color(white: 0.35)],
-                    center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: 22
-                ))
-                .overlay(Circle().strokeBorder(Theme.Colors.accent, lineWidth: 1.5))
-                .frame(width: 32, height: 32)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Koe").font(.headline)
-                Text(status).font(.footnote).foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("coach.header")
-            Spacer(minLength: Theme.Spacing.s)
-            // How far off autopilot you are; tap for Path.
-            if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
-                Button(action: openPath) {
-                    Text("\(drift.score) pts off autopilot")
-                        .font(.footnote.weight(.semibold).monospacedDigit())
-                        .padding(.horizontal, Theme.Spacing.m)
-                        .padding(.vertical, 6)
-                        .frame(minHeight: 32)
-                        .background(Theme.Colors.well, in: .capsule)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(drift.score) points off autopilot")
-                .accessibilityHint("Opens Path")
-                .accessibilityIdentifier("coach.drift")
-            }
-            // One menu for everything that isn't the conversation.
+            // Tap Koe for everything that isn't the conversation; no extra ••• button.
             Menu {
                 Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
                     .accessibilityIdentifier("coach.agent")
@@ -139,17 +106,43 @@ public struct CoachView: View {
                         .accessibilityIdentifier("coach.deeper")
                 }
             } label: {
-                Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(.rect)
+                HStack(spacing: Theme.Spacing.m) {
+                    KoeOrb().frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Koe").font(.title3.weight(.semibold))
+                        Text(status).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .contentShape(.rect)
             }
-            .accessibilityLabel("More")
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Shows more options")
             .accessibilityIdentifier("coach.more")
+            Spacer(minLength: Theme.Spacing.s)
+            // How far off autopilot you are; tap for Path.
+            if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
+                Button(action: openPath) {
+                    Text(drift.score >= 0 ? "\(drift.score) pts off autopilot" : "\(-drift.score) pts behind")
+                        .font(.footnote.weight(.medium).monospacedDigit())
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, Theme.Spacing.m)
+                        .frame(minHeight: 32)
+                        .background(Theme.Colors.well, in: .capsule)
+                        .padding(.vertical, 6) // 44pt hit area
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(drift.score >= 0 ? "\(drift.score) points off autopilot" : "\(-drift.score) points behind autopilot")
+                .accessibilityHint("Opens Path")
+                .accessibilityIdentifier("coach.drift")
+            }
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, Theme.Spacing.l)
-        .padding(.vertical, Theme.Spacing.xs)
+        .padding(.vertical, Theme.Spacing.s)
         .background(Theme.Colors.ground)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.Colors.separator).frame(height: 0.5) }
     }
@@ -159,7 +152,7 @@ public struct CoachView: View {
             if draftIsEmpty, !inputFocused, !store.isThinking, store.state.pendingReasonFor == nil {
                 Button("What should I do now?") { store.askWhatNow() }
                     .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.Colors.card, in: .capsule)
                     .overlay(Capsule().strokeBorder(Theme.Colors.accent, lineWidth: 1.5))
                     .buttonStyle(.plain)
@@ -206,10 +199,10 @@ public struct CoachView: View {
         .padding(.vertical, Theme.Spacing.s)
     }
 
-    /// "Go deeper" sits under the first day's messages (and while a reset is under way); after that
-    /// the toolbar's sun keeps it one tap away until the full reset is done.
+    /// "Go deeper" sits under the first day's messages only; after that the Koe menu keeps
+    /// "The full reset" one tap away, so the thread stays a conversation.
     private var showsDeeperCard: Bool {
-        !store.hasDoneDeepReset && (store.deepResetInProgress || store.state.thread.count < 8)
+        !store.hasDoneDeepReset && store.state.thread.count < 8
     }
 
     /// The latest messages, with their positions in the whole thread.
@@ -347,4 +340,17 @@ struct DeeperCard: View {
 #Preview("Empty, large text") {
     CoachView(store: .seeded({ var state = LifeState(); state.settings.onboardingDone = true; return state }()))
         .dynamicTypeSize(.accessibility2)
+}
+
+/// Koe's face: a soft gray sphere lit from the top left, with an ink rim.
+struct KoeOrb: View {
+    var body: some View {
+        Circle()
+            .fill(RadialGradient(
+                colors: [Color.white, Color(white: 0.75), Color(white: 0.38)],
+                center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: 30
+            ))
+            .overlay(Circle().strokeBorder(Theme.Colors.accent, lineWidth: 2))
+            .accessibilityHidden(true)
+    }
 }

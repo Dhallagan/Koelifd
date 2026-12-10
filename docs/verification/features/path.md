@@ -4,7 +4,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureFutures/PathView.swift`, `Packages/Koe
 
 | State | Seed | Must be true |
 | --- | --- | --- |
-| `path.empty` | `path.empty`, Two Futures tab | Notes "Where do you want to be? …" and "+ Map my path" (`path.map`) under the Your Path heading |
+| `path.empty` | `path.empty`, Two Futures tab | A sketch of the two lines (dotted rising to the year goal or vision, dashed autopilot sinking) with an ink "Map my path" button (`path.map`) on it; no Your Path section until a path exists |
 | `path.editor` | `path.empty`, tap `path.map` | Destination prefilled with the year goal; `path.draft` enabled; Save disabled |
 | `path.drafted` | `path.editor`, tap `path.draft` | 5 investor jumps (scripted model) or a 4-jump template (`coach.no-ai`), each editable; Save enabled |
 | `path.active` | `path.active`, Two Futures tab, tap `path.open` | Pie + destination title, "Jumps 1 of 5", jump 1 checked, jump 2 as an open card with its first step and `path.complete`, later jumps dimmed |

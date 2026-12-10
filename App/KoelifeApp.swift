@@ -227,12 +227,12 @@ private struct PillTabBar: View {
                 let isSelected = item.tab == selection
                 Button { selection = item.tab } label: {
                     Text(item.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline.weight(.medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 44)
-                        .foregroundStyle(isSelected ? Theme.Colors.onAccent : .secondary)
+                        .foregroundStyle(isSelected ? Theme.Colors.onAccent : Theme.Colors.accent.opacity(0.65))
                         .background(isSelected ? Theme.Colors.accent : .clear, in: .capsule)
                         .contentShape(.capsule)
                 }
@@ -246,7 +246,8 @@ private struct PillTabBar: View {
         // growing past xxxLarge (VoiceOver users get the full-size labels read out).
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Theme.Colors.card, in: .capsule)
-        .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+        .overlay(Capsule().strokeBorder(Theme.Colors.separator, lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.05), radius: 4, y: 1)
         .padding(.bottom, Theme.Spacing.xs)
         .sensoryFeedback(.selection, trigger: selection)
     }

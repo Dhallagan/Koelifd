@@ -171,9 +171,9 @@ public extension CoachEngine {
             return "Nothing left today. Rest, or tell me one thing for tomorrow."
         }
         if GameRules.serves(item.commitment, state.koe.game.boss) {
-            return "\(item.commitment.title). It moves the boss fight."
+            return "\(item.commitment.shortTitle). It moves the boss fight."
         }
-        return "\(item.commitment.title). Start now."
+        return "\(item.commitment.shortTitle). Start now."
     }
 
     /// Records the question and Koe's answer in the thread.

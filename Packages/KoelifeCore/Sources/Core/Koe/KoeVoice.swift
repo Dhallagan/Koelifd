@@ -38,7 +38,7 @@ public enum KoeVoice {
     }
 
     public static func hiddenGoal(_ commitment: Commitment) -> String {
-        "\(quote(commitment.title)) slipped twice. Someone watching might say it's protecting you from being judged. "
+        "\(quote(commitment.shortTitle)) slipped twice. Someone watching might say it's protecting you from being judged. "
             + "What would you risk if you actually did it?"
     }
 
@@ -56,7 +56,7 @@ public enum KoeVoice {
     }
 
     public static func shrink(_ commitment: Commitment, misses: Int) -> String {
-        "\(quote(commitment.title)) has slipped \(misses) days running. Shrink it so you still get a vote, drop it, or keep it as it is?"
+        "\(quote(commitment.shortTitle)) has slipped \(misses) days running. Shrink it so you still get a vote, drop it, or keep it as it is?"
     }
 
     public static func weeklyReview(_ boss: BossFight, in state: LifeState, today: DayKey, calendar: Calendar) -> String {
@@ -78,7 +78,7 @@ public enum KoeVoice {
     /// The reason the person gave for a slip, brought back the next morning.
     public static func followUp(on commitment: Commitment, reason: String) -> String {
         let reason = reason.count > 60 ? "that" : quote(reason.lowercasedFirst)
-        return "Yesterday \(reason) got in the way of \(quote(commitment.title)). Do it first today, before it gets a chance?"
+        return "Yesterday \(reason) got in the way of \(quote(commitment.shortTitle)). Do it first today, before it gets a chance?"
     }
 
     // MARK: Lock-screen copy

@@ -18,27 +18,30 @@ public struct TwoFuturesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Two futures").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Text("Two futures").font(.title.bold()).accessibilityAddTraits(.isHeader)
                         Text("What you're working toward").font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.top, Theme.Spacing.s)
 
-                    TwoPathsSection(store: store)
+                    TwoPathsSection(store: store, mapPath: { editingPath = true })
                         .padding(.top, Theme.Spacing.s)
 
                     WorkingToward(store: store)
                         .padding(.top, Theme.Spacing.m)
                     YourWords(store: store)
 
-                    // The path's jumps live here, under what they lead to.
-                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                        Hairline()
-                        SectionLabel("Your path")
-                        PathProjectRow(store: store, edit: { editingPath = true })
+                    // Once mapped, the path's jumps live here, under what they lead to. Before that,
+                    // "Map my path" sits on the sketch at the top.
+                    if store.state.path != nil {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                            Hairline()
+                            SectionLabel("Your path")
+                            PathProjectRow(store: store, edit: { editingPath = true })
+                        }
+                        .padding(.top, Theme.Spacing.l)
                     }
-                    .padding(.top, Theme.Spacing.m)
                 }
-                .padding(.horizontal, Theme.Spacing.l)
+                .padding(.horizontal, Theme.Spacing.xl)
                 .padding(.bottom, Theme.Spacing.xxl)
             }
             .background(Theme.Colors.ground)
@@ -89,15 +92,18 @@ struct WorkingToward: View {
                 Text(quote(direction.vision, fallback: "Write the life you want in a reset."))
                     .font(.headline)
                 if !direction.identity.isEmpty {
-                    Label(AboutYouImport.brief(direction.identity), systemImage: "star")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Label {
+                        Text(AboutYouImport.brief(direction.identity)).foregroundStyle(.secondary)
+                    } icon: {
+                        Image(systemName: "star.fill").foregroundStyle(Theme.Colors.accent)
+                    }
+                    .font(.subheadline)
                 }
             }
             .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Hairline()
-                SectionLabel("Old you", marker: "circle.dashed")
+                SectionLabel("Old you", marker: "circle")
                 Text(quote(direction.antiVision, fallback: "Write the life you refuse in a reset."))
                     .font(.headline)
                     .foregroundStyle(.secondary)
@@ -107,8 +113,9 @@ struct WorkingToward: View {
     }
 
     private func quote(_ text: String, fallback: LocalizedStringResource) -> String {
-        // One short line, quoted: the full answer lives in Your words below.
-        text.isEmpty ? String(localized: fallback) : "\u{201C}\(AboutYouImport.brief(text))\u{201D}"
+        // One short line, unquoted: it may be Koe's summary rather than your exact words. The full
+        // answers live in Your words below.
+        text.isEmpty ? String(localized: fallback) : AboutYouImport.brief(text)
     }
 }
 

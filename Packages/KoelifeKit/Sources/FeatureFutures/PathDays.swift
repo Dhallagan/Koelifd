@@ -26,12 +26,12 @@ struct WeekStrip: View {
                     .font(.caption.weight(.semibold)).tracking(0.8).foregroundStyle(.secondary)
                 Spacer()
                 Button("Previous week", systemImage: "chevron.left") { select(selected.adding(days: -7, calendar: store.calendar)) }
-                    .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .labelStyle(.iconOnly).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    .frame(minWidth: 32, minHeight: 44)
                     .accessibilityIdentifier("path.week.previous")
                 Button("Next week", systemImage: "chevron.right") { select(selected.adding(days: 7, calendar: store.calendar)) }
-                    .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .labelStyle(.iconOnly).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    .frame(minWidth: 32, minHeight: 44)
                     .accessibilityIdentifier("path.week.next")
             }
             HStack(spacing: 0) {
@@ -107,7 +107,7 @@ struct DayTodos: View {
                 let commitment = item.commitment
                 var notes: [PathTodo.Note] = [.plain(commitment.checkInTime.description)]
                 if item.isOverdue {
-                    notes.append(.urgent(String(localized: "Overdue")))
+                    notes.append(.plain(String(localized: "Overdue")))
                 }
                 if GameRules.serves(commitment, boss) {
                     notes.append(.urgent(String(localized: "Boss")))
@@ -185,7 +185,8 @@ struct PathTodoRow: View {
             .disabled(!row.canCheck)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title)
-                    .font(.body.weight(.semibold))
+                    .font(.body.weight(.medium))
+                    .lineLimit(2)
                     .foregroundStyle(row.state == .open ? .primary : .secondary)
                     .strikethrough(row.state != .open, color: .secondary)
                 notes.font(.footnote)

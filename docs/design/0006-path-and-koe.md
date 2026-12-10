@@ -8,7 +8,7 @@ The thread was carrying the boss fight, streaks, progress and settings. Dylan wa
 
 ## Path (tab 1)
 
-1. **Your path**, then the drift headline: "+N off autopilot" and "On track N of 7 days".
+1. **Your path**, then the drift headline: "N pts off autopilot" and "On track N of 7 days".
 2. **Drift chart.** Autopilot is the flat dashed line at zero. Your line leaves it on the day you started (the reset, or your first commitment). Kept = +1, slipped (Tomorrow, or a day that passed with it open) = −1, Drop = 0. Slip days are red dots. A dotted line continues 3 weeks at your two-week pace.
 3. **Week strip**, Monday to Sunday, paged with chevrons. Each day has a dot: a pie of what was kept, red for a slip, an empty ring ahead. Tap a day for its to-dos: today is checkable, past days show what happened, future days show what's due.
 4. **Goals**: the boss fight (days with a quest done out of days so far; days left in red) and the year goal (jumps made on your path).
@@ -22,7 +22,7 @@ What you're working toward: the old-you/new-you map (`TwoPathsSection`), "New yo
 
 - A plain header, not the system bar: orb, "Koe", status ("Back at 6:00 PM", "Thinking", "Watching"). No Waiting tile in the thread.
 - Drift score top left; tap opens Path.
-- One ••• menu replaces four toolbar icons.
+- Tapping the orb and name opens one menu that replaces four toolbar icons; no ••• button.
 - "What should I do now?" above the composer: Koe answers in one line with the open thing for today (boss quest, then overdue, then soonest).
 
 ## Copy
@@ -33,3 +33,7 @@ Short. One line per idea, no explainer paragraphs on either screen.
 
 - Tabs: a text-only floating pill (Path, Koe, Two Futures; selected in solid ink) replaces the system tab bar. Ids `tab.path`, `tab.koe`, `tab.futures`.
 - Koe: only the latest open check-in carries Done / Tomorrow / Drop chips; older open asks read as plain Koe messages and are answered on Path.
+- Real data: to-do titles clamp to 2 lines, agents are asked for titles under 6 words, and messages use a short title (`Commitment.shortTitle`). Koe's long messages fold to 7 lines; tap to read the rest. Nudges have no loose "Drop it" row. The "Go deeper" card shows on the first day only.
+- Behind autopilot: the score label sits under the dot, start labels move above the line, and the dotted new line still rises to the destination.
+- No path yet: Two Futures shows a sketch of the two lines with "Map my path" on it, instead of a mostly empty page. New you and Old you are shown without quote marks, since they can be Koe's summary.
+- Margins 24 pt on Path and Two Futures, titles in Title bold, charts 150 pt (Path) and 170 pt (Two Futures), heavy ink checkboxes, medium to-do titles.

@@ -109,7 +109,8 @@ public struct Checkbox: View {
         ZStack {
             switch state {
             case .open:
-                shape.strokeBorder(Theme.Colors.checkboxStroke, lineWidth: 1.5)
+                // Heavy ink border, like Things: the box is the most important thing on the row.
+                shape.strokeBorder(Theme.Colors.accent, lineWidth: 2)
             case .done:
                 shape.fill(Theme.Colors.accent)
                 Image(systemName: "checkmark").font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(Theme.Colors.onAccent)

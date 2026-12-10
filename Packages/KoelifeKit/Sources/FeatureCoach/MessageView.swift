@@ -52,18 +52,9 @@ struct MessageView: View {
                     }
                 }
             }
-        case let .nudge(commitmentID):
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Bubble(text: message.text, author: .coach)
-                if store.state.commitment(commitmentID)?.status == .active {
-                    Button("Drop it", systemImage: "xmark.square") { store.drop(commitmentID) }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                        .padding(.leading, Theme.Spacing.s)
-                }
-            }
+        case .nudge:
+            // Make it smaller, move it or drop it: answered in words, or on Path. No loose "Drop it" row.
+            Bubble(text: message.text, author: .coach)
         case let .futures(day):
             FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openPath)
         case let .voiceNote(seconds):
@@ -81,6 +72,9 @@ struct MessageView: View {
 struct Bubble: View {
     let text: String
     let author: ThreadMessage.Author
+    /// Koe's long messages show their first lines; tap to read the rest.
+    @State private var expanded = false
+    private static let foldedLines = 7
 
     private var isUser: Bool {
         author == .user
@@ -88,6 +82,7 @@ struct Bubble: View {
 
     var body: some View {
         Text(text)
+            .lineLimit(isUser || expanded ? nil : Self.foldedLines)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .foregroundStyle(isUser ? Theme.Colors.onUserBubble : Color.primary)
@@ -98,6 +93,11 @@ struct Bubble: View {
             .containerRelativeFrame(.horizontal, alignment: isUser ? .trailing : .leading) { width, _ in width * 0.8 }
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             .textSelection(.enabled)
+            .onTapGesture {
+                if !isUser {
+                    withAnimation(.snappy) { expanded.toggle() }
+                }
+            }
             .accessibilityLabel(Text(isUser ? "You: \(text)" : "Koe: \(text)"))
     }
 }

@@ -73,7 +73,7 @@ public enum CoachEngine {
     public static func welcome(_ state: inout LifeState, created: [Commitment], at now: Date, calendar: Calendar = .current) {
         var lines = ["That was the hard part. From now on I'll check in on what you said you'd do:"]
         for commitment in created {
-            lines.append("• \(commitment.title) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
+            lines.append("• \(commitment.shortTitle) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
         }
         lines.append("Answer with Done, Tomorrow or Drop. You can also just tell me new things you'll do.")
         if state.path == nil {
@@ -227,7 +227,7 @@ public enum CoachEngine {
             return
         }
         state.commitments += created
-        let summary = created.map { "• \($0.title) · \($0.schedule.label.lowercasedFirst), I'll ask at \($0.checkInTime)" }
+        let summary = created.map { "• \($0.shortTitle) · \($0.schedule.label.lowercasedFirst), I'll ask at \($0.checkInTime)" }
         let intro = created.count == 1 ? "Got it. I'll hold you to this:" : "Got it. I'll hold you to these:"
         state.thread.append(ThreadMessage(at: now, author: .coach, text: ([intro] + summary).joined(separator: "\n")))
         state.thread.append(ThreadMessage(at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)))
@@ -286,12 +286,12 @@ public enum CoachEngine {
     }
 
     static func reasonReply(_ reason: String, commitment: Commitment) -> String {
-        "Noted. Tomorrow, make \"\(commitment.title)\" the first thing, before \(reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that") gets a chance."
+        "Noted. Tomorrow, make \"\(commitment.shortTitle)\" the first thing, before \(reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that") gets a chance."
     }
 
     static func nudgeText(for item: Agenda.Item, direction: Direction) -> String {
-        var text = "\"\(item.commitment.title)\" has slipped \(item.missedInARow) days running."
-        let antiVision = ResetSession.headline(direction.antiVision, maxLength: 90)
+        var text = "\"\(item.commitment.shortTitle)\" has slipped \(item.missedInARow) days running."
+        let antiVision = ResetSession.headline(direction.antiVision, maxLength: 60)
         if !antiVision.isEmpty {
             // A quote that already ends a sentence ends ours too (no `."."`).
             let end = antiVision.last.map { ".!?…".contains($0) } == true ? "" : "."
