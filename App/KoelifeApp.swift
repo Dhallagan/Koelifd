@@ -202,7 +202,7 @@ private struct PillTabBar: View {
                     Text(item.title)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
-                        .fixedSize()
+                        .minimumScaleFactor(0.6)
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 44)
                         .foregroundStyle(isSelected ? Theme.Colors.onAccent : .secondary)
@@ -215,6 +215,9 @@ private struct PillTabBar: View {
             }
         }
         .padding(4)
+        // Never wider than the screen: labels may wrap-shrink (no fixedSize) before the bar overflows, and it stops
+        // growing past xxxLarge (VoiceOver users get the full-size labels read out).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(Theme.Colors.card, in: .capsule)
         .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
         .padding(.bottom, Theme.Spacing.xs)
