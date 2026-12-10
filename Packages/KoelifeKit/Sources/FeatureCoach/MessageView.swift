@@ -171,7 +171,7 @@ struct CheckInCard: View {
                 swipeReveal
             }
             // Koe's question in its own bubble, with the answers as chips under it, as in a text thread.
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(question)
                     .accessibilityLabel(Text("Koe: \(question)"))
                 // A row at the default text size and smaller, a column above it, so no label is
@@ -241,13 +241,13 @@ struct CheckInCard: View {
     private func chip(_ title: LocalizedStringKey, filled: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .fixedSize()
-                .padding(.horizontal, Theme.Spacing.l)
-                .frame(minHeight: 36)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 30)
                 .foregroundStyle(filled ? Theme.Colors.onAccent : Color.primary)
                 .background(filled ? Theme.Colors.accent : Theme.Colors.well, in: .capsule)
-                .padding(.vertical, 4) // 44pt hit area
+                .padding(.vertical, 7) // 44pt hit area
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

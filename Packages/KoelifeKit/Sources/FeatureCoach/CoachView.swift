@@ -93,10 +93,14 @@ public struct CoachView: View {
 
     private var header: some View {
         HStack(spacing: Theme.Spacing.m) {
+            // A soft gray sphere: light from the top left, an ink rim.
             Circle()
-                .fill(Theme.Colors.accent)
-                .frame(width: 28, height: 28)
-                .overlay(Circle().fill(Theme.Colors.onAccent).frame(width: 8, height: 8))
+                .fill(RadialGradient(
+                    colors: [Color.white, Color(white: 0.72), Color(white: 0.35)],
+                    center: UnitPoint(x: 0.35, y: 0.3), startRadius: 1, endRadius: 22
+                ))
+                .overlay(Circle().strokeBorder(Theme.Colors.accent, lineWidth: 1.5))
+                .frame(width: 32, height: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Koe").font(.headline)
@@ -109,7 +113,7 @@ public struct CoachView: View {
             // How far off autopilot you are; tap for Path.
             if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
                 Button(action: openPath) {
-                    Text("\(drift.score > 0 ? "+" : "")\(drift.score) pts off autopilot")
+                    Text("\(drift.score) pts off autopilot")
                         .font(.footnote.weight(.semibold).monospacedDigit())
                         .padding(.horizontal, Theme.Spacing.m)
                         .padding(.vertical, 6)
@@ -223,7 +227,7 @@ public struct CoachView: View {
 
     private var placeholder: String {
         store.state.pendingReasonFor == nil
-            ? (dictation == nil ? String(localized: "Tell Koe what you'll do…") : String(localized: "Type, or tap the mic and talk…"))
+            ? String(localized: "Talk to Koe")
             : String(localized: "What got in the way?")
     }
 

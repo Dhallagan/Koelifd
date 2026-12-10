@@ -25,8 +25,21 @@ public struct PathScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Your path").font(.largeTitle.bold())
-                            .accessibilityAddTraits(.isHeader)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Your path").font(.largeTitle.bold())
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: Theme.Spacing.s)
+                            if bestStreak > 1 {
+                                Label("\(bestStreak)", systemImage: "flame.fill")
+                                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                                    .labelStyle(StreakLabelStyle())
+                                    .padding(.horizontal, Theme.Spacing.s)
+                                    .padding(.vertical, Theme.Spacing.xs)
+                                    .background(Theme.Colors.well, in: .capsule)
+                                    .accessibilityLabel("Best streak, \(bestStreak) days")
+                                    .accessibilityIdentifier("path.streak")
+                            }
+                        }
                         if let drift {
                             let week = drift.onTrackThisWeek
                             Text("On the new line \(week.on) of \(week.of) days")
@@ -39,7 +52,7 @@ public struct PathScreen: View {
                         DriftChart(drift: drift, destination: destination, calendar: store.calendar)
                             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                             .frame(height: 190)
-                            .padding(.top, Theme.Spacing.m)
+                            .padding(.top, Theme.Spacing.xxl)
                             .accessibilityElement()
                             .accessibilityLabel("Your line against autopilot")
                             .accessibilityValue(DriftChart.summary(drift, calendar: store.calendar))
@@ -61,16 +74,35 @@ public struct PathScreen: View {
                 .padding(.bottom, Theme.Spacing.xxl)
             }
             .background(Theme.Colors.ground)
+            .statusBarBackground(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
             .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    /// The longest run of days in a row among what you're keeping now.
+    private var bestStreak: Int {
+        store.state.commitments
+            .filter { $0.status == .active }
+            .map { Agenda.streak($0, today: store.today, calendar: store.calendar) }
+            .max() ?? 0
     }
 
     /// The far end of the new line: your path's destination, else the year goal, in a few words.
     private var destination: String {
         let path = store.state.path?.destination ?? ""
         let text = path.isEmpty ? store.state.direction.yearGoal : path
-        return text.isEmpty ? String(localized: "New you") : ResetSession.headline(text, maxLength: 22)
+        return text.isEmpty ? String(localized: "New you") : ResetSession.headline(text, maxLength: 18)
+    }
+}
+
+/// The flame in red, the number in ink.
+private struct StreakLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon.foregroundStyle(Theme.Colors.deadline)
+            configuration.title
+        }
     }
 }
 
@@ -263,7 +295,7 @@ struct GoalBars: View {
                     let path = store.state.path
                     let progress = path.map { $0.jumps.isEmpty ? 0 : Double($0.doneCount) / Double($0.jumps.count) } ?? 0
                     GoalBar(
-                        title: ResetSession.headline(yearGoal, maxLength: 28),
+                        title: ResetSession.headline(yearGoal, maxLength: 16),
                         progress: progress,
                         detail: "\(Int((progress * 100).rounded()))%",
                         urgent: false
@@ -274,7 +306,7 @@ struct GoalBars: View {
                     let record = GameRules.daysHit(boss, in: store.state, through: store.today, calendar: store.calendar)
                     let left = GameRules.daysLeft(boss, today: store.today, calendar: store.calendar)
                     GoalBar(
-                        title: ResetSession.headline(boss.title, maxLength: 28),
+                        title: ResetSession.headline(boss.title, maxLength: 16),
                         progress: record.elapsed == 0 ? 0 : Double(record.hit) / Double(record.elapsed),
                         detail: String(localized: "\(left)d"),
                         urgent: true

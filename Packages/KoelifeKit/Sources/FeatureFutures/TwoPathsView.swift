@@ -19,7 +19,7 @@ struct TwoPathsSection: View {
         if let trajectory {
             // Pills, not a segmented control: quieter, like the mock.
             HStack(spacing: Theme.Spacing.s) {
-                ForEach(Trajectory.Horizon.allCases) { option in
+                ForEach([Trajectory.Horizon.year, .fiveYears]) { option in
                     Button { horizon = option } label: {
                         Text(label(option))
                             .font(.subheadline.weight(.semibold))
@@ -115,23 +115,25 @@ struct TwoPathsChart: View {
             ForEach(trajectory.milestones) { milestone in
                 PointMark(x: .value("Date", milestone.date), y: .value("Level", milestone.level))
                     .symbol {
-                        Checkbox(milestone.isDone ? .done : .open)
-                            .background(Theme.Colors.ground, in: .rect(cornerRadius: Theme.Radius.checkbox))
+                        // Small open squares, filled once done; the destination is the solid one.
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(milestone.isDone || milestone.isDestination ? ink : Theme.Colors.ground)
+                            .strokeBorder(ink, lineWidth: 1.5)
+                            .frame(width: milestone.isDestination ? 11 : 9, height: milestone.isDestination ? 11 : 9)
                     }
                     .annotation(
                         position: labelPosition(milestone),
                         alignment: .center,
-                        spacing: 6,
+                        spacing: 4,
                         overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                     ) {
-                        Text(milestone.title)
-                            .font(.caption.weight(milestone.isDestination ? .bold : .medium))
-                            .foregroundStyle(ink)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 2)
-                            .background(Theme.Colors.ground.opacity(0.85), in: .rect(cornerRadius: 3))
-                            .frame(maxWidth: 170, alignment: labelPosition(milestone) == .top ? .center : .leading)
+                        // Only the destination and the next two jumps get words, so the map stays calm.
+                        if labelled.contains(milestone.id) {
+                            Text(ResetSession.headline(milestone.title, maxLength: 22))
+                                .font(.caption2.weight(milestone.isDestination ? .bold : .regular))
+                                .foregroundStyle(ink)
+                                .lineLimit(1)
+                        }
                     }
             }
         }
@@ -140,36 +142,15 @@ struct TwoPathsChart: View {
         .chartYScale(domain: 0 ... Double(trajectory.jumpCount) + 1)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine().foregroundStyle(Theme.Colors.checkboxStroke.opacity(0.5))
-                AxisValueLabel {
-                    // A label on the chart's right edge gets cut off: skip it.
-                    if let date = value.as(Date.self), date < labelCutoff {
-                        Text(axisLabel(date)).foregroundStyle(gray)
-                    }
-                }
-            }
-        }
+        .chartXAxis(.hidden)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Old you, new you chart"))
         .accessibilityValue(Text(summary))
     }
 
-    private var spansYears: Bool {
-        trajectory.end.timeIntervalSince(trajectory.start) > 2 * 365 * 86400
-    }
-
-    private var labelCutoff: Date {
-        trajectory.end.addingTimeInterval(-trajectory.end.timeIntervalSince(trajectory.start) * 0.1)
-    }
-
-    /// "Oct ’27", or "2027" over years. "Oct 27" would read as a day, and "Oct 2027" doesn't fit four across.
-    private func axisLabel(_ date: Date) -> String {
-        if spansYears {
-            return date.formatted(.dateTime.year())
-        }
-        return "\(date.formatted(.dateTime.month(.abbreviated))) ’\(date.formatted(.dateTime.year(.twoDigits)))"
+    private var labelled: Set<UUID> {
+        let ahead = trajectory.milestones.filter { !$0.isDone && !$0.isDestination }.prefix(2)
+        return Set(ahead.map(\.id) + trajectory.milestones.filter(\.isDestination).map(\.id))
     }
 
     /// Done jumps label below-right. Open jumps label to the right, level with the box, in the empty space under
@@ -183,8 +164,8 @@ struct TwoPathsChart: View {
         }
         let span = trajectory.end.timeIntervalSince(trajectory.start)
         let fraction = span > 0 ? milestone.date.timeIntervalSince(trajectory.start) / span : 0
-        // Rough label width as a share of a phone-width plot (about 6.5pt a character, 2 lines of 170pt).
-        let width = min(170, Double(milestone.title.count) * 6.5) / 320
+        // Rough label width as a share of a phone-width plot (about 5.5pt a character, 22 at most).
+        let width = min(22, Double(milestone.title.count)) * 5.5 / 320
         return fraction + width > 0.95 ? .top : .trailing
     }
 

@@ -368,3 +368,15 @@ public extension View {
             .foregroundStyle(Theme.Colors.onAccent)
     }
 }
+
+public extension View {
+    /// Paints the status bar area so content scrolling up under a hidden navigation bar
+    /// doesn't run into the clock.
+    func statusBarBackground(_ color: Color) -> some View {
+        overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 0)
+                .background(color, ignoresSafeAreaEdges: .top)
+        }
+    }
+}

@@ -42,6 +42,7 @@ public struct TwoFuturesView: View {
                 .padding(.bottom, Theme.Spacing.xxl)
             }
             .background(Theme.Colors.ground)
+            .statusBarBackground(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: PathRoute.self) { _ in PathDetailView(store: store, edit: { editingPath = true }) }
