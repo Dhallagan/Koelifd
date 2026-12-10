@@ -278,7 +278,7 @@ public enum CoachEngine {
         }
     }
 
-    static func reasonReply(_ reason: String, commitment: Commitment) -> String {
+    static func reasonReply(_: String, commitment: Commitment) -> String {
         "Noted. Do \"\(commitment.shortTitle)\" first tomorrow."
     }
 
