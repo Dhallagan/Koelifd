@@ -4,7 +4,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 
 | State | Seed | Must be true |
 | --- | --- | --- |
-| `coach.active` | `coach.active` | Morning briefing, open to-do cards with `checkin.done` / `checkin.tomorrow` / `checkin.drop`, and a nudge for the phone rule (3 slips) |
+| `coach.active` | `coach.active` | Morning briefing, check-ins as Koe bubbles ("Did you …?") with chips: Done (ink, `checkin.done`), Tomorrow (`checkin.tomorrow`), Drop (`checkin.drop`), and a nudge for the phone rule (3 slips) |
 | `coach.checkin.answered` | `coach.active`, tap `checkin.done` | Card collapses to a checked row with "N days in a row"; "You: Done" bubble and a coach reply |
 | `coach.awaiting-reason` | `coach.active`, tap `checkin.tomorrow` | Coach asks "What got in the way?"; input placeholder changes; the next message is saved as a reason, no Tracking card |
 | `coach.captured` | `coach.active`, type "call mom tomorrow" + `coach.send` | Tracking card "Call mom · By Thu Dec 3 · 6:00 PM" with `tracking.undo` |
@@ -15,7 +15,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 | `coach.no-ai` | `coach.no-ai` | Same as active; capture still works through the parser |
 | `coach.thinking` | `coach.active`, send any message | "Reading" status tile (dark squircle, animating) with "Reading what you said" under the last message until Koe replies |
 | `coach.waiting` | `coach.active`, answer every open card | The header (`coach.header`) reads "Koe · Back at <next check-in>" when a check-in is still due later today, "Watching" when nothing is left. No tile in the thread |
-| `coach.header` | `coach.active` | Orb, "Koe" and a status line in the navigation bar; drift score (`coach.drift`, e.g. "+3") top left opens Path; one ••• menu (`coach.more`) top right holds Koe (`coach.agent`), Commitments (`coach.commitments`), What your AI knows (`coach.aboutYou`) and, until it's done, The full reset (`coach.deeper`) |
+| `coach.header` | `coach.active` | A plain header (no system bar): ink orb, "Koe" and a status line on the left; the drift capsule (`coach.drift`, "+3 pts off autopilot") opens Path; one ••• menu (`coach.more`) on the right holds Koe (`coach.agent`), Commitments (`coach.commitments`), What your AI knows (`coach.aboutYou`) and, until it's done, The full reset (`coach.deeper`) |
 | `coach.what-now` | `coach.active`, tap `coach.whatNow` | "What should I do now?" from you, then one short Koe line naming the open thing for today (a boss quest first, then overdue, then soonest), or "Nothing left today…". The button hides while typing, while Koe reads, and while Koe waits for a reason |
 | `coach.checkin.swiped` | `coach.active`, swipe a card left past 96 pt | Card slides out; row tagged "Tomorrow, <time>"; same outcome as `checkin.tomorrow`. Swipe right = `checkin.done` |
 | `coach.about-you` | `coach.about-you`, tap `coach.more` then `coach.aboutYou` | Sheet "What your AI knows" shows the import's parts (`about.sections`) with `about.redo` and `about.remove`; Redo shows the prompt and paste field again; saving posts "Updated what I know about you" in the thread; Forget returns the sheet to the prompt |

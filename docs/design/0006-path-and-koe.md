@@ -20,7 +20,7 @@ What you're working toward: the old-you/new-you map (`TwoPathsSection`), "New yo
 
 ## Koe (tab 2, opens first)
 
-- Header in the nav bar: orb, "Koe", status ("Back at 6:00 PM", "Thinking", "Watching"). No Waiting tile in the thread.
+- A plain header, not the system bar: orb, "Koe", status ("Back at 6:00 PM", "Thinking", "Watching"). No Waiting tile in the thread.
 - Drift score top left; tap opens Path.
 - One ••• menu replaces four toolbar icons.
 - "What should I do now?" above the composer: Koe answers in one line with the open thing for today (boss quest, then overdue, then soonest).

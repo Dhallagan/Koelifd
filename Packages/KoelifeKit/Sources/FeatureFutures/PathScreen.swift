@@ -4,12 +4,11 @@ import DesignSystem
 import LifeKit
 import SwiftUI
 
-/// Path: how far you've moved off autopilot, your days as a week of to-dos, and your goals.
-/// What you're working toward lives in its own tab (`TwoFuturesView`). Nothing here is for sharing.
+/// Path: how far you've moved off autopilot, your week as a strip of days with that day's to-dos,
+/// and your goals as bars. Built to the three-tab mock (`docs/design/0006-path-and-koe.md`): no
+/// cards, no tags, one line per thing. What you're working toward lives in Two Futures.
 public struct PathScreen: View {
     @Bindable private var store: LifeStore
-    @State private var editingPath = false
-    @State private var adding = false
     @State private var selected: DayKey?
 
     public init(store: LifeStore) {
@@ -20,115 +19,72 @@ public struct PathScreen: View {
         selected ?? store.today
     }
 
-    private var drift: Drift? {
-        Drift.make(store.state, today: store.today, calendar: store.calendar)
-    }
-
     public var body: some View {
+        let drift = Drift.make(store.state, today: store.today, calendar: store.calendar)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ListTitle("Your path", symbol: "point.topleft.down.to.point.bottomright.curvepath", color: Theme.Colors.star)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Your path").font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        if let drift {
+                            let week = drift.onTrackThisWeek
+                            Text("On the new line \(week.on) of \(week.of) days")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.top, Theme.Spacing.s)
 
                     if let drift {
-                        DriftSection(drift: drift, destination: destination, autopilot: autopilot, calendar: store.calendar)
+                        DriftChart(drift: drift, destination: destination, calendar: store.calendar)
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .frame(height: 190)
+                            .padding(.top, Theme.Spacing.m)
+                            .accessibilityElement()
+                            .accessibilityLabel("Your line against autopilot")
+                            .accessibilityValue(DriftChart.summary(drift, calendar: store.calendar))
+                            .accessibilityIdentifier("path.drift")
                     } else {
                         Text("Your line starts with your first commitment.")
-                            .font(.notes).foregroundStyle(.secondary).padding(.top, Theme.Spacing.s)
+                            .font(.subheadline).foregroundStyle(.secondary).padding(.top, Theme.Spacing.m)
                     }
 
                     WeekStrip(store: store, drift: drift, selected: day) { selected = $0 }
-                        .padding(.top, Theme.Spacing.xl)
+                        .padding(.top, Theme.Spacing.l)
                     DayTodos(store: store, day: day)
+                        .padding(.top, Theme.Spacing.xs)
 
                     GoalBars(store: store)
-
-                    ListHeading("Your Path")
-                    PathProjectRow(store: store, edit: { editingPath = true })
+                        .padding(.top, Theme.Spacing.l)
                 }
-                .padding(.horizontal, Theme.Spacing.xl)
-                .padding(.bottom, 96)
+                .padding(.horizontal, Theme.Spacing.l)
+                .padding(.bottom, Theme.Spacing.xxl)
             }
             .background(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
-            .overlay(alignment: .bottomTrailing) {
-                MagicPlus("New commitment") { adding = true }
-                    .padding(Theme.Spacing.xl)
-                    .accessibilityIdentifier("futures.add")
-            }
-            .navigationDestination(for: PathRoute.self) { _ in PathDetailView(store: store, edit: { editingPath = true }) }
-            .sheet(isPresented: $editingPath) {
-                PathEditor(store: store, existing: store.state.path)
-            }
-            .sheet(isPresented: $adding) {
-                NewCommitmentSheet(store: store)
-            }
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
-    /// The far end of the new line: your path's destination, else the life you want, in one line.
+    /// The far end of the new line: your path's destination, else the year goal, in a few words.
     private var destination: String {
         let path = store.state.path?.destination ?? ""
-        let text = path.isEmpty ? store.state.direction.vision : path
-        return text.isEmpty ? String(localized: "New you") : AboutYouImport.brief(text)
-    }
-
-    private var autopilot: String {
-        let text = store.state.direction.antiVision
-        return text.isEmpty ? String(localized: "Autopilot") : AboutYouImport.brief(text)
+        let text = path.isEmpty ? store.state.direction.yearGoal : path
+        return text.isEmpty ? String(localized: "New you") : ResetSession.headline(text, maxLength: 22)
     }
 }
 
-/// "+27 off autopilot", on track 6 of 7 days, and the line leaving autopilot on the day you started.
-struct DriftSection: View {
-    let drift: Drift
-    let destination: String
-    let autopilot: String
-    let calendar: Calendar
-
-    private var headline: String {
-        switch drift.score {
-        case 0: String(localized: "On the autopilot line")
-        case 1...: String(localized: "+\(drift.score) off autopilot")
-        default: String(localized: "\(-drift.score) behind autopilot")
-        }
-    }
-
-    var body: some View {
-        let week = drift.onTrackThisWeek
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            Text(headline).font(.title2.bold().monospacedDigit())
-            Text("On track \(week.on) of \(week.of) days").font(.meta).foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("path.drift")
-        .padding(.top, Theme.Spacing.s)
-
-        DriftChart(drift: drift, destination: destination, autopilot: autopilot, calendar: calendar)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .frame(height: 200)
-            .padding(Theme.Spacing.m)
-            .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
-            .padding(.top, Theme.Spacing.m)
-            .accessibilityElement()
-            .accessibilityLabel("Your line against autopilot")
-            .accessibilityValue(
-                String(localized: "Started \(drift.startedOn.date(calendar: calendar).formatted(.dateTime.month().day())). \(headline).")
-            )
-    }
-}
-
-/// Your record leaving the flat autopilot line, slips in red, and a dotted line at your recent pace.
+/// Your record leaving the flat autopilot line, slips in red, and a dotted line at your recent pace
+/// to where you're going. Ink on paper, no card; the shaded gap is what you've kept.
 struct DriftChart: View {
     let drift: Drift
     let destination: String
-    let autopilot: String
     let calendar: Calendar
 
     private let ink = Theme.Colors.accent
     private let gray = Theme.Colors.someday
     private static let aheadDays = 21
-    private static let leadInDays = 4
+    private static let leadInDays = 5
 
     private struct Point: Identifiable {
         let date: Date
@@ -136,6 +92,20 @@ struct DriftChart: View {
         var id: Date {
             date
         }
+    }
+
+    /// "+4 off autopilot", "On the autopilot line", "2 behind autopilot".
+    static func headline(_ score: Int) -> String {
+        switch score {
+        case 0: String(localized: "On the autopilot line")
+        case 1...: String(localized: "+\(score) off autopilot")
+        default: String(localized: "\(-score) behind autopilot")
+        }
+    }
+
+    static func summary(_ drift: Drift, calendar: Calendar) -> String {
+        let started = drift.startedOn.date(calendar: calendar).formatted(.dateTime.month().day())
+        return String(localized: "Started \(started). \(headline(drift.score)).")
     }
 
     private var start: Date {
@@ -150,6 +120,10 @@ struct DriftChart: View {
         drift.today.adding(days: Self.aheadDays, calendar: calendar).date(calendar: calendar)
     }
 
+    private var projected: Double {
+        drift.projected(daysAhead: Self.aheadDays)
+    }
+
     /// More than a year in, the chart shows the last year and the start is off the left edge.
     private var isTruncated: Bool {
         (drift.days.first?.day ?? drift.startedOn) > drift.startedOn
@@ -160,13 +134,16 @@ struct DriftChart: View {
         return first.adding(days: isTruncated ? -1 : -Self.leadInDays, calendar: calendar).date(calendar: calendar)
     }
 
-    /// Starts the day before the first shown day at the score carried into it: zero on day one, so
-    /// the line visibly leaves autopilot.
+    /// From the lead-in on autopilot, through your record, to today. Starts at the score carried into
+    /// the first shown day: zero on day one, so the line visibly leaves autopilot.
     private var record: [Point] {
         guard let first = drift.days.first else { return [] }
+        let carried = Double(first.total - first.net)
         let dayBefore = first.day.adding(days: -1, calendar: calendar).date(calendar: calendar)
-        let before = Point(date: dayBefore, value: Double(first.total - first.net))
-        return [before] + drift.days.map { Point(date: $0.day.date(calendar: calendar), value: Double($0.total)) }
+        var points = isTruncated ? [] : [Point(date: leadIn, value: 0)]
+        points.append(Point(date: dayBefore, value: carried))
+        points += drift.days.map { Point(date: $0.day.date(calendar: calendar), value: Double($0.total)) }
+        return points
     }
 
     private var slips: [Point] {
@@ -175,42 +152,25 @@ struct DriftChart: View {
 
     var body: some View {
         Chart {
-            ForEach(record) { point in
+            // The gap: what you've kept so far, and what your pace adds.
+            ForEach(record + [Point(date: end, value: projected)]) { point in
                 AreaMark(x: .value("Date", point.date), yStart: .value("Autopilot", 0), yEnd: .value("You", point.value))
-                    .foregroundStyle(ink.opacity(0.07))
+                    .foregroundStyle(ink.opacity(0.08))
+                    .interpolationMethod(.linear)
             }
-            LineMark(x: .value("Date", leadIn), y: .value("Points", 0), series: .value("Line", "Autopilot"))
-                .foregroundStyle(gray)
-                .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 4]))
-            LineMark(x: .value("Date", end), y: .value("Points", 0), series: .value("Line", "Autopilot"))
-                .foregroundStyle(gray)
-                .lineStyle(StrokeStyle(lineWidth: 2, dash: [4, 4]))
-                .annotation(position: .bottom, alignment: .trailing, spacing: 2) {
-                    Text(autopilot).font(.caption2).foregroundStyle(gray).lineLimit(1)
-                }
+            autopilotLine
             ForEach(record) { point in
                 LineMark(x: .value("Date", point.date), y: .value("Points", point.value), series: .value("Line", "You"))
                     .foregroundStyle(ink)
                     .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
-            LineMark(x: .value("Date", today), y: .value("Points", Double(drift.score)), series: .value("Line", "Ahead"))
-                .foregroundStyle(ink)
-                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
-            LineMark(
-                x: .value("Date", end), y: .value("Points", drift.projected(daysAhead: Self.aheadDays)), series: .value("Line", "Ahead")
-            )
-            .foregroundStyle(ink)
-            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
-            .annotation(position: .top, alignment: .trailing, spacing: 2) {
-                Text(destination).font(.caption2.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
-            }
+            aheadLine
             if !isTruncated {
                 PointMark(x: .value("Date", start), y: .value("Points", 0))
                     .symbol {
-                        Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9)
+                        Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.ground)).frame(width: 10, height: 10)
                     }
-                    // Below and to the right of the dot, clear of it.
-                    .annotation(position: .bottomTrailing, alignment: .topLeading, spacing: 6) {
+                    .annotation(position: .bottom, alignment: .leading, spacing: 6) {
                         Text("You left \(start.formatted(.dateTime.month(.abbreviated).day()))")
                             .font(.caption2.weight(.semibold)).foregroundStyle(ink)
                     }
@@ -218,34 +178,78 @@ struct DriftChart: View {
             ForEach(slips) { point in
                 PointMark(x: .value("Date", point.date), y: .value("Points", point.value))
                     .foregroundStyle(Theme.Colors.deadline)
-                    .symbolSize(30)
+                    .symbolSize(28)
             }
-            PointMark(x: .value("Date", today), y: .value("Points", Double(drift.score)))
-                .foregroundStyle(ink)
-                .symbolSize(60)
             RuleMark(x: .value("Today", today))
-                .foregroundStyle(ink.opacity(0.2))
+                .foregroundStyle(Theme.Colors.checkboxStroke.opacity(0.6))
                 .lineStyle(StrokeStyle(lineWidth: 1))
                 .annotation(position: .top, alignment: .leading, spacing: 2) {
-                    Text("Today").font(.caption2.weight(.semibold)).foregroundStyle(gray)
+                    Text("TODAY").font(.caption2.weight(.semibold)).foregroundStyle(gray)
+                }
+            PointMark(x: .value("Date", today), y: .value("Points", Double(drift.score)))
+                .foregroundStyle(ink)
+                .symbolSize(70)
+                .annotation(
+                    position: drift.score >= 0 ? .bottomTrailing : .topTrailing, alignment: .leading, spacing: 4,
+                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+                ) {
+                    Text(Self.headline(drift.score)).font(.caption.weight(.bold)).foregroundStyle(ink)
                 }
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
+        .chartLegend(.hidden)
         .chartXScale(domain: leadIn ... end)
         .chartYScale(domain: yDomain)
     }
 
+    @ChartContentBuilder private var autopilotLine: some ChartContent {
+        LineMark(x: .value("Date", leadIn), y: .value("Points", 0), series: .value("Line", "Autopilot"))
+            .foregroundStyle(gray)
+            .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 5]))
+        LineMark(x: .value("Date", end), y: .value("Points", 0), series: .value("Line", "Autopilot"))
+            .foregroundStyle(gray)
+            .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 5]))
+        PointMark(x: .value("Date", end), y: .value("Points", 0))
+            .symbol {
+                Circle().strokeBorder(gray, lineWidth: 2).background(Circle().fill(Theme.Colors.ground)).frame(width: 9, height: 9)
+            }
+            .annotation(
+                position: projected >= 0 ? .bottom : .top, alignment: .trailing, spacing: 4,
+                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+            ) {
+                Text("Autopilot").font(.caption2).foregroundStyle(gray)
+            }
+    }
+
+    @ChartContentBuilder private var aheadLine: some ChartContent {
+        LineMark(x: .value("Date", today), y: .value("Points", Double(drift.score)), series: .value("Line", "Ahead"))
+            .foregroundStyle(ink)
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
+        LineMark(x: .value("Date", end), y: .value("Points", projected), series: .value("Line", "Ahead"))
+            .foregroundStyle(ink)
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
+        PointMark(x: .value("Date", end), y: .value("Points", projected))
+            .symbol { RoundedRectangle(cornerRadius: 3).fill(ink).frame(width: 11, height: 11) }
+            .annotation(
+                position: projected >= 0 ? .top : .bottom, alignment: .trailing, spacing: 4,
+                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+            ) {
+                Text(destination).font(.caption.weight(.bold)).foregroundStyle(ink).lineLimit(1)
+            }
+    }
+
+    /// Room above and below for the labels; autopilot (zero) always in view.
     private var yDomain: ClosedRange<Double> {
-        let values = drift.days.map { Double($0.total) } + [0, drift.projected(daysAhead: Self.aheadDays)]
-        let low = min(values.min() ?? 0, -2)
-        let high = max(values.max() ?? 0, 4)
-        let pad = (high - low) * 0.15
+        let values = drift.days.map { Double($0.total) } + [0, projected]
+        let low = min(values.min() ?? 0, 0)
+        let high = max(values.max() ?? 0, 3)
+        let pad = max((high - low) * 0.22, 1.5)
         return (low - pad) ... (high + pad)
     }
 }
 
-/// The boss fight and the year's goal as progress bars.
+/// The boss fight and the year's goal: name, a thin bar, and one number.
 struct GoalBars: View {
     let store: LifeStore
 
@@ -253,100 +257,69 @@ struct GoalBars: View {
         let boss = store.state.koe.game.boss
         let yearGoal = store.state.direction.yearGoal
         if boss != nil || !yearGoal.isEmpty {
-            ListHeading("Goals")
-            VStack(spacing: Theme.Spacing.m) {
-                if let boss {
-                    let record = GameRules.daysHit(boss, in: store.state, through: store.today, calendar: store.calendar)
-                    let left = GameRules.daysLeft(boss, today: store.today, calendar: store.calendar)
-                    GoalBar(
-                        title: boss.title,
-                        progress: record.elapsed == 0 ? 0 : Double(record.hit) / Double(record.elapsed),
-                        detail: String(localized: "\(left) days left"),
-                        urgent: true
-                    )
-                    .accessibilityIdentifier("path.goal.boss")
-                }
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Hairline()
                 if !yearGoal.isEmpty {
                     let path = store.state.path
                     let progress = path.map { $0.jumps.isEmpty ? 0 : Double($0.doneCount) / Double($0.jumps.count) } ?? 0
                     GoalBar(
-                        title: AboutYouImport.brief(yearGoal),
+                        title: ResetSession.headline(yearGoal, maxLength: 28),
                         progress: progress,
                         detail: "\(Int((progress * 100).rounded()))%",
                         urgent: false
                     )
                     .accessibilityIdentifier("path.goal.year")
                 }
+                if let boss {
+                    let record = GameRules.daysHit(boss, in: store.state, through: store.today, calendar: store.calendar)
+                    let left = GameRules.daysLeft(boss, today: store.today, calendar: store.calendar)
+                    GoalBar(
+                        title: ResetSession.headline(boss.title, maxLength: 28),
+                        progress: record.elapsed == 0 ? 0 : Double(record.hit) / Double(record.elapsed),
+                        detail: String(localized: "\(left)d"),
+                        urgent: true
+                    )
+                    .accessibilityValue(String(localized: "\(left) days left"))
+                    .accessibilityIdentifier("path.goal.boss")
+                }
             }
-            .padding(.top, Theme.Spacing.m)
         }
     }
 }
 
+/// "Leave the job ━━━━──── 38%" on one line; stacked at large text sizes.
 struct GoalBar: View {
     let title: String
     let progress: Double
     let detail: String
     let urgent: Bool
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        // Everything on the left: the floating + sits over the right edge of the list.
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            Text(title).font(.row.weight(.semibold)).lineLimit(2)
-            Text(detail).font(.meta.weight(.semibold).monospacedDigit())
-                .foregroundStyle(urgent ? Theme.Colors.deadline : .secondary)
+        let layout = typeSize > .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
+        layout {
+            Text(title)
+                .font(.subheadline)
+                .lineLimit(typeSize > .xxLarge ? nil : 1)
+                .frame(maxWidth: typeSize > .xxLarge ? nil : 150, alignment: .leading)
             ProgressView(value: min(max(progress, 0), 1))
                 .tint(Theme.Colors.accent)
+            Text(detail)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(urgent ? Theme.Colors.deadline : Theme.Colors.accent)
+                .frame(minWidth: 40, alignment: .trailing)
         }
-        .padding(.trailing, 72)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Magic Plus: say a new commitment in plain words; Koe parses it.
-struct NewCommitmentSheet: View {
-    let store: LifeStore
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @FocusState private var focused: Bool
-
+/// A 0.5pt rule in the separator color.
+struct Hairline: View {
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                // An empty vertical TextField has no text baseline, so align tops and nudge the box
-                // down to the first line's middle.
-                HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                    Checkbox(.open).padding(.top, 1)
-                    TextField("Apply to Stripe by Friday at 6pm", text: $text, axis: .vertical)
-                        .focused($focused)
-                        .submitLabel(.done)
-                        .onSubmit(save)
-                        .accessibilityIdentifier("add.text")
-                }
-                Text("Say when, like \"every weekday at 7am\" or \"by Friday\". Koe will check in then.")
-                    .font(.meta).foregroundStyle(.secondary)
-                Spacer()
-            }
-            .padding(Theme.Spacing.xl)
-            .navigationTitle("New commitment")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", action: save).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-            .onAppear { focused = true }
-        }
-        .presentationDetents([.medium])
-        .tint(Theme.Colors.accent)
-    }
-
-    private func save() {
-        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return }
-        Task { await store.addCommitment(value) }
-        dismiss()
+        Rectangle().fill(Theme.Colors.separator).frame(height: 0.5).accessibilityHidden(true)
     }
 }
 

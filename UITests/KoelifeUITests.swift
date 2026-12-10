@@ -158,18 +158,20 @@ final class KoelifeUITests: XCTestCase {
     @MainActor
     func testMapPathFromEmpty() {
         let app = launch("path.empty")
-        app.tabBars.buttons["Path"].tap()
+        // Your path lives at the bottom of Two Futures, under what it leads to.
+        app.tabBars.buttons["Two Futures"].tap()
         let map = app.buttons["path.map"]
         XCTAssertTrue(map.waitForExistence(timeout: 3))
+        if !map.isHittable {
+            app.swipeUp()
+        }
         map.tap()
         app.buttons["path.draft"].tap()
         let save = app.buttons["path.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
-        // With a path, Two Futures draws old you vs new you.
-        app.tabBars.buttons["Two Futures"].tap()
+        // With a path, Two Futures draws old you vs new you, and the path row opens the jumps.
         XCTAssertTrue(app.descendants(matching: .any)["futures.chart"].firstMatch.waitForExistence(timeout: 3))
-        app.tabBars.buttons["Path"].tap()
         let open = app.buttons["path.open"]
         XCTAssertTrue(open.waitForExistence(timeout: 3))
         if !open.isHittable {

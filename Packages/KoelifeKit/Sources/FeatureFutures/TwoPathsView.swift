@@ -17,27 +17,42 @@ struct TwoPathsSection: View {
     var body: some View {
         // Without a path there is no chart; Your Path below has the one "Map my path" button.
         if let trajectory {
-            ListHeading("Old you, new you")
-            Picker("How far ahead", selection: $horizon) {
-                Text("3 months").tag(Trajectory.Horizon.threeMonths)
-                Text("1 year").tag(Trajectory.Horizon.year)
-                Text("5 years").tag(Trajectory.Horizon.fiveYears)
+            // Pills, not a segmented control: quieter, like the mock.
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach(Trajectory.Horizon.allCases) { option in
+                    Button { horizon = option } label: {
+                        Text(label(option))
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, Theme.Spacing.m)
+                            .padding(.vertical, 6)
+                            .foregroundStyle(option == horizon ? Theme.Colors.onAccent : Theme.Colors.accent)
+                            .background(option == horizon ? Theme.Colors.accent : Theme.Colors.well, in: .capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(option == horizon ? .isSelected : [])
+                }
             }
-            .pickerStyle(.segmented)
-            .padding(.top, Theme.Spacing.m)
+            .padding(.top, Theme.Spacing.s)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("How far ahead")
             .accessibilityIdentifier("futures.horizon")
 
             TwoPathsChart(trajectory: trajectory)
-                // The chart has a fixed height, so its labels stop growing at xxLarge. The rows below say the
-                // same thing in text that scales fully, and VoiceOver reads the chart's summary.
+                // The chart has a fixed height, so its labels stop growing at xxLarge. VoiceOver reads its summary.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .frame(height: 260)
-                .padding(Theme.Spacing.m)
-                .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
-                .padding(.top, Theme.Spacing.m)
+                .frame(height: 240)
+                .padding(.top, Theme.Spacing.s)
                 .accessibilityIdentifier("futures.chart")
+        }
+    }
 
-            PaceRows(trajectory: trajectory, antiVision: store.state.direction.antiVision, now: store.now, calendar: store.calendar)
+    private func label(_ horizon: Trajectory.Horizon) -> LocalizedStringKey {
+        switch horizon {
+        case .threeMonths: "3 months"
+        case .year: "1 year"
+        case .fiveYears: "5 years"
         }
     }
 }
@@ -83,7 +98,7 @@ struct TwoPathsChart: View {
             if let end = trajectory.oldYou.last {
                 PointMark(x: .value("Date", end.date), y: .value("Level", end.level))
                     .symbol {
-                        Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9)
+                        Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.ground)).frame(width: 9, height: 9)
                     }
                     .annotation(
                         position: .top,
@@ -98,7 +113,7 @@ struct TwoPathsChart: View {
                 PointMark(x: .value("Date", milestone.date), y: .value("Level", milestone.level))
                     .symbol {
                         Checkbox(milestone.isDone ? .done : .open)
-                            .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.checkbox))
+                            .background(Theme.Colors.ground, in: .rect(cornerRadius: Theme.Radius.checkbox))
                     }
                     .annotation(
                         position: labelPosition(milestone),
@@ -112,7 +127,7 @@ struct TwoPathsChart: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 2)
-                            .background(Theme.Colors.card.opacity(0.85), in: .rect(cornerRadius: 3))
+                            .background(Theme.Colors.ground.opacity(0.85), in: .rect(cornerRadius: 3))
                             .frame(maxWidth: 170, alignment: labelPosition(milestone) == .top ? .center : .leading)
                     }
             }
@@ -183,71 +198,6 @@ struct TwoPathsChart: View {
         }
         parts.append(String(localized: "On autopilot, you slowly slide back from where you are today."))
         return parts.joined(separator: " ")
-    }
-}
-
-/// What the lines mean, in words: your pace, rough dates for each jump, and the future you refuse.
-struct PaceRows: View {
-    let trajectory: Trajectory
-    let antiVision: String
-    let now: Date
-    let calendar: Calendar
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            Group {
-                if trajectory.keepRate != nil {
-                    Text("At your pace: kept \(trajectory.kept) of \(trajectory.asked) in the last two weeks")
-                } else {
-                    Text("At an even pace, until you've answered a few check-ins")
-                }
-            }
-            .font(.meta.weight(.semibold))
-
-            row(title: "New you", detail: landings) {
-                Circle().fill(Theme.Colors.accent)
-            }
-            row(title: "Old you", detail: autopilot) {
-                Circle().strokeBorder(Theme.Colors.someday, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
-            }
-            Text("An estimate from your pace, not a promise. Keep more, and every jump moves closer.")
-                .font(.meta)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.top, Theme.Spacing.l)
-    }
-
-    private var landings: String {
-        if trajectory.projected.isEmpty {
-            return String(localized: "Every jump made. Map the next path.")
-        }
-        return trajectory.projected.map { landing in
-            let sameYear = calendar.component(.year, from: landing.date) == calendar.component(.year, from: now)
-            let date = sameYear
-                ? landing.date.formatted(.dateTime.month(.abbreviated))
-                : landing.date.formatted(.dateTime.month(.abbreviated).year())
-            return String(localized: "\(landing.title) by \(date)")
-        }
-        .joined(separator: " · ")
-    }
-
-    private var autopilot: String {
-        let quote = ResetSession.headline(antiVision, maxLength: 90)
-        return quote.isEmpty ? String(localized: "Where autopilot was already taking you.") : "“\(quote)”"
-    }
-
-    private func row(title: LocalizedStringKey, detail: String, @ViewBuilder marker: () -> some View) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-            marker()
-                .frame(width: 12, height: 12)
-                .alignmentGuide(.firstTextBaseline) { $0.height * 0.85 }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body)
-                Text(detail).font(.meta).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

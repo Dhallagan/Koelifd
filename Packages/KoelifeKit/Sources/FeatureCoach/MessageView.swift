@@ -94,7 +94,7 @@ struct Bubble: View {
     }
 }
 
-/// A check-in as an open to-do: the checkbox and title, Koe's question as the note,
+/// A check-in as Koe asks it: the question in a bubble, with chips to answer:
 /// and When-style buttons: Done, Tomorrow, Drop.
 ///
 /// The signature gesture: swipe right to check it off, swipe left and the card moves itself
@@ -170,27 +170,23 @@ struct CheckInCard: View {
             if drag != 0 {
                 swipeReveal
             }
-            OpenCard {
-                TodoRow(commitment.title, state: .open, toggle: { respond(.done) }, meta: {
-                    Text(question).font(.notes).foregroundStyle(.secondary)
-                })
-                HStack(spacing: Theme.Spacing.s) {
-                    Tag(
-                        commitment.schedule.label,
-                        symbol: commitment.schedule.isRecurring ? "repeat" : "flag",
-                        color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline
-                    )
-                    Tag(commitment.checkInTime.description, symbol: "bell")
-                }
-                Divider()
+            // Koe's question in its own bubble, with the answers as chips under it, as in a text thread.
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Text(question)
+                    .accessibilityLabel(Text("Koe: \(question)"))
                 // A row at the default text size and smaller, a column above it, so no label is
                 // clipped. AnyLayout keeps the buttons' identity when the size changes (ViewThatFits
                 // would rebuild them, which the Dynamic Type audit reports as unsupported).
                 let layout = typeSize > .large
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.m))
-                    : AnyLayout(HStackLayout(spacing: Theme.Spacing.xl))
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s))
+                    : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
                 layout { buttons }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous))
+            .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width * 0.85 }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .offset(x: drag)
             .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag) / 60), anchor: .bottom)
             .gesture(swipe)
@@ -234,19 +230,27 @@ struct CheckInCard: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        // Each label keeps its full size; the row above becomes a column at larger text sizes.
-        Button("Done", systemImage: "checkmark.square.fill") { respond(.done) }
-            .fixedSize()
-            .foregroundStyle(Theme.Colors.accent)
+        chip("Done", filled: true) { respond(.done) }
             .accessibilityIdentifier("checkin.done")
-        Button("Tomorrow", systemImage: "calendar") { respond(.notToday) }
-            .fixedSize()
-            .foregroundStyle(Theme.Colors.someday)
+        chip("Tomorrow") { respond(.notToday) }
             .accessibilityIdentifier("checkin.tomorrow")
-        Button("Drop", systemImage: "xmark.square") { respond(.dropped) }
-            .fixedSize()
-            .foregroundStyle(.secondary)
+        chip("Drop") { respond(.dropped) }
             .accessibilityIdentifier("checkin.drop")
+    }
+
+    private func chip(_ title: LocalizedStringKey, filled: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize()
+                .padding(.horizontal, Theme.Spacing.l)
+                .frame(minHeight: 36)
+                .foregroundStyle(filled ? Theme.Colors.onAccent : Color.primary)
+                .background(filled ? Theme.Colors.accent : Theme.Colors.well, in: .capsule)
+                .padding(.vertical, 4) // 44pt hit area
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

@@ -73,42 +73,10 @@ public struct CoachView: View {
             }
             .background(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
-            .navigationTitle("Koe")
-            // The system title and subtitle grow with Dynamic Type; a custom principal item clips.
-            .navigationSubtitle(status)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    // How far off autopilot you are; tap for Path.
-                    if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
-                        Button(action: openPath) {
-                            Text(drift.score > 0 ? "+\(drift.score)" : "\(drift.score)")
-                                .font(.subheadline.weight(.semibold).monospacedDigit())
-                        }
-                        .accessibilityLabel("\(drift.score) points off autopilot")
-                        .accessibilityHint("Opens Path")
-                        .accessibilityIdentifier("coach.drift")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    // One menu for everything that isn't the conversation.
-                    Menu {
-                        Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
-                            .accessibilityIdentifier("coach.agent")
-                        Button("Commitments", systemImage: "checklist") { showingCommitments = true }
-                            .accessibilityIdentifier("coach.commitments")
-                        Button("What your AI knows", systemImage: "person.text.rectangle") { store.isAboutYouOpen = true }
-                            .accessibilityIdentifier("coach.aboutYou")
-                        if !store.hasDoneDeepReset {
-                            Button("The full reset", systemImage: "sun.horizon") { store.openDeepReset() }
-                                .accessibilityIdentifier("coach.deeper")
-                        }
-                    } label: {
-                        Label("More", systemImage: "ellipsis")
-                    }
-                    .accessibilityIdentifier("coach.more")
-                }
-            }
+            // A plain header instead of the system bar: orb, name and status on the left, the
+            // drift capsule and one menu on the right. Text styles only, so it grows with Dynamic Type.
+            .safeAreaInset(edge: .top, spacing: 0) { header }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showingCommitments) {
                 CommitmentsSheet(store: store)
             }
@@ -121,6 +89,65 @@ public struct CoachView: View {
                 }
             }
         }
+    }
+
+    private var header: some View {
+        HStack(spacing: Theme.Spacing.m) {
+            Circle()
+                .fill(Theme.Colors.accent)
+                .frame(width: 28, height: 28)
+                .overlay(Circle().fill(Theme.Colors.onAccent).frame(width: 8, height: 8))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Koe").font(.headline)
+                Text(status).font(.footnote).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("coach.header")
+            Spacer(minLength: Theme.Spacing.s)
+            // How far off autopilot you are; tap for Path.
+            if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
+                Button(action: openPath) {
+                    Text("\(drift.score > 0 ? "+" : "")\(drift.score) pts off autopilot")
+                        .font(.footnote.weight(.semibold).monospacedDigit())
+                        .padding(.horizontal, Theme.Spacing.m)
+                        .padding(.vertical, 6)
+                        .frame(minHeight: 32)
+                        .background(Theme.Colors.well, in: .capsule)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(drift.score) points off autopilot")
+                .accessibilityHint("Opens Path")
+                .accessibilityIdentifier("coach.drift")
+            }
+            // One menu for everything that isn't the conversation.
+            Menu {
+                Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
+                    .accessibilityIdentifier("coach.agent")
+                Button("Commitments", systemImage: "checklist") { showingCommitments = true }
+                    .accessibilityIdentifier("coach.commitments")
+                Button("What your AI knows", systemImage: "person.text.rectangle") { store.isAboutYouOpen = true }
+                    .accessibilityIdentifier("coach.aboutYou")
+                if !store.hasDoneDeepReset {
+                    Button("The full reset", systemImage: "sun.horizon") { store.openDeepReset() }
+                        .accessibilityIdentifier("coach.deeper")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("More")
+            .accessibilityIdentifier("coach.more")
+        }
+        .foregroundStyle(.primary)
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.xs)
+        .background(Theme.Colors.ground)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.Colors.separator).frame(height: 0.5) }
     }
 
     private var inputBar: some View {

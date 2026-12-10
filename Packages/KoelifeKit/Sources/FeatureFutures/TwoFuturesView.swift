@@ -17,28 +17,61 @@ public struct TwoFuturesView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ListTitle("Two Futures", symbol: "star.fill", color: Theme.Colors.star)
-                    Text("What you're working toward").font(.meta).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Two futures").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Text("What you're working toward").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .padding(.top, Theme.Spacing.s)
 
                     TwoPathsSection(store: store)
-                    if store.state.path == nil {
-                        ListHeading("Your Path")
-                        PathProjectRow(store: store, edit: { editingPath = true })
-                    }
+                        .padding(.top, Theme.Spacing.s)
 
                     WorkingToward(store: store)
+                        .padding(.top, Theme.Spacing.m)
                     YourWords(store: store)
+
+                    // The path's jumps live here, under what they lead to.
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        Hairline()
+                        SectionLabel("Your path")
+                        PathProjectRow(store: store, edit: { editingPath = true })
+                    }
+                    .padding(.top, Theme.Spacing.m)
                 }
-                .padding(.horizontal, Theme.Spacing.xl)
+                .padding(.horizontal, Theme.Spacing.l)
                 .padding(.bottom, Theme.Spacing.xxl)
             }
             .background(Theme.Colors.ground)
             .tint(Theme.Colors.accent)
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: PathRoute.self) { _ in PathDetailView(store: store, edit: { editingPath = true }) }
             .sheet(isPresented: $editingPath) {
                 PathEditor(store: store, existing: store.state.path)
             }
         }
+    }
+}
+
+/// "NEW YOU" in small caps over your own words, as in the mock.
+struct SectionLabel: View {
+    let title: LocalizedStringKey
+    let marker: String?
+
+    init(_ title: LocalizedStringKey, marker: String? = nil) {
+        self.title = title
+        self.marker = marker
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let marker {
+                Image(systemName: marker).font(.system(size: 8, weight: .bold)).accessibilityHidden(true)
+            }
+            Text(title).textCase(.uppercase).tracking(0.8)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -48,30 +81,33 @@ struct WorkingToward: View {
 
     var body: some View {
         let direction = store.state.direction
-        ListHeading("New you")
-        Text(headline(direction.vision, fallback: "Write the life you want in a reset."))
-            .font(.notes)
-            .padding(.top, Theme.Spacing.s)
-        if !direction.identity.isEmpty {
-            Label(AboutYouImport.brief(direction.identity), systemImage: "star")
-                .font(.meta)
-                .foregroundStyle(.secondary)
-                .padding(.top, Theme.Spacing.xs)
+        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Hairline()
+                SectionLabel("New you", marker: "circle.fill")
+                Text(quote(direction.vision, fallback: "Write the life you want in a reset."))
+                    .font(.headline)
+                if !direction.identity.isEmpty {
+                    Label(AboutYouImport.brief(direction.identity), systemImage: "star")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                Hairline()
+                SectionLabel("Old you", marker: "circle.dashed")
+                Text(quote(direction.antiVision, fallback: "Write the life you refuse in a reset."))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
         }
-        ListHeading("Old you")
-        Label {
-            Text(headline(direction.antiVision, fallback: "Write the life you refuse in a reset."))
-        } icon: {
-            Image(systemName: "moon.fill").foregroundStyle(Theme.Colors.evening)
-        }
-        .font(.notes)
-        .foregroundStyle(.secondary)
-        .padding(.top, Theme.Spacing.s)
     }
 
-    private func headline(_ text: String, fallback: LocalizedStringResource) -> String {
-        // One short line: the full answer lives in the reset and the import, not on this screen.
-        text.isEmpty ? String(localized: fallback) : AboutYouImport.brief(text)
+    private func quote(_ text: String, fallback: LocalizedStringResource) -> String {
+        // One short line, quoted: the full answer lives in Your words below.
+        text.isEmpty ? String(localized: fallback) : "\u{201C}\(AboutYouImport.brief(text))\u{201D}"
     }
 }
 
@@ -91,7 +127,9 @@ struct YourWords: View {
     var body: some View {
         let answers = answers
         if !answers.isEmpty {
-            ListHeading("Your words")
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Hairline()
+            SectionLabel("Your words")
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                     ForEach(answers, id: \.prompt.id) { entry in
@@ -103,10 +141,11 @@ struct YourWords: View {
                 }
                 .padding(.top, Theme.Spacing.m)
             } label: {
-                Text("\(answers.count) answers from your reset").font(.notes)
+                Text("From your reset · \(answers.count) answers").font(.subheadline).foregroundStyle(.secondary)
             }
-            .padding(.top, Theme.Spacing.s)
             .accessibilityIdentifier("futures.words")
+            }
+            .padding(.top, Theme.Spacing.l)
         }
     }
 }
