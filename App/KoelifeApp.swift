@@ -137,17 +137,15 @@ struct RootView: View {
                 // working toward). Koe opens first.
                 TabView(selection: $tab) {
                     SwiftUI.Tab("Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: .path) {
-                        PathScreen(store: store).toolbarVisibility(.hidden, for: .tabBar)
+                        PathScreen(store: store).withPillTabBar($tab)
                     }
                     SwiftUI.Tab("Koe", systemImage: "bubble.left.and.bubble.right", value: .coach) {
-                        CoachView(store: store, openPath: { tab = .path }).toolbarVisibility(.hidden, for: .tabBar)
+                        CoachView(store: store, openPath: { tab = .path }).withPillTabBar($tab)
                     }
                     SwiftUI.Tab("Two Futures", systemImage: "star", value: .futures) {
-                        TwoFuturesView(store: store).toolbarVisibility(.hidden, for: .tabBar)
+                        TwoFuturesView(store: store).withPillTabBar($tab)
                     }
                 }
-                // Our own text-only pill in place of the system bar, as in the design.
-                .safeAreaInset(edge: .bottom, spacing: 0) { PillTabBar(selection: $tab) }
                 .tint(Theme.Colors.accent)
                 // The full 1-day reset, opened from the coach after the jump ("go deeper").
                 .fullScreenCover(isPresented: Bindable(store).isDeepResetOpen) {
@@ -168,6 +166,15 @@ struct RootView: View {
                 ResetView(store: store)
             }
         }
+    }
+}
+
+private extension View {
+    /// Our own text-only pill in place of the system tab bar, as in the design. Inset inside each
+    /// tab (not on the TabView), so a screen's own bottom bar, like Koe's composer, sits above it.
+    func withPillTabBar(_ selection: Binding<RootView.Tab>) -> some View {
+        toolbarVisibility(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { PillTabBar(selection: selection) }
     }
 }
 
