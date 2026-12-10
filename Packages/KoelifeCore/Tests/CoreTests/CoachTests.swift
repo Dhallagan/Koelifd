@@ -83,7 +83,7 @@ struct CoachTests {
             }
         }
         #expect(nudges.count == 1)
-        #expect(nudges[0].text.contains("Scrolling through the best hours of my life."))
+        #expect(nudges[0].text == "\"Write\" slipped 3 days. Smaller, move it, or drop it?")
         #expect(!nudges[0].text.contains(".\"."))
     }
 
@@ -96,7 +96,7 @@ struct CoachTests {
         CoachEngine.refresh(&state, at: at(2026, 12, 2, 22), calendar: utc)
         let cards = state.thread.filter { $0.kind == .futures(day: day(2026, 12, 2)) }
         #expect(cards.count == 1)
-        #expect(cards[0].text == "Today you voted for the life you want: 1 to 0.")
+        #expect(cards[0].text == "A vote for the life you want: 1 to 0.")
     }
 
     @Test("Two Futures needle")
@@ -147,7 +147,7 @@ struct ResetTests {
         #expect(state.commitments.map(\.title) == ["Write 500 words", "Apply to Stripe"])
         #expect(state.commitments[0].schedule == .daily)
         #expect(state.reset?.phase == .done)
-        #expect(state.thread.first?.text.hasPrefix("That was the hard part.") == true)
+        #expect(state.thread.first?.text.hasPrefix("Done. I'll check in on these:") == true)
     }
 
     @Test("An unready plan doesn't finish")

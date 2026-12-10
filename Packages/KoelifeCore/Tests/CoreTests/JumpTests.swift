@@ -52,7 +52,7 @@ struct JumpTests {
         #expect(state.direction.vision == "I make things every day")
         #expect(state.commitments.count == 1)
         #expect(state.commitments[0].schedule == .daily)
-        #expect(state.thread.first?.text.hasPrefix("You said you want to make things every day.") == true)
+        #expect(state.thread.first?.text.hasPrefix("You want to make things every day.") == true)
         #expect(state.thread.last?.kind == .added(commitmentIDs: [state.commitments[0].id], undone: false))
         // No second hello from the morning briefing right under the first message.
         let before = state.thread.count
