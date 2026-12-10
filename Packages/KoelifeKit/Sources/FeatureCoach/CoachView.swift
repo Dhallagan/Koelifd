@@ -23,6 +23,8 @@ public struct CoachView: View {
         self.openPath = openPath
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     public var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -92,7 +94,11 @@ public struct CoachView: View {
     }
 
     private var header: some View {
-        HStack(spacing: Theme.Spacing.m) {
+        // Side by side at regular sizes; stacked at accessibility sizes so the name and the chip both stay on screen.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
+        return layout {
             // Tap Koe for everything that isn't the conversation; no extra ••• button.
             Menu {
                 Button("Koe", systemImage: "dot.radiowaves.left.and.right") { showingAgent = true }
@@ -120,14 +126,16 @@ public struct CoachView: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint("Shows more options")
             .accessibilityIdentifier("coach.more")
-            Spacer(minLength: Theme.Spacing.s)
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: Theme.Spacing.s)
+            }
             // How far off autopilot you are; tap for Path.
             if let drift = Drift.make(store.state, today: store.today, calendar: store.calendar) {
                 Button(action: openPath) {
                     Text(drift.score >= 0 ? "\(drift.score) pts off autopilot" : "\(-drift.score) pts behind")
                         .font(.footnote.weight(.medium).monospacedDigit())
                         .lineLimit(1)
-                        .fixedSize()
+                        .minimumScaleFactor(0.8)
                         .padding(.horizontal, Theme.Spacing.m)
                         .frame(minHeight: 32)
                         .background(Theme.Colors.well, in: .capsule)
