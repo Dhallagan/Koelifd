@@ -10,6 +10,8 @@ import SwiftUI
 public struct PathScreen: View {
     @Bindable private var store: LifeStore
     @State private var selected: DayKey?
+    /// The mock's page title: 25 pt bold, scaling with Dynamic Type like .title.
+    @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 25
 
     public init(store: LifeStore) {
         self.store = store
@@ -26,7 +28,7 @@ public struct PathScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("Your path").font(.title.bold())
+                            Text("Your path").font(.system(size: titleSize, weight: .bold))
                                 .accessibilityAddTraits(.isHeader)
                             Spacer(minLength: Theme.Spacing.s)
                             Text(verbatim: "\u{1F525} \(bestStreak)")

@@ -8,6 +8,8 @@ import SwiftUI
 public struct TwoFuturesView: View {
     private let store: LifeStore
     @State private var editingPath = false
+    /// The mock's page title: 25 pt bold, scaling with Dynamic Type like .title.
+    @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 25
 
     public init(store: LifeStore) {
         self.store = store
@@ -18,7 +20,7 @@ public struct TwoFuturesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Two futures").font(.title.bold()).accessibilityAddTraits(.isHeader)
+                        Text("Two futures").font(.system(size: titleSize, weight: .bold)).accessibilityAddTraits(.isHeader)
                         Text("What you're working toward").font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.top, Theme.Spacing.s)
