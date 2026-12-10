@@ -134,13 +134,16 @@ public struct CheckIn: Codable, Sendable, Equatable {
 }
 
 /// Something the user said they'd do. The agent follows up on it.
+public extension Commitment {
+    /// The title cut to a few words for messages and rows; a pasted paragraph still reads as a to-do.
+    var shortTitle: String {
+        ResetSession.headline(title, maxLength: 40)
+    }
+}
+
 public struct Commitment: Codable, Sendable, Equatable, Identifiable {
     public var id: UUID
     public var title: String
-    /// The title cut to a few words for messages and rows; a pasted paragraph still reads as a to-do.
-    public var shortTitle: String {
-        ResetSession.headline(title, maxLength: 40)
-    }
     public var notes: String
     public var schedule: Schedule
     /// When to check in on the day it's due.
