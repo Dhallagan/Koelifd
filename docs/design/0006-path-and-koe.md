@@ -37,3 +37,4 @@ Short. One line per idea, no explainer paragraphs on either screen.
 - Behind autopilot: the score label sits under the dot, start labels move above the line, and the dotted new line still rises to the destination.
 - No path yet: Two Futures shows a sketch of the two lines with "Map my path" on it, instead of a mostly empty page. New you and Old you are shown without quote marks, since they can be Koe's summary.
 - Margins 24 pt on Path and Two Futures, titles in Title bold, charts 150 pt (Path) and 170 pt (Two Futures), heavy ink checkboxes, medium to-do titles.
+- Dark mode: filled controls (selected tab, Done chip, selected day, horizon pill, Map my path, mic and send, your bubbles) use `Theme.Colors.selection`, a raised gray in dark mode instead of full white, with `onSelection` text.

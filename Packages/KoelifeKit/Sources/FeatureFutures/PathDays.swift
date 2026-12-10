@@ -56,16 +56,16 @@ struct WeekStrip: View {
                     if slip {
                         Circle().fill(Theme.Colors.deadline)
                     } else if let share {
-                        ProgressPie(share, color: isSelected ? Theme.Colors.onAccent : Theme.Colors.accent, size: 8)
+                        ProgressPie(share, color: isSelected ? Theme.Colors.onSelection : Theme.Colors.accent, size: 8)
                     } else {
-                        Circle().strokeBorder(isSelected ? Theme.Colors.onAccent : Theme.Colors.checkboxStroke, lineWidth: 1.5)
+                        Circle().strokeBorder(isSelected ? Theme.Colors.onSelection : Theme.Colors.checkboxStroke, lineWidth: 1.5)
                     }
                 }
                 .frame(width: 8, height: 8)
             }
-            .foregroundStyle(isSelected ? Theme.Colors.onAccent : isToday ? Theme.Colors.accent : .secondary)
+            .foregroundStyle(isSelected ? Theme.Colors.onSelection : isToday ? Theme.Colors.accent : .secondary)
             .frame(maxWidth: .infinity, minHeight: 60)
-            .background(isSelected ? Theme.Colors.accent : .clear, in: .rect(cornerRadius: 14))
+            .background(isSelected ? Theme.Colors.selection : .clear, in: .rect(cornerRadius: 14))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

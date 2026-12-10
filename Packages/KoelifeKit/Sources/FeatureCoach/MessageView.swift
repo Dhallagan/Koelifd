@@ -253,8 +253,8 @@ struct CheckInCard: View {
                 .fixedSize()
                 .padding(.horizontal, 14)
                 .frame(minHeight: 30)
-                .foregroundStyle(filled ? Theme.Colors.onAccent : Color.primary)
-                .background(filled ? Theme.Colors.accent : Theme.Colors.well, in: .capsule)
+                .foregroundStyle(filled ? Theme.Colors.onSelection : Color.primary)
+                .background(filled ? Theme.Colors.selection : Theme.Colors.well, in: .capsule)
                 .padding(.vertical, 7) // 44pt hit area
                 .contentShape(.rect)
         }

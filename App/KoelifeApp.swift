@@ -232,8 +232,8 @@ private struct PillTabBar: View {
                         .minimumScaleFactor(0.6)
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 44)
-                        .foregroundStyle(isSelected ? Theme.Colors.onAccent : Theme.Colors.accent.opacity(0.65))
-                        .background(isSelected ? Theme.Colors.accent : .clear, in: .capsule)
+                        .foregroundStyle(isSelected ? Theme.Colors.onSelection : Theme.Colors.accent.opacity(0.65))
+                        .background(isSelected ? Theme.Colors.selection : .clear, in: .capsule)
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
