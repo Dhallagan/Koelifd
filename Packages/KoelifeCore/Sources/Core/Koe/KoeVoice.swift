@@ -20,7 +20,8 @@ public enum KoeVoice {
         switch prompt.id {
         case "in3" where !game.stakes.isBlank && !game.win.isBlank:
             "Am I moving toward \(quote(game.stakes)) or \(quote(game.win))?"
-        case "in5" where !direction.identity.isBlank:
+        // Only a short identity fits in the question; a long one would be a paragraph.
+        case "in5" where !direction.identity.isBlank && words(direction.identity) <= 8:
             "\(direction.identity.trimmed) What would that person do in the next hour?"
         default:
             prompt.text
@@ -38,8 +39,7 @@ public enum KoeVoice {
     }
 
     public static func hiddenGoal(_ commitment: Commitment) -> String {
-        "\(quote(commitment.shortTitle)) slipped twice. Someone watching might say it's protecting you from being judged. "
-            + "What would you risk if you actually did it?"
+        "\(quote(commitment.shortTitle)) slipped twice. What would you risk by doing it?"
     }
 
     public static func offBoss(_ boss: BossFight) -> String {
@@ -47,16 +47,16 @@ public enum KoeVoice {
     }
 
     public static func strongWeek(done: Int) -> String {
-        "\(done) for \(done) this week. That's too easy for who you're becoming. Ready for a harder quest?"
+        "\(done) for \(done) this week. Ready for a harder quest?"
     }
 
     public static func longDrift(_ game: Game) -> String {
-        let stakes = game.stakes.isBlank ? "" : " You wrote that you refuse this: \(quote(game.stakes))."
-        return "Two weeks of drift.\(stakes) Redo the reset this weekend?"
+        let toward = game.stakes.isBlank ? "" : " toward \(quote(game.stakes))"
+        return "Two weeks of drift\(toward). Redo the reset this weekend?"
     }
 
     public static func shrink(_ commitment: Commitment, misses: Int) -> String {
-        "\(quote(commitment.shortTitle)) has slipped \(misses) days running. Shrink it so you still get a vote, drop it, or keep it as it is?"
+        "\(quote(commitment.shortTitle)) slipped \(misses) days. Shrink it, drop it, or keep it?"
     }
 
     public static func weeklyReview(_ boss: BossFight, in state: LifeState, today: DayKey, calendar: Calendar) -> String {
@@ -66,9 +66,8 @@ public enum KoeVoice {
         return "\(quote(boss.title)): \(left) days left, \(quests). One change this week?"
     }
 
-    public static func bossOver(_ boss: BossFight, in state: LifeState) -> String {
-        let mission = state.koe.game.mission.isBlank ? "" : " Did it keep \(quote(state.koe.game.mission)) possible?"
-        return "Boss fight over: \(quote(boss.title)).\(mission) Did you win?"
+    public static func bossOver(_ boss: BossFight, in _: LifeState) -> String {
+        "Boss fight over: \(quote(boss.title)). Did you win?"
     }
 
     public static func ruleCheck(_ rule: Rule) -> String {
@@ -85,11 +84,11 @@ public enum KoeVoice {
 
     /// The morning notification: today's quests, tied to the boss fight when they serve it.
     public static func morningBody(open: [Agenda.Item], game: Game) -> String {
-        guard !open.isEmpty else { return "Nothing on today. One thing?" }
-        let titles = open.prefix(3).map(\.commitment.title.trimmed)
-        var text = "Today's quests: " + titles.joined(separator: ", ") + "."
+        guard let first = open.first else { return "Nothing on today. One thing?" }
+        let start = quote(first.commitment.shortTitle)
+        let text = open.count == 1 ? "One quest today: \(start)." : "\(open.count) quests today. Start with \(start)."
         if let boss = game.boss, open.contains(where: { GameRules.serves($0.commitment, boss) }) {
-            text += " Feeds the boss fight: \(boss.title)."
+            return fitted(text, " Feeds \(quote(boss.title)).")
         }
         return text
     }
@@ -104,13 +103,26 @@ public enum KoeVoice {
     public static func checkInBody(_ item: Agenda.Item, game: Game) -> String {
         let question = CheckInVoice.question(for: item)
         guard item.missedInARow >= 2, !game.stakes.isBlank else { return question }
-        return "\(question) You refuse \(quote(game.stakes))."
+        return fitted(question, " You refuse \(quote(game.stakes)).")
     }
 
     static func quote(_ text: String) -> String {
-        // Quotes stay short: the first few words, not the whole paragraph.
-        let text = ResetSession.headline(text.trimmed, maxLength: 40)
-        let trimmed = text.last.map { ".!".contains($0) } == true ? String(text.dropLast()) : text
+        // Quotes stay short: up to five words as written, else a name of at most four words.
+        let line = ResetSession.headline(text.trimmed, maxLength: 200)
+        let name = words(line) <= 5 ? line : ShortName.make(line)
+        let trimmed = name.last.map { ".!".contains($0) } == true ? String(name.dropLast()) : name
         return "\"\(trimmed)\""
+    }
+
+    /// Koe's wordiness budget for one message (docs/design/screenshot-evals.md).
+    public static let maxWords = 16
+
+    static func words(_ text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).count { $0.contains { $0.isLetter || $0.isNumber } }
+    }
+
+    /// `text` plus `extra` when the two still fit the budget, else `text` alone.
+    static func fitted(_ text: String, _ extra: String) -> String {
+        words(text + extra) <= maxWords ? text + extra : text
     }
 }

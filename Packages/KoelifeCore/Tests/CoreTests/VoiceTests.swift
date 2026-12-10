@@ -36,7 +36,7 @@ struct VoiceTests {
             firstMove: "Spend one hour on my own thing every Saturday", at: at(2026, 12, 2, 10), calendar: utc
         )
         let first = state.thread.first?.text ?? ""
-        #expect(first.hasPrefix("You said you want to work for yourself and stay close to the people you love."))
+        #expect(first.hasPrefix("You want to work for yourself and stay close to the people you love."))
         #expect(!first.contains("myself"))
         // The direction keeps the user's own voice.
         #expect(state.direction.vision.contains("work for myself"))
