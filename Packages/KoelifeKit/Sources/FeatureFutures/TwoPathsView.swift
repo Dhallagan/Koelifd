@@ -32,8 +32,8 @@ struct TwoPathsSection: View {
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, Theme.Spacing.m)
                             .padding(.vertical, 6)
-                            .foregroundStyle(option == horizon ? Theme.Colors.onAccent : Theme.Colors.accent)
-                            .background(option == horizon ? Theme.Colors.accent : Theme.Colors.well, in: .capsule)
+                            .foregroundStyle(option == horizon ? Theme.Colors.onSelection : Theme.Colors.accent)
+                            .background(option == horizon ? Theme.Colors.selection : Theme.Colors.well, in: .capsule)
                             .frame(minHeight: 44)
                             .contentShape(.rect)
                     }
@@ -293,8 +293,8 @@ struct UnmappedSketch: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 44)
-                        .foregroundStyle(Theme.Colors.onAccent)
-                        .background(ink, in: .capsule)
+                        .foregroundStyle(Theme.Colors.onSelection)
+                        .background(Theme.Colors.selection, in: .capsule)
                 }
                 .buttonStyle(.plain)
                 .position(x: width * 0.6, y: height * 0.52)
