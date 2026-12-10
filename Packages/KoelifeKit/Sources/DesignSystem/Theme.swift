@@ -14,6 +14,10 @@ public enum Theme {
         /// The one accent is ink: checkboxes, headings, Magic Plus, progress pies, links.
         public static let accent = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
         public static let onAccent = adaptive(light: 0xFBFAF8, dark: 0x1B1B1D)
+        /// Filled controls (selected tab, Done chip, selected day, mic). Ink on paper in light mode; in dark
+        /// mode a raised gray, because full-white fills are the loudest thing on a black screen.
+        public static let selection = adaptive(light: 0x1B1B1D, dark: 0x48484C)
+        public static let onSelection = adaptive(light: 0xFBFAF8, dark: 0xF2F0EC)
         /// "Today" star and the vision: ink too, so color only ever means a deadline.
         public static let star = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
         /// Deadlines and due-today flags (never used for failure). The only color in the app.
@@ -34,8 +38,8 @@ public enum Theme {
         public static let checkboxStroke = adaptive(light: 0xB9B5AE, dark: 0x5A5A5E)
         public static let separator = Color(uiColor: .separator)
 
-        public static let userBubble = adaptive(light: 0x1B1B1D, dark: 0xF2F0EC)
-        public static let onUserBubble = adaptive(light: 0xFBFAF8, dark: 0x1B1B1D)
+        public static let userBubble = adaptive(light: 0x1B1B1D, dark: 0x48484C)
+        public static let onUserBubble = adaptive(light: 0xFBFAF8, dark: 0xF2F0EC)
         public static let coachBubble = adaptive(light: 0xFBFAF8, dark: 0x1C1C1E)
 
         static func adaptive(light: UInt32, dark: UInt32) -> Color {
@@ -109,7 +113,8 @@ public struct Checkbox: View {
         ZStack {
             switch state {
             case .open:
-                shape.strokeBorder(Theme.Colors.checkboxStroke, lineWidth: 1.5)
+                // Heavy ink border, like Things: the box is the most important thing on the row.
+                shape.strokeBorder(Theme.Colors.accent, lineWidth: 2)
             case .done:
                 shape.fill(Theme.Colors.accent)
                 Image(systemName: "checkmark").font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(Theme.Colors.onAccent)
@@ -364,7 +369,19 @@ public extension View {
     /// the light ink of dark mode, so the label takes `onAccent`.
     func inkButton() -> some View {
         buttonStyle(.glassProminent)
-            .tint(Theme.Colors.accent)
-            .foregroundStyle(Theme.Colors.onAccent)
+            .tint(Theme.Colors.selection)
+            .foregroundStyle(Theme.Colors.onSelection)
+    }
+}
+
+public extension View {
+    /// Paints the status bar area so content scrolling up under a hidden navigation bar
+    /// doesn't run into the clock.
+    func statusBarBackground(_ color: Color) -> some View {
+        overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 0)
+                .background(color, ignoresSafeAreaEdges: .top)
+        }
     }
 }

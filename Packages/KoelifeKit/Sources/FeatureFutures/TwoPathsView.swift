@@ -8,6 +8,8 @@ import SwiftUI
 /// against the autopilot line from your anti-vision. Ink only; the gap between them is what's at stake.
 struct TwoPathsSection: View {
     let store: LifeStore
+    /// Opens the path editor, from the sketch shown before a path is mapped.
+    var mapPath: () -> Void = {}
     @State private var horizon: Trajectory.Horizon = .year
 
     private var trajectory: Trajectory? {
@@ -15,29 +17,54 @@ struct TwoPathsSection: View {
     }
 
     var body: some View {
-        // Without a path there is no chart; Your Path below has the one "Map my path" button.
+        // Without a path: a sketch of the two lines with the one "Map my path" button on it.
+        if trajectory == nil {
+            UnmappedSketch(destination: sketchDestination, mapPath: mapPath)
+                .frame(height: 170)
+                .padding(.top, Theme.Spacing.m)
+        }
         if let trajectory {
-            ListHeading("Old you, new you")
-            Picker("How far ahead", selection: $horizon) {
-                Text("3 months").tag(Trajectory.Horizon.threeMonths)
-                Text("1 year").tag(Trajectory.Horizon.year)
-                Text("5 years").tag(Trajectory.Horizon.fiveYears)
+            // Pills, not a segmented control: quieter, like the mock.
+            HStack(spacing: Theme.Spacing.s) {
+                ForEach([Trajectory.Horizon.year, .fiveYears]) { option in
+                    Button { horizon = option } label: {
+                        Text(label(option))
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, Theme.Spacing.m)
+                            .padding(.vertical, 6)
+                            .foregroundStyle(option == horizon ? Theme.Colors.onSelection : Theme.Colors.accent)
+                            .background(option == horizon ? Theme.Colors.selection : Theme.Colors.well, in: .capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(option == horizon ? .isSelected : [])
+                }
             }
-            .pickerStyle(.segmented)
-            .padding(.top, Theme.Spacing.m)
+            .padding(.top, Theme.Spacing.s)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("How far ahead")
             .accessibilityIdentifier("futures.horizon")
 
             TwoPathsChart(trajectory: trajectory)
-                // The chart has a fixed height, so its labels stop growing at xxLarge. The rows below say the
-                // same thing in text that scales fully, and VoiceOver reads the chart's summary.
+                // The chart has a fixed height, so its labels stop growing at xxLarge. VoiceOver reads its summary.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .frame(height: 260)
-                .padding(Theme.Spacing.m)
-                .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.card))
-                .padding(.top, Theme.Spacing.m)
+                .frame(height: 170)
+                .padding(.top, Theme.Spacing.s)
                 .accessibilityIdentifier("futures.chart")
+        }
+    }
 
-            PaceRows(trajectory: trajectory, antiVision: store.state.direction.antiVision, now: store.now, calendar: store.calendar)
+    private var sketchDestination: String {
+        let vision = store.state.direction.yearGoal.isEmpty ? store.state.direction.vision : store.state.direction.yearGoal
+        return vision.isEmpty ? String(localized: "New you") : ShortName.make(vision)
+    }
+
+    private func label(_ horizon: Trajectory.Horizon) -> LocalizedStringKey {
+        switch horizon {
+        case .threeMonths: "3 months"
+        case .year: "1 year"
+        case .fiveYears: "5 years"
         }
     }
 }
@@ -78,12 +105,15 @@ struct TwoPathsChart: View {
                 .foregroundStyle(ink.opacity(0.3))
                 .lineStyle(StrokeStyle(lineWidth: 1))
                 .annotation(position: .top, alignment: .leading, spacing: 2) {
-                    Text("Today").font(.caption2.weight(.semibold)).foregroundStyle(ink)
+                    Text("TODAY").font(.caption2).tracking(0.6).foregroundStyle(gray)
                 }
             if let end = trajectory.oldYou.last {
                 PointMark(x: .value("Date", end.date), y: .value("Level", end.level))
                     .symbol {
-                        Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.card)).frame(width: 9, height: 9)
+                        Circle()
+                            .strokeBorder(gray, lineWidth: 1.5)
+                            .background(Circle().fill(Theme.Colors.ground))
+                            .frame(width: 9, height: 9)
                     }
                     .annotation(
                         position: .top,
@@ -97,23 +127,25 @@ struct TwoPathsChart: View {
             ForEach(trajectory.milestones) { milestone in
                 PointMark(x: .value("Date", milestone.date), y: .value("Level", milestone.level))
                     .symbol {
-                        Checkbox(milestone.isDone ? .done : .open)
-                            .background(Theme.Colors.card, in: .rect(cornerRadius: Theme.Radius.checkbox))
+                        // Small open squares, filled once done; the destination is the solid one.
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(milestone.isDone || milestone.isDestination ? ink : Theme.Colors.ground)
+                            .strokeBorder(ink, lineWidth: 1.5)
+                            .frame(width: milestone.isDestination ? 11 : 9, height: milestone.isDestination ? 11 : 9)
                     }
                     .annotation(
                         position: labelPosition(milestone),
                         alignment: .center,
-                        spacing: 6,
+                        spacing: 4,
                         overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                     ) {
-                        Text(milestone.title)
-                            .font(.caption.weight(milestone.isDestination ? .bold : .medium))
-                            .foregroundStyle(ink)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 2)
-                            .background(Theme.Colors.card.opacity(0.85), in: .rect(cornerRadius: 3))
-                            .frame(maxWidth: 170, alignment: labelPosition(milestone) == .top ? .center : .leading)
+                        // Only the destination and the next two jumps get words, so the map stays calm.
+                        if labelled.contains(milestone.id) {
+                            Text(ShortName.make(milestone.title, limit: 20))
+                                .font(.caption2.weight(milestone.isDestination ? .bold : .regular))
+                                .foregroundStyle(ink)
+                                .lineLimit(1)
+                        }
                     }
             }
         }
@@ -122,36 +154,15 @@ struct TwoPathsChart: View {
         .chartYScale(domain: 0 ... Double(trajectory.jumpCount) + 1)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine().foregroundStyle(Theme.Colors.checkboxStroke.opacity(0.5))
-                AxisValueLabel {
-                    // A label on the chart's right edge gets cut off: skip it.
-                    if let date = value.as(Date.self), date < labelCutoff {
-                        Text(axisLabel(date)).foregroundStyle(gray)
-                    }
-                }
-            }
-        }
+        .chartXAxis(.hidden)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Old you, new you chart"))
         .accessibilityValue(Text(summary))
     }
 
-    private var spansYears: Bool {
-        trajectory.end.timeIntervalSince(trajectory.start) > 2 * 365 * 86400
-    }
-
-    private var labelCutoff: Date {
-        trajectory.end.addingTimeInterval(-trajectory.end.timeIntervalSince(trajectory.start) * 0.1)
-    }
-
-    /// "Oct ’27", or "2027" over years. "Oct 27" would read as a day, and "Oct 2027" doesn't fit four across.
-    private func axisLabel(_ date: Date) -> String {
-        if spansYears {
-            return date.formatted(.dateTime.year())
-        }
-        return "\(date.formatted(.dateTime.month(.abbreviated))) ’\(date.formatted(.dateTime.year(.twoDigits)))"
+    private var labelled: Set<UUID> {
+        let ahead = trajectory.milestones.filter { !$0.isDone && !$0.isDestination }.prefix(2)
+        return Set(ahead.map(\.id) + trajectory.milestones.filter(\.isDestination).map(\.id))
     }
 
     /// Done jumps label below-right. Open jumps label to the right, level with the box, in the empty space under
@@ -165,8 +176,8 @@ struct TwoPathsChart: View {
         }
         let span = trajectory.end.timeIntervalSince(trajectory.start)
         let fraction = span > 0 ? milestone.date.timeIntervalSince(trajectory.start) / span : 0
-        // Rough label width as a share of a phone-width plot (about 6.5pt a character, 2 lines of 170pt).
-        let width = min(170, Double(milestone.title.count) * 6.5) / 320
+        // Rough label width as a share of a phone-width plot (about 5.5pt a character, 22 at most).
+        let width = min(22, Double(milestone.title.count)) * 5.5 / 320
         return fraction + width > 0.95 ? .top : .trailing
     }
 
@@ -183,71 +194,6 @@ struct TwoPathsChart: View {
         }
         parts.append(String(localized: "On autopilot, you slowly slide back from where you are today."))
         return parts.joined(separator: " ")
-    }
-}
-
-/// What the lines mean, in words: your pace, rough dates for each jump, and the future you refuse.
-struct PaceRows: View {
-    let trajectory: Trajectory
-    let antiVision: String
-    let now: Date
-    let calendar: Calendar
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            Group {
-                if trajectory.keepRate != nil {
-                    Text("At your pace: kept \(trajectory.kept) of \(trajectory.asked) in the last two weeks")
-                } else {
-                    Text("At an even pace, until you've answered a few check-ins")
-                }
-            }
-            .font(.meta.weight(.semibold))
-
-            row(title: "New you", detail: landings) {
-                Circle().fill(Theme.Colors.accent)
-            }
-            row(title: "Old you", detail: autopilot) {
-                Circle().strokeBorder(Theme.Colors.someday, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
-            }
-            Text("An estimate from your pace, not a promise. Keep more, and every jump moves closer.")
-                .font(.meta)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.top, Theme.Spacing.l)
-    }
-
-    private var landings: String {
-        if trajectory.projected.isEmpty {
-            return String(localized: "Every jump made. Map the next path.")
-        }
-        return trajectory.projected.map { landing in
-            let sameYear = calendar.component(.year, from: landing.date) == calendar.component(.year, from: now)
-            let date = sameYear
-                ? landing.date.formatted(.dateTime.month(.abbreviated))
-                : landing.date.formatted(.dateTime.month(.abbreviated).year())
-            return String(localized: "\(landing.title) by \(date)")
-        }
-        .joined(separator: " · ")
-    }
-
-    private var autopilot: String {
-        let quote = ResetSession.headline(antiVision, maxLength: 90)
-        return quote.isEmpty ? String(localized: "Where autopilot was already taking you.") : "“\(quote)”"
-    }
-
-    private func row(title: LocalizedStringKey, detail: String, @ViewBuilder marker: () -> some View) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
-            marker()
-                .frame(width: 12, height: 12)
-                .alignmentGuide(.firstTextBaseline) { $0.height * 0.85 }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body)
-                Text(detail).font(.meta).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -284,4 +230,79 @@ struct PaceRows: View {
     .background(Theme.Colors.ground)
     .preferredColorScheme(.dark)
     .dynamicTypeSize(.accessibility2)
+}
+
+/// Before a path is mapped: the same two lines, drawn loosely. The dotted new line rises to where you
+/// want to be, the dashed autopilot line sinks, and the button in the gap maps the jumps between.
+struct UnmappedSketch: View {
+    let destination: String
+    let mapPath: () -> Void
+
+    private let ink = Theme.Colors.accent
+    private let gray = Theme.Colors.someday
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let height = proxy.size.height
+            let today = CGPoint(x: width * 0.22, y: height * 0.62)
+            let goal = CGPoint(x: width - 6, y: height * 0.16)
+            let autopilot = CGPoint(x: width - 6, y: height * 0.86)
+            ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: today)
+                    path.addLine(to: goal)
+                    path.addLine(to: autopilot)
+                    path.closeSubpath()
+                }
+                .fill(ink.opacity(0.06))
+                Path { path in
+                    path.move(to: CGPoint(x: today.x, y: 0))
+                    path.addLine(to: CGPoint(x: today.x, y: height))
+                }
+                .stroke(Theme.Colors.checkboxStroke.opacity(0.6), lineWidth: 1)
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: today.y))
+                    path.addLine(to: today)
+                }
+                .stroke(ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                Path { path in
+                    path.move(to: today)
+                    path.addLine(to: autopilot)
+                }
+                .stroke(gray, style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
+                Path { path in
+                    path.move(to: today)
+                    path.addLine(to: goal)
+                }
+                .stroke(ink, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
+                Circle().fill(ink).frame(width: 10, height: 10).position(today)
+                RoundedRectangle(cornerRadius: 2).fill(ink).frame(width: 11, height: 11).position(goal)
+                Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.ground))
+                    .frame(width: 9, height: 9).position(autopilot)
+                Text("TODAY").font(.caption2).tracking(0.6).foregroundStyle(gray)
+                    .position(x: today.x + 22, y: 8)
+                Text(destination).font(.caption.weight(.bold)).foregroundStyle(ink).lineLimit(1)
+                    .frame(width: width * 0.6, alignment: .trailing)
+                    .position(x: width - 6 - width * 0.3, y: goal.y - 14)
+                Text("Autopilot").font(.caption2).foregroundStyle(gray)
+                    .frame(width: 120, alignment: .trailing)
+                    .position(x: width - 66, y: autopilot.y - 14)
+                Button(action: mapPath) {
+                    Label("Map my path", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, Theme.Spacing.l)
+                        .frame(minHeight: 44)
+                        .foregroundStyle(Theme.Colors.onSelection)
+                        .background(Theme.Colors.selection, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .position(x: width * 0.6, y: height * 0.52)
+                .accessibilityIdentifier("path.map")
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Your two futures, not mapped yet")
+    }
 }

@@ -66,7 +66,7 @@ struct CoachTests {
         #expect(state.commitments.isEmpty)
     }
 
-    @Test("After 3 misses the coach nudges once with the anti-vision")
+    @Test("After 3 misses the check-in itself is the nudge: one message, asked once")
     func nudge() {
         var write = Commitment(title: "Write", schedule: .daily, checkInTime: TimeOfDay(hour: 9), createdAt: at(2026, 11, 28))
         write.history = [CheckIn(day: day(2026, 11, 28), outcome: .done, at: at(2026, 11, 28))]
@@ -75,16 +75,18 @@ struct CoachTests {
         state.coach.lastBriefing = day(2026, 12, 2)
         CoachEngine.refresh(&state, at: at(2026, 12, 2, 10), calendar: utc)
         CoachEngine.refresh(&state, at: at(2026, 12, 2, 11), calendar: utc)
-        let nudges = state.thread.filter {
+        // No separate nudge bubble repeating the question.
+        #expect(!state.thread.contains {
             if case .nudge = $0.kind {
                 true
             } else {
                 false
             }
-        }
-        #expect(nudges.count == 1)
-        #expect(nudges[0].text.contains("Scrolling through the best hours of my life."))
-        #expect(!nudges[0].text.contains(".\"."))
+        })
+        let about = state.thread.filter { $0.kind == .checkIn(commitmentID: write.id, day: day(2026, 12, 2), answer: nil) }
+        #expect(about.count == 1)
+        #expect(about.first?.text == "\"Write\" slipped 3 days. What's in the way?")
+        #expect(state.coach.nudges.contains("\(write.id)|\(day(2026, 12, 2).id)"))
     }
 
     @Test("Evening review posts a Two Futures card once")
@@ -96,7 +98,7 @@ struct CoachTests {
         CoachEngine.refresh(&state, at: at(2026, 12, 2, 22), calendar: utc)
         let cards = state.thread.filter { $0.kind == .futures(day: day(2026, 12, 2)) }
         #expect(cards.count == 1)
-        #expect(cards[0].text == "Today you voted for the life you want: 1 to 0.")
+        #expect(cards[0].text == "A vote for the life you want: 1 to 0.")
     }
 
     @Test("Two Futures needle")
@@ -147,7 +149,7 @@ struct ResetTests {
         #expect(state.commitments.map(\.title) == ["Write 500 words", "Apply to Stripe"])
         #expect(state.commitments[0].schedule == .daily)
         #expect(state.reset?.phase == .done)
-        #expect(state.thread.first?.text.hasPrefix("That was the hard part.") == true)
+        #expect(state.thread.first?.text.hasPrefix("Done. I'll check in on these:") == true)
     }
 
     @Test("An unready plan doesn't finish")

@@ -11,14 +11,17 @@ public extension AboutYouImport {
         guard !line.isEmpty else { return "" }
         let setting = normalized(line)
         let leadIns = ["on an ordinary tuesday", "in five years", "five years from now"]
-        if leadIns.contains(where: { setting.hasPrefix($0) }), let comma = line.firstIndex(of: ",") {
+        // Any "In ten years," / "In 5 years," / "A year from now," lead-in goes too.
+        let years = #"^(in (a|one|two|three|five|ten|twenty|\d+) years?|(a|one|two|three|five|ten|\d+) years? from now)\b"#
+        let yearsLeadIn = setting.range(of: years, options: .regularExpression) != nil
+        if leadIns.contains(where: { setting.hasPrefix($0) }) || yearsLeadIn, let comma = line.firstIndex(of: ",") {
             line = String(line[line.index(after: comma)...]).trimmed
         }
         line = cut(fixFirstPerson(line), maxWords: maxWords)
             .trimmingCharacters(in: CharacterSet(charactersIn: " ,;:\u{2014}\u{2013}-"))
         guard let first = line.first else { return "" }
         line = first.uppercased() + line.dropFirst()
-        if let last = line.last, !".!?".contains(last) {
+        if let last = line.last, !".!?…".contains(last) {
             line += "."
         }
         return line
@@ -32,7 +35,15 @@ public extension AboutYouImport {
         let breaks = [head.range(of: ",", options: .backwards), head.range(of: " and ", options: .backwards)]
             .compactMap(\.self)
             .filter { head.distance(from: head.startIndex, to: $0.lowerBound) > 20 }
-        guard let last = breaks.max(by: { $0.lowerBound < $1.lowerBound }) else { return head }
+        // No clause break to end on: say so with "…" rather than a full stop mid-phrase ("the same weekly.").
+        guard let last = breaks.max(by: { $0.lowerBound < $1.lowerBound }) else {
+            let little: Set = ["a", "an", "the", "of", "to", "for", "and", "or", "with", "in", "on", "at", "that", "which", "who", "my"]
+            var kept = head.split(separator: " ").map(String.init)
+            while kept.count > 1, let end = kept.last, little.contains(end.lowercased()) {
+                kept.removeLast()
+            }
+            return kept.joined(separator: " ") + "…"
+        }
         return String(head[..<last.lowerBound])
     }
 

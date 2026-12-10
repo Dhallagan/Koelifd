@@ -134,6 +134,20 @@ public struct CheckIn: Codable, Sendable, Equatable {
 }
 
 /// Something the user said they'd do. The agent follows up on it.
+public extension Commitment {
+    /// The title cut to a few words for messages and rows (at most eight words, about 40 characters);
+    /// a pasted paragraph still reads as a to-do. Rows also clamp it to one line.
+    var shortTitle: String {
+        ShortName.todo(title)
+    }
+
+    /// The title for a one-line row on the smallest iPhone: at most six words and about 32 characters,
+    /// cut at a whole word ("Book three viewings for flats…"), never mid-word by the layout.
+    var rowTitle: String {
+        ShortName.todo(title, words: 6, limit: 32)
+    }
+}
+
 public struct Commitment: Codable, Sendable, Equatable, Identifiable {
     public var id: UUID
     public var title: String

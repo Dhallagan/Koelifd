@@ -71,16 +71,12 @@ public enum CoachEngine {
 
     /// First message after the reset.
     public static func welcome(_ state: inout LifeState, created: [Commitment], at now: Date, calendar: Calendar = .current) {
-        var lines = ["That was the hard part. From now on I'll check in on what you said you'd do:"]
+        var lines = ["Done. I'll check in on these:"]
         for commitment in created {
-            lines.append("• \(commitment.title) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
+            lines.append("• \(commitment.shortTitle) · \(commitment.checkInTime)")
         }
-        lines.append("Answer with Done, Tomorrow or Drop. You can also just tell me new things you'll do.")
         if state.path == nil {
-            lines
-                .append(
-                    "When you're ready, open Two Futures and map your path: the jumps from where you are today to where you want to be."
-                )
+            lines.append("Map your path in Two Futures when you're ready.")
         }
         state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
         if !created.isEmpty {
@@ -101,23 +97,15 @@ public enum CoachEngine {
             state.coach.lastBriefing = today
             let open = Agenda.open(for: today, in: state, calendar: calendar)
             var text = greeting(at: now, calendar: calendar) + " " + CheckInVoice.briefing(open: open)
-            if !state.direction.identity.isBlank {
-                text += "\nRemember: \(state.direction.identity.trimmed)"
-            }
             state.thread.append(ThreadMessage(at: now, author: .coach, text: text))
         }
 
         for item in Agenda.followUps(at: now, in: state, calendar: calendar) {
             let id = item.commitment.id
+            // After a few slips the check-in itself is the nudge ("…slipped 3 days. What's in the way?"),
+            // with Done / Tomorrow / Drop under it: one message, not a nudge plus a question saying the same.
             if item.missedInARow >= nudgeAfterMisses {
-                let key = "\(id)|\(today.id)"
-                if !state.coach.nudges.contains(key) {
-                    state.coach.nudges.insert(key)
-                    state.thread.append(ThreadMessage(
-                        at: now, author: .coach, text: nudgeText(for: item, direction: state.direction),
-                        kind: .nudge(commitmentID: id)
-                    ))
-                }
+                state.coach.nudges.insert("\(id)|\(today.id)")
             }
             let key = "\(id)|\(today.id)"
             guard !state.coach.askedCheckIns.contains(key) else { continue }
@@ -227,7 +215,7 @@ public enum CoachEngine {
             return
         }
         state.commitments += created
-        let summary = created.map { "• \($0.title) · \($0.schedule.label.lowercasedFirst), I'll ask at \($0.checkInTime)" }
+        let summary = created.map { "• \($0.shortTitle) · \($0.schedule.label.lowercasedFirst), I'll ask at \($0.checkInTime)" }
         let intro = created.count == 1 ? "Got it. I'll hold you to this:" : "Got it. I'll hold you to these:"
         state.thread.append(ThreadMessage(at: now, author: .coach, text: ([intro] + summary).joined(separator: "\n")))
         state.thread.append(ThreadMessage(at: now, author: .coach, text: "", kind: .added(commitmentIDs: created.map(\.id), undone: false)))
@@ -275,30 +263,18 @@ public enum CoachEngine {
         case .done:
             if commitment.schedule.isRecurring, let updated = state.commitment(commitment.id) {
                 let streak = Agenda.streak(updated, today: day, calendar: calendar)
-                return streak > 1 ? "Logged. \(streak) days in a row." : "Logged. That's a vote for who you said you're becoming."
+                return streak > 1 ? "Logged. \(streak) in a row." : "Logged."
             }
-            return "Done and crossed off. One less thing living in your head."
+            return "Done."
         case .notToday:
-            return "Okay, I'll ask again tomorrow. What got in the way? (One line is enough.)"
+            return "Moved to tomorrow. What got in the way?"
         case .dropped:
-            return "Dropped. Better a clear no than a quiet maybe."
+            return "Dropped."
         }
     }
 
-    static func reasonReply(_ reason: String, commitment: Commitment) -> String {
-        "Noted. Tomorrow, make \"\(commitment.title)\" the first thing, before \(reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that") gets a chance."
-    }
-
-    static func nudgeText(for item: Agenda.Item, direction: Direction) -> String {
-        var text = "\"\(item.commitment.title)\" has slipped \(item.missedInARow) days running."
-        let antiVision = ResetSession.headline(direction.antiVision, maxLength: 90)
-        if !antiVision.isEmpty {
-            // A quote that already ends a sentence ends ours too (no `."."`).
-            let end = antiVision.last.map { ".!?…".contains($0) } == true ? "" : "."
-            text += " You wrote that you refuse this future: \"\(antiVision)\"\(end)"
-        }
-        text += " Make it smaller, move it, or drop it. Which one?"
-        return text
+    static func reasonReply(_: String, commitment: Commitment) -> String {
+        "Noted. Do \"\(commitment.shortTitle)\" first tomorrow."
     }
 }
 
@@ -377,9 +353,9 @@ public struct TwoFutures: Sendable, Equatable {
             return "No votes yet today. There's still time."
         }
         if forVision >= forAntiVision {
-            return "Today you voted for the life you want: \(forVision) to \(forAntiVision)."
+            return "A vote for the life you want: \(forVision) to \(forAntiVision)."
         }
-        return "Today leaned toward the life you refuse: \(forAntiVision) to \(forVision). Tomorrow's a new vote."
+        return "Today leaned old you: \(forAntiVision) to \(forVision)."
     }
 }
 

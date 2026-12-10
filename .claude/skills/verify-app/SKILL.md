@@ -21,13 +21,14 @@ Tests prove code paths. This proves the product: launch the app, put it in a kno
    scripts/sim settle && scripts/sim screenshot reset.morning.q4
    ```
    Check every "Must be true" item and the global invariants. For each state also run once in dark mode and at `accessibility-extra-extra-extra-large` (`scripts/sim appearance dark`, `scripts/sim textsize ...`).
-4. **Judge with evidence.** Read the snapshot JSON for labels, identifiers and values; look at the screenshot for layout. Each check is pass, fail (with evidence path), or blocked (why).
-5. **Triage failures:**
+4. **Screenshot evals.** Score every screenshot on design, function and wordiness per `docs/design/screenshot-evals.md`, in dark and light, on the smallest iPhone, with sample data and the `realistic.long` seed. Count the words in each Koe bubble and on each screen against the budget. Any fail is fixed and re-shot before reporting; never show Dylan a screen that fails.
+5. **Judge with evidence.** Read the snapshot JSON for labels, identifiers and values; look at the screenshot for layout. Each check is pass, fail (with evidence path), or blocked (why).
+6. **Triage failures:**
    - *Product bug*: fix it (or report it if out of scope) and add a regression test.
    - *Map drift* (the map is wrong, the app is right): update the feature file.
    - *Harness gap* (seeder or `scripts/sim` can't reach the state): fix the seeder or script.
-6. **Update the map.** New or changed states, transitions or checks go into `docs/verification/features/<feature>.md` and the seeder in the same PR. Mark states you drove as `live`.
-7. **Report** in the PR: a table of state → result → evidence, plus anything blocked.
+7. **Update the map.** New or changed states, transitions or checks go into `docs/verification/features/<feature>.md` and the seeder in the same PR. Mark states you drove as `live`.
+8. **Report** in the PR: a table of state → result → evidence, plus anything blocked.
 
 ## Rules
 

@@ -172,12 +172,11 @@ public extension ResetFlow {
         // The picks are in the user's voice ("work for myself"); Koe says them back in its own.
         let wanted = Voice.secondPerson(Jump.sentence(Jump.options(wants, in: Jump.wants).map(\.phrase) + [ownWant]))
         if !wanted.isEmpty {
-            lines.append("You said you want to \(wanted). That's the life we're building.")
+            lines.append("You want to \(wanted).")
         }
         lines.append(
-            "I'll ask about \u{201C}\(commitment.title)\u{201D} at \(commitment.checkInTime). That's the whole job today."
+            "I'll ask about \u{201C}\(commitment.shortTitle)\u{201D} at \(commitment.checkInTime)."
         )
-        lines.append("Answer with Done, Tomorrow or Drop. Tell me anything else you'll do and I'll hold you to it too.")
         state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
         state.thread.append(ThreadMessage(
             at: now, author: .coach, text: "", kind: .added(commitmentIDs: [commitment.id], undone: false)

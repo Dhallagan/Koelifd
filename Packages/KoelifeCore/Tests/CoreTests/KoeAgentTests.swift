@@ -78,7 +78,8 @@ struct KoeRuntimeTests {
         let game = Game(stakes: "A desk job I resent at 45.", win: "My own studio")
         let prompt = KoeVoice.interruptPrompts.first { $0.id == "in3" }
         let text = prompt.map { KoeVoice.interrupt($0, game: game, direction: Direction()) }
-        #expect(text == "Am I moving toward \"A desk job I resent at 45\" or \"My own studio\"?")
+        // Quotes over five words are cut to a short name (at most four words).
+        #expect(text == "Am I moving toward \"A desk job\" or \"My own studio\"?")
     }
 
     @Test("Due interrupts are delivered once each, within the daily budget")
