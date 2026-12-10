@@ -115,9 +115,27 @@ struct KoelifeApp: App {
 
 struct RootView: View {
     let store: LifeStore
-    @State private var tab: Tab = .coach
+    @State private var tab = Tab.initial
 
-    enum Tab: Hashable { case path, coach, futures }
+    enum Tab: Hashable {
+        case path, coach, futures
+
+        /// Koe opens first. Debug builds take `-tab path|koe|futures`, so screenshot evals can open
+        /// any tab on any simulator without tapping.
+        static var initial: Self {
+            #if DEBUG
+                let arguments = ProcessInfo.processInfo.arguments
+                if let index = arguments.firstIndex(of: "-tab"), index + 1 < arguments.count {
+                    switch arguments[index + 1] {
+                    case "path": return .path
+                    case "futures": return .futures
+                    default: return .coach
+                    }
+                }
+            #endif
+            return .coach
+        }
+    }
 
     var body: some View {
         switch store.loadState {
