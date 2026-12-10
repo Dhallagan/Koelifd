@@ -175,10 +175,16 @@ struct RootView: View {
 private struct PillTabBar: View {
     @Binding var selection: RootView.Tab
 
-    private let items: [(tab: RootView.Tab, title: LocalizedStringKey, id: String)] = [
-        (.path, "Path", "tab.path"),
-        (.coach, "Koe", "tab.koe"),
-        (.futures, "Two Futures", "tab.futures"),
+    private struct Item {
+        let tab: RootView.Tab
+        let title: LocalizedStringKey
+        let id: String
+    }
+
+    private let items = [
+        Item(tab: .path, title: "Path", id: "tab.path"),
+        Item(tab: .coach, title: "Koe", id: "tab.koe"),
+        Item(tab: .futures, title: "Two Futures", id: "tab.futures"),
     ]
 
     var body: some View {
