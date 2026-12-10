@@ -128,22 +128,22 @@ struct YourWords: View {
         let answers = answers
         if !answers.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Hairline()
-            SectionLabel("Your words")
-            DisclosureGroup {
-                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    ForEach(answers, id: \.prompt.id) { entry in
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                            Text(entry.prompt.text).font(.meta).foregroundStyle(.secondary)
-                            Text(entry.answer).font(.notes)
+                Hairline()
+                SectionLabel("Your words")
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                        ForEach(answers, id: \.prompt.id) { entry in
+                            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                                Text(entry.prompt.text).font(.meta).foregroundStyle(.secondary)
+                                Text(entry.answer).font(.notes)
+                            }
                         }
                     }
+                    .padding(.top, Theme.Spacing.m)
+                } label: {
+                    Text("From your reset · \(answers.count) answers").font(.subheadline).foregroundStyle(.secondary)
                 }
-                .padding(.top, Theme.Spacing.m)
-            } label: {
-                Text("From your reset · \(answers.count) answers").font(.subheadline).foregroundStyle(.secondary)
-            }
-            .accessibilityIdentifier("futures.words")
+                .accessibilityIdentifier("futures.words")
             }
             .padding(.top, Theme.Spacing.l)
         }

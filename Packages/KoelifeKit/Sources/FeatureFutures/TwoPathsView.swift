@@ -98,7 +98,10 @@ struct TwoPathsChart: View {
             if let end = trajectory.oldYou.last {
                 PointMark(x: .value("Date", end.date), y: .value("Level", end.level))
                     .symbol {
-                        Circle().strokeBorder(gray, lineWidth: 1.5).background(Circle().fill(Theme.Colors.ground)).frame(width: 9, height: 9)
+                        Circle()
+                            .strokeBorder(gray, lineWidth: 1.5)
+                            .background(Circle().fill(Theme.Colors.ground))
+                            .frame(width: 9, height: 9)
                     }
                     .annotation(
                         position: .top,

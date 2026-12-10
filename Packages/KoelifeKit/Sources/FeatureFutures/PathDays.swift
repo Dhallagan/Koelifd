@@ -84,15 +84,15 @@ struct DayTodos: View {
     let day: DayKey
 
     var body: some View {
-        let rows = self.rows
+        let todos = rows
         VStack(alignment: .leading, spacing: 0) {
-            if rows.isEmpty {
+            if todos.isEmpty {
                 Hairline()
                 Text(day < store.today ? LocalizedStringKey("Nothing was due.") : LocalizedStringKey("Nothing due."))
                     .font(.subheadline).foregroundStyle(.secondary)
                     .padding(.vertical, Theme.Spacing.m)
             }
-            ForEach(rows) { row in
+            ForEach(todos) { row in
                 Hairline()
                 PathTodoRow(row: row, store: store, day: day)
             }
@@ -122,8 +122,13 @@ struct DayTodos: View {
                 default: break
                 }
                 let state: CheckState = item.answeredToday == .done ? .done : item.answeredToday == .dropped ? .cancelled : .open
-                let canAnswer = day == store.today && item.answeredToday == nil
-                return PathTodo(id: commitment.id, title: commitment.title, state: state, notes: notes, canAnswer: canAnswer)
+                let isToday = day == store.today
+                return PathTodo(
+                    id: commitment.id, title: commitment.title, state: state, notes: notes,
+                    // Moved to tomorrow can still be done today; done and dropped are final here.
+                    canCheck: isToday && (item.answeredToday == nil || item.answeredToday == .notToday),
+                    canAnswer: isToday && item.answeredToday == nil
+                )
             }
         }
         let answered: [PathTodo] = store.state.commitments.compactMap { commitment in
@@ -135,14 +140,14 @@ struct DayTodos: View {
             }
             return PathTodo(
                 id: commitment.id, title: commitment.title, state: outcome == .done ? .done : outcome == .dropped ? .cancelled : .open,
-                notes: [note], canAnswer: false
+                notes: [note], canCheck: false, canAnswer: false
             )
         }
         // Rebuilt for that day, so finishing something later doesn't erase the day it was missed.
         let missed = Drift.missed(on: day, in: store.state, calendar: calendar).map { commitment in
             PathTodo(
                 id: commitment.id, title: commitment.title, state: .open,
-                notes: [.plain(commitment.checkInTime.description), .urgent(String(localized: "Missed"))], canAnswer: false
+                notes: [.plain(commitment.checkInTime.description), .urgent(String(localized: "Missed"))], canCheck: false, canAnswer: false
             )
         }
         return answered + missed
@@ -159,6 +164,9 @@ struct PathTodo: Identifiable {
     let title: String
     let state: CheckState
     let notes: [Note]
+    /// Today, and not yet done or dropped.
+    let canCheck: Bool
+    /// Today, and not answered yet: move or drop.
     let canAnswer: Bool
 }
 
@@ -174,7 +182,7 @@ struct PathTodoRow: View {
                 Checkbox(row.state).frame(width: 36, height: 40, alignment: .leading).contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(!row.canAnswer)
+            .disabled(!row.canCheck)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title)
                     .font(.body.weight(.semibold))
@@ -188,17 +196,25 @@ struct PathTodoRow: View {
         .contentShape(.rect)
         .contextMenu {
             if row.canAnswer {
-                Button("Move to tomorrow", systemImage: "calendar") { store.answer(.notToday, commitmentID: row.id, day: day) }
-                Button("Drop", systemImage: "xmark.square", role: .destructive) { store.answer(.dropped, commitmentID: row.id, day: day) }
+                Button("Move to tomorrow", systemImage: "calendar") {
+                    store.answer(.notToday, commitmentID: row.id, day: day)
+                }
+                Button("Drop", systemImage: "xmark.square", role: .destructive) {
+                    store.answer(.dropped, commitmentID: row.id, day: day)
+                }
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(row.state == .done ? "Done" : row.state == .cancelled ? "Dropped" : "Open")
         .accessibilityAction(named: "Mark done") {
-            if row.canAnswer { store.answer(.done, commitmentID: row.id, day: day) }
+            if row.canCheck {
+                store.answer(.done, commitmentID: row.id, day: day)
+            }
         }
         .accessibilityAction(named: "Move to tomorrow") {
-            if row.canAnswer { store.answer(.notToday, commitmentID: row.id, day: day) }
+            if row.canAnswer {
+                store.answer(.notToday, commitmentID: row.id, day: day)
+            }
         }
         .accessibilityIdentifier("path.todo")
     }
@@ -207,7 +223,7 @@ struct PathTodoRow: View {
     private var notes: Text {
         row.notes.enumerated().reduce(Text(verbatim: "")) { text, entry in
             let separator = entry.offset == 0 ? Text(verbatim: "") : Text(verbatim: " · ").foregroundStyle(.secondary)
-            let part: Text = switch entry.element {
+            let part = switch entry.element {
             case let .plain(value): Text(value).foregroundStyle(.secondary)
             case let .urgent(value): Text(value).foregroundStyle(Theme.Colors.deadline)
             }
