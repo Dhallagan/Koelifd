@@ -220,9 +220,9 @@ public struct CoachView: View {
     private var currentAsks: Set<ThreadMessage.ID> {
         var latest: [Commitment.ID: ThreadMessage.ID] = [:]
         for message in store.state.thread {
-            guard case let .checkIn(id, _, answer) = message.kind, answer == nil else { continue }
-            guard store.state.commitment(id)?.status == .active else { continue }
-            latest[id] = message.id
+            if case let .checkIn(id, _, answer) = message.kind, answer == nil, store.state.commitment(id)?.status == .active {
+                latest[id] = message.id
+            }
         }
         return Set(latest.values)
     }
