@@ -286,7 +286,8 @@ public enum CoachEngine {
     }
 
     static func reasonReply(_ reason: String, commitment: Commitment) -> String {
-        "Noted. Tomorrow, make \"\(commitment.shortTitle)\" the first thing, before \(reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that") gets a chance."
+        let obstacle = reason.count < 40 ? "\"\(reason.lowercasedFirst)\"" : "that"
+        return "Noted. Tomorrow, make \"\(commitment.shortTitle)\" the first thing, before \(obstacle) gets a chance."
     }
 
     static func nudgeText(for item: Agenda.Item, direction: Direction) -> String {
