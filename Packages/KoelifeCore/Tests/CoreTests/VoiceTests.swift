@@ -51,5 +51,7 @@ struct VoiceTests {
         #expect(Voice.firstPerson("Nobody calls you back") == "Nobody calls me back")
         #expect(Voice.firstPerson("You\u{2019}re tired by 3pm") == "I\u{2019}m tired by 3pm")
         #expect(Voice.firstPerson("I write every morning") == "I write every morning")
+        #expect(Voice.firstPerson("In ten years, you could still be stuck in traffic")
+            == "In ten years, I could still be stuck in traffic")
     }
 }

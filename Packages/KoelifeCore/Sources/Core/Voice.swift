@@ -77,6 +77,9 @@ public enum Voice {
         var previous = ""
         var afterI = false
         var clauseStart = true
+        // After a comma "you" starts a new clause ("In five years, you could…"), so it's a subject,
+        // but nothing gets capitalized there.
+        var afterComma = false
 
         func flush() {
             guard !word.isEmpty else { return }
@@ -85,7 +88,7 @@ public enum Voice {
             var isI = false
             switch key {
             case "you":
-                isI = clauseStart || Self.subjectCues.contains(previous)
+                isI = clauseStart || afterComma || Self.subjectCues.contains(previous)
                 swapped = isI ? "I" : "me"
             case "are" where afterI: swapped = "am"
             case "were" where afterI: swapped = "was"
@@ -103,6 +106,7 @@ public enum Voice {
             afterI = isI
             previous = key
             clauseStart = false
+            afterComma = false
             word = ""
         }
 
@@ -114,6 +118,8 @@ public enum Voice {
                 result.append(character)
                 if ".!?;:".contains(character) {
                     clauseStart = true
+                } else if character == "," {
+                    afterComma = true
                 }
             }
         }
