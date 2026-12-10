@@ -142,7 +142,7 @@ public extension Commitment {
     }
 
     /// The title for a one-line row on the smallest iPhone: at most six words and about 32 characters,
-    /// cut at a whole word ("Send five personalised outreach…"), never mid-word by the layout.
+    /// cut at a whole word ("Book three viewings for flats…"), never mid-word by the layout.
     var rowTitle: String {
         ShortName.todo(title, words: 6, limit: 32)
     }

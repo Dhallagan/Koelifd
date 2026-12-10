@@ -140,8 +140,8 @@
                 currentFocus: "Ship the beta of the field guide app to twenty testers and collect honest feedback every Friday afternoon"
             )
             let titles = [
-                ("Send five personalised outreach emails to founders, each with a concrete example of a problem I solved last year", 9),
-                ("Write a one-page memo on why my operations background and product sense fit a senior role at a fast-growing startup", 18),
+                ("Book three viewings for flats near the river and compare the commute, the rent and the light in each one", 9),
+                ("Practise the conference talk twice from start to finish and record it so I can cut the slow middle section", 18),
                 ("Draft the first chapter of the field guide and share it with three readers who will tell me the truth", 19),
             ]
             for (index, (title, hour)) in titles.enumerated() {

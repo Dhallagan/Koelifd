@@ -9,8 +9,8 @@ public enum ShortName {
     ]
 
     /// A to-do in a few words: its first words (at most `words` and about `limit` characters), with "…"
-    /// when cut, never ending on a little word. "Send five personalised outreach emails to founders, each…"
-    /// becomes "Send five personalised outreach emails…".
+    /// when cut, never ending on a little word. "Book three viewings for flats near the river…"
+    /// becomes "Book three viewings for flats near…".
     public static func todo(_ text: String, words maxWords: Int = 8, limit: Int = 40) -> String {
         let line = ResetSession.headline(text, maxLength: 400).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
         let all = line.split(separator: " ").map(String.init)

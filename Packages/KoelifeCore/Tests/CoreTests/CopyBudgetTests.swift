@@ -11,8 +11,8 @@ struct CopyBudgetTests {
 
     /// Made-up, paragraph-long inputs: the kind an AI import or a chatty reset produces.
     static let longTitles = [
-        "Send five personalised outreach emails to founders, each with a concrete example of a problem I solved last year",
-        "Write a one-page memo on why my operations background and product sense fit a senior role at a fast-growing startup",
+        "Book three viewings for flats near the river and compare the commute, the rent and the light in each one",
+        "Practise the conference talk twice from start to finish and record it so I can cut the slow middle section",
         "Draft the first chapter of the field guide and share it with three readers who will tell me the truth",
     ]
     static let direction = Direction(
