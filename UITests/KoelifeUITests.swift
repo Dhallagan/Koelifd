@@ -159,7 +159,7 @@ final class KoelifeUITests: XCTestCase {
     func testMapPathFromEmpty() {
         let app = launch("path.empty")
         // Your path lives at the bottom of Two Futures, under what it leads to.
-        app.tabBars.buttons["Two Futures"].tap()
+        app.buttons["tab.futures"].tap()
         let map = app.buttons["path.map"]
         XCTAssertTrue(map.waitForExistence(timeout: 3))
         if !map.isHittable {

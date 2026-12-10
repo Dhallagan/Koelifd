@@ -28,3 +28,8 @@ What you're working toward: the old-you/new-you map (`TwoPathsSection`), "New yo
 ## Copy
 
 Short. One line per idea, no explainer paragraphs on either screen.
+
+## Revisions after the first device build
+
+- Tabs: a text-only floating pill (Path, Koe, Two Futures; selected in solid ink) replaces the system tab bar. Ids `tab.path`, `tab.koe`, `tab.futures`.
+- Koe: only the latest open check-in carries Done / Tomorrow / Drop chips; older open asks read as plain Koe messages and are answered on Path.

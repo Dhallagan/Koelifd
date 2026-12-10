@@ -7,6 +7,8 @@ import SwiftUI
 struct MessageView: View {
     let message: ThreadMessage
     let store: LifeStore
+    /// The latest open check-in: the only one with chips.
+    var isCurrentAsk = true
     let openPath: () -> Void
 
     /// A card left open on a finished or withdrawn commitment shows how it ended, not buttons.
@@ -24,11 +26,17 @@ struct MessageView: View {
             Bubble(text: message.text, author: message.author)
         case let .checkIn(commitmentID, day, answer):
             if let commitment = store.state.commitment(commitmentID) {
-                CheckInCard(
-                    commitment: commitment, question: message.text, answer: answer ?? Self.closed(commitment),
-                    streak: Agenda.streak(commitment, today: day, calendar: store.calendar)
-                ) { outcome in
-                    store.answer(outcome, commitmentID: commitmentID, day: day)
+                let outcome = answer ?? Self.closed(commitment)
+                if outcome == nil, !isCurrentAsk {
+                    // An older ask still open: a plain message; answer it on Path.
+                    Bubble(text: message.text, author: .coach)
+                } else {
+                    CheckInCard(
+                        commitment: commitment, question: message.text, answer: outcome,
+                        streak: Agenda.streak(commitment, today: day, calendar: store.calendar)
+                    ) { outcome in
+                        store.answer(outcome, commitmentID: commitmentID, day: day)
+                    }
                 }
             } else {
                 Bubble(text: message.text, author: .coach)

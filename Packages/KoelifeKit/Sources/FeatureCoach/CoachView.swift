@@ -43,7 +43,7 @@ public struct CoachView: View {
                             if showsTimestamp(at: index) {
                                 Timestamp(date: message.at)
                             }
-                            MessageView(message: message, store: store, openPath: openPath)
+                            MessageView(message: message, store: store, isCurrentAsk: message.id == currentAsk, openPath: openPath)
                                 .id(message.id)
                         }
                         if showsDeeperCard {
@@ -213,6 +213,15 @@ public struct CoachView: View {
     }
 
     /// The latest messages, with their positions in the whole thread.
+    /// Only the latest open check-in carries answer chips, so the thread reads as a conversation,
+    /// not a stack of to-dos; earlier ones read as plain messages (and stay answerable on Path).
+    private var currentAsk: ThreadMessage.ID? {
+        store.state.thread.last { message in
+            guard case let .checkIn(id, _, answer) = message.kind, answer == nil else { return false }
+            return store.state.commitment(id)?.status == .active
+        }?.id
+    }
+
     private var visibleThread: [(offset: Int, element: ThreadMessage)] {
         Array(store.state.thread.enumerated().suffix(shownCount))
     }

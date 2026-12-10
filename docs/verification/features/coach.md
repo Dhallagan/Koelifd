@@ -4,7 +4,7 @@ Code: `Packages/KoelifeKit/Sources/FeatureCoach`, `Packages/KoelifeCore/Sources/
 
 | State | Seed | Must be true |
 | --- | --- | --- |
-| `coach.active` | `coach.active` | Morning briefing, check-ins as Koe bubbles ("Did you …?") with chips: Done (ink, `checkin.done`), Tomorrow (`checkin.tomorrow`), Drop (`checkin.drop`), and a nudge for the phone rule (3 slips) |
+| `coach.active` | `coach.active` | Morning briefing, check-ins as Koe bubbles ("Did you …?"); only the latest open one has chips: Done (ink, `checkin.done`), Tomorrow (`checkin.tomorrow`), Drop (`checkin.drop`), and a nudge for the phone rule (3 slips) |
 | `coach.checkin.answered` | `coach.active`, tap `checkin.done` | Card collapses to a checked row with "N days in a row"; "You: Done" bubble and a coach reply |
 | `coach.awaiting-reason` | `coach.active`, tap `checkin.tomorrow` | Coach asks "What got in the way?"; input placeholder changes; the next message is saved as a reason, no Tracking card |
 | `coach.captured` | `coach.active`, type "call mom tomorrow" + `coach.send` | Tracking card "Call mom · By Thu Dec 3 · 6:00 PM" with `tracking.undo` |
