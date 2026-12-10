@@ -228,8 +228,8 @@ private struct PillTabBar: View {
                 Button { selection = item.tab } label: {
                     Text(item.title)
                         .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 44)
                         .foregroundStyle(isSelected ? Theme.Colors.onAccent : Theme.Colors.accent.opacity(0.65))
@@ -239,12 +239,13 @@ private struct PillTabBar: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
                 .accessibilityIdentifier(item.id)
+                .accessibilityShowsLargeContentViewer()
             }
         }
         .padding(4)
-        // Never wider than the screen: labels may wrap-shrink (no fixedSize) before the bar overflows, and it stops
-        // growing past xxxLarge (VoiceOver users get the full-size labels read out).
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // Never wider than the screen: no fixedSize, so at large text sizes a label wraps to two lines and the
+        // pill grows taller instead of overflowing. Text is never capped or shrunk (the accessibility audit
+        // flags both), and a long press shows the label in the large content viewer.
         .background(Theme.Colors.card, in: .capsule)
         .overlay(Capsule().strokeBorder(Theme.Colors.separator, lineWidth: 0.5))
         .shadow(color: .black.opacity(0.05), radius: 4, y: 1)
