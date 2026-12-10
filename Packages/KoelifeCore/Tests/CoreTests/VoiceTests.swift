@@ -41,4 +41,15 @@ struct VoiceTests {
         // The direction keeps the user's own voice.
         #expect(state.direction.vision.contains("work for myself"))
     }
+
+    @Test("Koe's summaries of you read back as your own words")
+    func firstPerson() {
+        #expect(Voice.firstPerson("You want to work for yourself.") == "I want to work for myself.")
+        #expect(Voice.firstPerson("Your evenings are yours") == "My evenings are mine")
+        #expect(Voice.firstPerson("You could end up where you are now, and you were warned")
+            == "I could end up where I am now, and I was warned")
+        #expect(Voice.firstPerson("Nobody calls you back") == "Nobody calls me back")
+        #expect(Voice.firstPerson("You\u{2019}re tired by 3pm") == "I\u{2019}m tired by 3pm")
+        #expect(Voice.firstPerson("I write every morning") == "I write every morning")
+    }
 }

@@ -115,7 +115,7 @@ struct WorkingToward: View {
     private func quote(_ text: String, fallback: LocalizedStringResource) -> String {
         // One short line, unquoted: it may be Koe's summary rather than your exact words. The full
         // answers live in Your words below.
-        text.isEmpty ? String(localized: fallback) : AboutYouImport.brief(text)
+        text.isEmpty ? String(localized: fallback) : AboutYouImport.brief(Voice.firstPerson(text))
     }
 }
 

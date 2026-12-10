@@ -141,7 +141,7 @@ struct TwoPathsChart: View {
                     ) {
                         // Only the destination and the next two jumps get words, so the map stays calm.
                         if labelled.contains(milestone.id) {
-                            Text(ResetSession.headline(milestone.title, maxLength: 22))
+                            Text(ShortName.make(milestone.title, limit: 20))
                                 .font(.caption2.weight(milestone.isDestination ? .bold : .regular))
                                 .foregroundStyle(ink)
                                 .lineLimit(1)

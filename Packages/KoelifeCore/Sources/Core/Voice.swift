@@ -68,6 +68,69 @@ public enum Voice {
         return (swapped, key == "i")
     }
 
+    /// The other way: Koe's summaries of you ("You want to work for yourself") as your own words
+    /// ("I want to work for myself"), for New you and Old you. "you" becomes "I" where it starts a
+    /// clause and "me" elsewhere; "are"/"were" after it become "am"/"was".
+    public static func firstPerson(_ text: String) -> String {
+        var result = ""
+        var word = ""
+        var previous = ""
+        var afterI = false
+        var clauseStart = true
+
+        func flush() {
+            guard !word.isEmpty else { return }
+            let key = word.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            var swapped: String
+            var isI = false
+            switch key {
+            case "you":
+                isI = clauseStart || Self.subjectCues.contains(previous)
+                swapped = isI ? "I" : "me"
+            case "are" where afterI: swapped = "am"
+            case "were" where afterI: swapped = "was"
+            default:
+                swapped = Self.firstSwaps[key] ?? word
+                isI = key.hasPrefix("you") && swapped.hasPrefix("I")
+            }
+            if word.contains("\u{2019}") {
+                swapped = swapped.replacingOccurrences(of: "'", with: "\u{2019}")
+            }
+            if swapped != word, word.first?.isUppercase == true || clauseStart, !swapped.hasPrefix("I") {
+                swapped = clauseStart ? capitalized(swapped) : swapped
+            }
+            result += swapped
+            afterI = isI
+            previous = key
+            clauseStart = false
+            word = ""
+        }
+
+        for character in text {
+            if character.isLetter || character == "'" || character == "\u{2019}" {
+                word.append(character)
+            } else {
+                flush()
+                result.append(character)
+                if ".!?;:".contains(character) {
+                    clauseStart = true
+                }
+            }
+        }
+        flush()
+        return result
+    }
+
+    private static let firstSwaps: [String: String] = [
+        "your": "my", "yours": "mine", "yourself": "myself",
+        "you're": "I'm", "you've": "I've", "you'll": "I'll", "you'd": "I'd",
+    ]
+
+    /// Words after which "you" is a subject: "and you want", "so you could".
+    private static let subjectCues: Set<String> = [
+        "and", "but", "so", "because", "if", "when", "where", "what", "how", "who", "why", "that", "then", "or", "until", "while",
+    ]
+
     private static func capitalized(_ text: String) -> String {
         guard let first = text.first else { return text }
         return first.uppercased() + text.dropFirst()

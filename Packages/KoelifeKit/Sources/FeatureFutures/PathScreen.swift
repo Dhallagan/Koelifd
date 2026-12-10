@@ -172,6 +172,13 @@ struct DriftChart: View {
         return points
     }
 
+    private var labelledSlip: Date? {
+        guard let last = slips.last?.date else { return nil }
+        let fromStart = calendar.dateComponents([.day], from: start, to: last).day ?? 0
+        let toToday = calendar.dateComponents([.day], from: last, to: today).day ?? 0
+        return (isTruncated || fromStart >= 4) && toToday >= 3 ? last : nil
+    }
+
     private var slips: [Point] {
         drift.days.filter(\.isSlip).map { Point(date: $0.day.date(calendar: calendar), value: Double($0.total)) }
     }
@@ -206,8 +213,9 @@ struct DriftChart: View {
                     .foregroundStyle(Theme.Colors.deadline)
                     .symbolSize(28)
                     .annotation(position: .topLeading, alignment: .trailing, spacing: 2) {
-                        // Only the latest slip gets words ("Sun slip"); the rest are dots.
-                        if point.id == slips.last?.id {
+                        // Only the latest slip gets words ("Sun slip"), and only clear of the start and
+                        // today labels; the rest are dots.
+                        if point.id == labelledSlip {
                             Text("\(point.date.formatted(.dateTime.weekday(.abbreviated))) slip")
                                 .font(.caption2).foregroundStyle(Theme.Colors.deadline)
                         }
@@ -385,7 +393,16 @@ struct Hairline: View {
 /// ("Leave the job and go full time" becomes "Leave the job and go"; one long word is cut).
 enum ShortName {
     static func make(_ text: String, limit: Int = 24) -> String {
-        let line = ResetSession.headline(text, maxLength: 200)
+        var line = ResetSession.headline(text, maxLength: 200)
+        // Prefer the first clause ("Secure a seed check" from "Secure a seed check by June, so…").
+        for breaker in [",", ";", ":", " - ", " \u{2014} ", " by ", " so ", " and ", " while ", " that ", " with ", " to become "] {
+            if let range = line.range(of: breaker, options: .caseInsensitive) {
+                let clause = String(line[..<range.lowerBound])
+                if clause.split(separator: " ").count >= 2 {
+                    line = clause
+                }
+            }
+        }
         var name = ""
         for word in line.split(separator: " ") {
             let next = name.isEmpty ? String(word) : name + " " + word
