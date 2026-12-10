@@ -127,15 +127,15 @@ struct RigidImportTests {
 
     @Test("Long answers become one short line for Two Futures")
     func briefLines() {
-        let vision = "You want to operate among ambitious founders, engineers and executives, building commercially valuable things "
-            + "and participating in important decisions. You want customer-facing work."
-        #expect(AboutYouImport.brief(vision) == "You want to operate among ambitious founders, engineers and executives.")
-        let identity = "I am an ambitious, commercially minded builder who finishes what I starts, creates measurable value, "
-            + "earns ownership and deliberately designs a life worth living."
-        #expect(AboutYouImport.brief(identity) == "I am an ambitious, commercially minded builder who finishes what I start.")
-        let drifting = "On an ordinary Tuesday five years from now, you could still be working in a large institution, "
-            + "earning somewhat more money and solving other people's problems."
-        #expect(AboutYouImport.brief(drifting) == "You could still be working in a large institution.")
+        let vision = "You want to work among curious makers, designers and teachers, building genuinely useful things "
+            + "and joining important projects. You want hands-on work."
+        #expect(AboutYouImport.brief(vision) == "You want to work among curious makers, designers and teachers.")
+        let identity = "I am a patient, practically minded maker who finishes what I starts, creates lasting value, "
+            + "earns trust and deliberately designs a calm life."
+        #expect(AboutYouImport.brief(identity) == "I am a patient, practically minded maker who finishes what I start.")
+        let drifting = "On an ordinary Tuesday five years from now, you could still be stuck in a quiet office, "
+            + "earning somewhat more money and fixing other people's spreadsheets."
+        #expect(AboutYouImport.brief(drifting) == "You could still be stuck in a quiet office.")
         #expect(AboutYouImport.brief("Ship the app") == "Ship the app.")
         #expect(AboutYouImport.brief("Earn $2.5k per month from writing. Then more.") == "Earn $2.5k per month from writing.")
         #expect(AboutYouImport.brief("") == "")

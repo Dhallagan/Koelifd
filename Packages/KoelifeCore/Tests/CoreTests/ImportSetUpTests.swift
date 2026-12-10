@@ -180,14 +180,14 @@ struct ImportSetUpTests {
         var state = LifeState()
         let reply = """
         ## The life you want
-        You want to be around ambitious people. You want customer-facing work and leadership.
+        You want to be around curious people. You want hands-on work and craft.
         ## Three moves for the next 24 hours
         1. Call three decision-makers by 6pm
         """
         #expect(ResetFlow.importAboutYou(reply, into: &state, at: at(2026, 12, 8, 10)))
         ResetFlow.setUpFromImport(&state, at: at(2026, 12, 8, 10), calendar: utc)
         let first = state.thread.first?.text ?? ""
-        #expect(first.hasPrefix("The life we're building: You want to be around ambitious people.\n"))
+        #expect(first.hasPrefix("The life we're building: You want to be around curious people.\n"))
         #expect(!first.contains("Your AI says"))
     }
 }
