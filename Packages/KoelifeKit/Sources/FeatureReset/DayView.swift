@@ -23,12 +23,14 @@ struct DayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ListTitle("Autopilot checks", symbol: "bell.fill", color: Theme.Colors.accent)
-                Text(notificationsDenied
-                    ? "Notifications are off, so answer these yourself whenever you catch yourself drifting."
-                    : "Koe taps you on the shoulder with one question. Answer honestly, then get back to it.")
-                    .font(.notes)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, Theme.Spacing.s)
+                Text(
+                    notificationsDenied
+                        ? "Notifications are off, so answer these yourself whenever you catch yourself drifting."
+                        : "Koe taps you on the shoulder with one question. Answer honestly, then get back to it."
+                )
+                .font(.notes)
+                .foregroundStyle(.secondary)
+                .padding(.top, Theme.Spacing.s)
                 if session?.interruptTimes.isEmpty ?? true {
                     ListHeading("When")
                     VStack(spacing: Theme.Spacing.s) {
