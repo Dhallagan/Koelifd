@@ -170,11 +170,38 @@ struct RootView: View {
 }
 
 private extension View {
-    /// Our own text-only pill in place of the system tab bar, as in the design. Inset inside each
-    /// tab (not on the TabView), so a screen's own bottom bar, like Koe's composer, sits above it.
+    /// Our own text-only pill in place of the system tab bar, as in the design.
     func withPillTabBar(_ selection: Binding<RootView.Tab>) -> some View {
-        toolbarVisibility(.hidden, for: .tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) { PillTabBar(selection: selection) }
+        modifier(PillTabBarHost(selection: selection))
+    }
+}
+
+/// Stacks the pill under a tab's screen. A `safeAreaInset` here doesn't reach into a screen's own
+/// `NavigationStack`, so Koe's composer ended up under the pill; a VStack gives the screen only the
+/// space above it. The pill hides while the keyboard is up so it never floats over the composer.
+private struct PillTabBarHost: ViewModifier {
+    @Binding var selection: RootView.Tab
+    @State private var keyboardShown = false
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            content
+            if !keyboardShown {
+                PillTabBar(selection: $selection)
+            }
+        }
+        .background(Theme.Colors.ground)
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillShowNotification) {
+                keyboardShown = true
+            }
+        }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillHideNotification) {
+                keyboardShown = false
+            }
+        }
     }
 }
 
