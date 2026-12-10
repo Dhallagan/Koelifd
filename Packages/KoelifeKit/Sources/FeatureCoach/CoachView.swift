@@ -41,11 +41,12 @@ public struct CoachView: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                                 .accessibilityIdentifier("coach.earlier")
                         }
+                        let asks = currentAsks
                         ForEach(visibleThread, id: \.element.id) { index, message in
                             if showsTimestamp(at: index) {
                                 Timestamp(date: message.at)
                             }
-                            MessageView(message: message, store: store, isCurrentAsk: message.id == currentAsk, openPath: openPath)
+                            MessageView(message: message, store: store, isCurrentAsk: asks.contains(message.id), openPath: openPath)
                                 .id(message.id)
                         }
                         if showsDeeperCard {
@@ -214,13 +215,16 @@ public struct CoachView: View {
     }
 
     /// The latest messages, with their positions in the whole thread.
-    /// Only the latest open check-in carries answer chips, so the thread reads as a conversation,
-    /// not a stack of to-dos; earlier ones read as plain messages (and stay answerable on Path).
-    private var currentAsk: ThreadMessage.ID? {
-        store.state.thread.last { message in
-            guard case let .checkIn(id, _, answer) = message.kind, answer == nil else { return false }
-            return store.state.commitment(id)?.status == .active
-        }?.id
+    /// Only the latest open check-in for each to-do carries answer chips, so the thread reads as a conversation,
+    /// not a stack of repeats; a to-do's older asks read as plain messages. Each to-do stays answerable on its own.
+    private var currentAsks: Set<ThreadMessage.ID> {
+        var latest: [Commitment.ID: ThreadMessage.ID] = [:]
+        for message in store.state.thread {
+            guard case let .checkIn(id, _, answer) = message.kind, answer == nil else { continue }
+            guard store.state.commitment(id)?.status == .active else { continue }
+            latest[id] = message.id
+        }
+        return Set(latest.values)
     }
 
     private var visibleThread: [(offset: Int, element: ThreadMessage)] {

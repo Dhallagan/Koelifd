@@ -7,7 +7,7 @@ import SwiftUI
 struct MessageView: View {
     let message: ThreadMessage
     let store: LifeStore
-    /// The latest open check-in: the only one with chips.
+    /// The latest open check-in for its to-do: the only one with chips.
     var isCurrentAsk = true
     let openPath: () -> Void
 
