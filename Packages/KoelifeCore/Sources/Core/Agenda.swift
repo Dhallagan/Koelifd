@@ -152,7 +152,7 @@ public enum CheckInVoice {
     /// "Apply for the Stripe job" → "Did you apply for the Stripe job?"
     public static func question(for item: Agenda.Item) -> String {
         // "Spend one hour on my own thing" → "Did you spend one hour on your own thing today?"
-        let action = lowerFirst(Voice.secondPerson(item.commitment.title.trimmed))
+        let action = lowerFirst(Voice.secondPerson(item.commitment.shortTitle.trimmed))
         let today = item.commitment.schedule.isRecurring ? " today" : ""
         switch item.missedInARow {
         case 0:
@@ -162,7 +162,7 @@ public enum CheckInVoice {
                 ? "Did you \(action) today? It slipped yesterday."
                 : "You were going to \(action). Done yet?"
         default:
-            return "\(item.missedInARow) days without \"\(item.commitment.title.trimmed)\". What's really in the way?"
+            return "\(item.missedInARow) days without \"\(item.commitment.shortTitle.trimmed)\". What's really in the way?"
         }
     }
 
@@ -170,9 +170,9 @@ public enum CheckInVoice {
     public static func briefing(open: [Agenda.Item]) -> String {
         switch open.count {
         case 0: return "Nothing waiting on you. Add what you said you'd do."
-        case 1: return "One thing today: \(open[0].commitment.title.trimmed)."
+        case 1: return "One thing today: \(open[0].commitment.shortTitle.trimmed)."
         default:
-            let first = open[0].commitment.title.trimmed
+            let first = open[0].commitment.shortTitle.trimmed
             return "\(open.count) things today. Start with: \(first)."
         }
     }

@@ -102,7 +102,7 @@ public enum CoachEngine {
             let open = Agenda.open(for: today, in: state, calendar: calendar)
             var text = greeting(at: now, calendar: calendar) + " " + CheckInVoice.briefing(open: open)
             if !state.direction.identity.isBlank {
-                text += "\nRemember: \(state.direction.identity.trimmed)"
+                text += "\nRemember: \(ResetSession.headline(state.direction.identity.trimmed, maxLength: 60))"
             }
             state.thread.append(ThreadMessage(at: now, author: .coach, text: text))
         }

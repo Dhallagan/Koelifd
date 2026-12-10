@@ -381,10 +381,10 @@ struct Hairline: View {
     PathScreen(store: .seeded({ var state = LifeState(); state.settings.onboardingDone = true; return state }()))
 }
 
-/// A goal as a short name: whole words up to about 18 characters, no ellipsis
+/// A goal as a short name: whole words up to about 24 characters, no ellipsis
 /// ("Leave the job and go full time" becomes "Leave the job and go"; one long word is cut).
 enum ShortName {
-    static func make(_ text: String, limit: Int = 18) -> String {
+    static func make(_ text: String, limit: Int = 24) -> String {
         let line = ResetSession.headline(text, maxLength: 200)
         var name = ""
         for word in line.split(separator: " ") {
