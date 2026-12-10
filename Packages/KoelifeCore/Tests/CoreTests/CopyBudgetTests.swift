@@ -150,6 +150,17 @@ struct CopyBudgetTests {
         Self.expectWithinBudget(CoachEngine.nextMoveReply(in: state, at: at(2026, 12, 2, 14), calendar: utc), "next move, nothing left")
     }
 
+    @Test("To-do rows fit one line: at most 6 words, about 32 characters, cut at a whole word")
+    func rowTitles() {
+        for title in Self.longTitles {
+            let commitment = Commitment(title: title, schedule: .daily, checkInTime: TimeOfDay(hour: 9), createdAt: at(2026, 11, 20))
+            let row = commitment.rowTitle
+            #expect(row.split(separator: " ").count <= 6, "\(row)")
+            #expect(row.count <= 33, "\(row) is \(row.count) characters")
+            #expect(title.hasPrefix(String(row.dropLast())), "\(row) is not cut at a whole word")
+        }
+    }
+
     @Test("Short names are at most 4 words and never end on a little word")
     func shortNames() {
         let danglers: Set = ["a", "an", "the", "of", "to", "for", "and", "or", "with", "my", "your", "in", "on", "at", "by", "from", "into"]

@@ -140,6 +140,12 @@ public extension Commitment {
     var shortTitle: String {
         ShortName.todo(title)
     }
+
+    /// The title for a one-line row on the smallest iPhone: at most six words and about 32 characters,
+    /// cut at a whole word ("Send five personalised outreach…"), never mid-word by the layout.
+    var rowTitle: String {
+        ShortName.todo(title, words: 6, limit: 32)
+    }
 }
 
 public struct Commitment: Codable, Sendable, Equatable, Identifiable {

@@ -205,7 +205,11 @@ struct DriftChart: View {
                     .symbol {
                         Circle().strokeBorder(ink, lineWidth: 2).background(Circle().fill(Theme.Colors.ground)).frame(width: 10, height: 10)
                     }
-                    .annotation(position: dipsBelow ? .top : .bottom, alignment: .leading, spacing: 6) {
+                    // To the left of the start ring, over the flat lead-in, where your line never goes.
+                    .annotation(
+                        position: dipsBelow ? .topLeading : .bottomLeading, alignment: .trailing, spacing: 4,
+                        overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+                    ) {
                         Text("Left \(start.formatted(.dateTime.month(.abbreviated).day()))")
                             .font(.caption2).foregroundStyle(gray)
                     }
@@ -259,8 +263,9 @@ struct DriftChart: View {
             .symbol {
                 Circle().strokeBorder(gray, lineWidth: 2).background(Circle().fill(Theme.Colors.ground)).frame(width: 9, height: 9)
             }
+            // On the side away from where your dotted line ends, so the line never crosses the label.
             .annotation(
-                position: dipsBelow ? .top : .bottom, alignment: .trailing, spacing: 4,
+                position: projected > 0 ? .bottom : .top, alignment: .trailing, spacing: 4,
                 overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
             ) {
                 Text("Autopilot").font(.caption2).foregroundStyle(gray)
@@ -349,7 +354,8 @@ struct GoalBar: View {
             Text(title)
                 .font(.subheadline)
                 .lineLimit(typeSize > .xxLarge ? nil : 1)
-                .frame(width: typeSize > .xxLarge ? nil : 120, alignment: .leading)
+                // Room for a four-word short name ("Launch a paid product") on the smallest iPhone.
+                .frame(width: typeSize > .xxLarge ? nil : 156, alignment: .leading)
             // A thick ink bar on a pale track, like the mock; ProgressView's track is too thin.
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {

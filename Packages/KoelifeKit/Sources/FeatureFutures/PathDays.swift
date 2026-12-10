@@ -52,6 +52,7 @@ struct WeekStrip: View {
             VStack(spacing: Theme.Spacing.xs) {
                 Text(date.formatted(.dateTime.weekday(.narrow))).font(.caption2)
                 Text(date.formatted(.dateTime.day())).font(.body.weight(isToday ? .bold : .semibold).monospacedDigit())
+                    .lineLimit(1)
                 Group {
                     if slip {
                         Circle().fill(Theme.Colors.deadline)
@@ -73,6 +74,10 @@ struct WeekStrip: View {
         .accessibilityValue(slip ? String(localized: "Slipped") : share.map { "\(Int(($0 * 100).rounded())) percent kept" } ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("path.day.\(day.description)")
+        // Seven columns can't hold two-digit numbers past the first accessibility size: the strip stops
+        // growing there (like the system calendars) and a long press shows the day large.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityShowsLargeContentViewer()
     }
 }
 
@@ -124,7 +129,7 @@ struct DayTodos: View {
                 let state: CheckState = item.answeredToday == .done ? .done : item.answeredToday == .dropped ? .cancelled : .open
                 let isToday = day == store.today
                 return PathTodo(
-                    id: commitment.id, title: commitment.shortTitle, state: state, notes: notes,
+                    id: commitment.id, title: commitment.rowTitle, state: state, notes: notes,
                     // Moved to tomorrow can still be done today; done and dropped are final here.
                     canCheck: isToday && (item.answeredToday == nil || item.answeredToday == .notToday),
                     canAnswer: isToday && item.answeredToday == nil
@@ -139,14 +144,14 @@ struct DayTodos: View {
             case .dropped: .plain(String(localized: "Dropped"))
             }
             return PathTodo(
-                id: commitment.id, title: commitment.shortTitle, state: outcome == .done ? .done : outcome == .dropped ? .cancelled : .open,
+                id: commitment.id, title: commitment.rowTitle, state: outcome == .done ? .done : outcome == .dropped ? .cancelled : .open,
                 notes: [note], canCheck: false, canAnswer: false
             )
         }
         // Rebuilt for that day, so finishing something later doesn't erase the day it was missed.
         let missed = Drift.missed(on: day, in: store.state, calendar: calendar).map { commitment in
             PathTodo(
-                id: commitment.id, title: commitment.shortTitle, state: .open,
+                id: commitment.id, title: commitment.rowTitle, state: .open,
                 notes: [.plain(commitment.checkInTime.description), .urgent(String(localized: "Missed"))], canCheck: false, canAnswer: false
             )
         }
