@@ -154,7 +154,7 @@ public enum PathPlanner {
         }
         let next = path.current
         let text = next.map { "Jump done: \(path.jumps[index].title). Next up: \($0.title)." }
-            ?? "That was the last jump. You're there: \(path.destination). Time to map the next one?"
+            ?? "Last jump done: \(ShortName.make(path.destination)). Map the next?"
         let message = ThreadMessage(at: now, author: .coach, text: text)
         state.thread.append(message)
         path.jumps[index].doneMessageID = message.id

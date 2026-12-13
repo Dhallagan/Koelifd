@@ -306,3 +306,10 @@ public extension LifeStore {
         reschedule(askingPermission: false)
     }
 }
+
+public extension LifeStore {
+    /// "What should I do now?": Koe answers with the one open thing for today.
+    func askWhatNow() {
+        mutate { CoachEngine.askNextMove(in: &$0, at: self.now, calendar: self.calendar) }
+    }
+}

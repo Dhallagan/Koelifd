@@ -115,9 +115,27 @@ struct KoelifeApp: App {
 
 struct RootView: View {
     let store: LifeStore
-    @State private var tab: Tab = .coach
+    @State private var tab = Tab.initial
 
-    enum Tab: Hashable { case coach, futures }
+    enum Tab: Hashable {
+        case path, coach, futures
+
+        /// Koe opens first. Debug builds take `-tab path|koe|futures`, so screenshot evals can open
+        /// any tab on any simulator without tapping.
+        static var initial: Self {
+            #if DEBUG
+                let arguments = ProcessInfo.processInfo.arguments
+                if let index = arguments.firstIndex(of: "-tab"), index + 1 < arguments.count {
+                    switch arguments[index + 1] {
+                    case "path": return .path
+                    case "futures": return .futures
+                    default: return .coach
+                    }
+                }
+            #endif
+            return .coach
+        }
+    }
 
     var body: some View {
         switch store.loadState {
@@ -133,12 +151,17 @@ struct RootView: View {
             }
         case .ready:
             if store.state.hasStarted {
+                // Path (your days and progress), Koe (the conversation), Two Futures (what you're
+                // working toward). Koe opens first.
                 TabView(selection: $tab) {
+                    SwiftUI.Tab("Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath", value: .path) {
+                        PathScreen(store: store).withPillTabBar($tab)
+                    }
                     SwiftUI.Tab("Koe", systemImage: "bubble.left.and.bubble.right", value: .coach) {
-                        CoachView(store: store, openFutures: { tab = .futures })
+                        CoachView(store: store, openPath: { tab = .path }).withPillTabBar($tab)
                     }
                     SwiftUI.Tab("Two Futures", systemImage: "star", value: .futures) {
-                        FuturesView(store: store)
+                        TwoFuturesView(store: store).withPillTabBar($tab)
                     }
                 }
                 .tint(Theme.Colors.accent)
@@ -161,5 +184,95 @@ struct RootView: View {
                 ResetView(store: store)
             }
         }
+    }
+}
+
+private extension View {
+    /// Our own text-only pill in place of the system tab bar, as in the design.
+    func withPillTabBar(_ selection: Binding<RootView.Tab>) -> some View {
+        modifier(PillTabBarHost(selection: selection))
+    }
+}
+
+/// Stacks the pill under a tab's screen. A `safeAreaInset` here doesn't reach into a screen's own
+/// `NavigationStack`, so Koe's composer ended up under the pill; a VStack gives the screen only the
+/// space above it. The pill hides while the keyboard is up so it never floats over the composer.
+private struct PillTabBarHost: ViewModifier {
+    @Binding var selection: RootView.Tab
+    @State private var keyboardShown = false
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            content
+            if !keyboardShown {
+                PillTabBar(selection: $selection)
+            }
+        }
+        .background(Theme.Colors.ground)
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillShowNotification) {
+                keyboardShown = true
+            }
+        }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: UIResponder.keyboardWillHideNotification) {
+                keyboardShown = false
+            }
+        }
+    }
+}
+
+/// Three icons in a floating pill; the current one in solid ink. Replaces the system tab bar.
+/// Names stay for VoiceOver and the large content viewer (long press).
+private struct PillTabBar: View {
+    @Binding var selection: RootView.Tab
+
+    private struct Item {
+        let tab: RootView.Tab
+        let title: LocalizedStringKey
+        let icon: String
+        let id: String
+    }
+
+    private let items = [
+        Item(tab: .path, title: "Path", icon: "point.bottomleft.forward.to.point.topright.scurvepath", id: "tab.path"),
+        Item(tab: .coach, title: "Koe", icon: "bubble.left", id: "tab.koe"),
+        Item(tab: .futures, title: "Two Futures", icon: "arrow.triangle.branch", id: "tab.futures"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(items, id: \.id) { item in
+                let isSelected = item.tab == selection
+                Button { selection = item.tab } label: {
+                    Label(item.title, systemImage: item.icon)
+                        .labelStyle(.iconOnly)
+                        .symbolVariant(isSelected ? .fill : .none)
+                        .font(.body.weight(.semibold))
+                        // Padding around the icon, so the selected capsule grows with it at large text sizes
+                        // instead of the icon spilling past it.
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .frame(minWidth: 60, minHeight: 44)
+                        .foregroundStyle(isSelected ? Theme.Colors.onSelection : Theme.Colors.accent.opacity(0.65))
+                        .background(isSelected ? Theme.Colors.selection : .clear, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+                .accessibilityIdentifier(item.id)
+                .accessibilityShowsLargeContentViewer {
+                    Label(item.title, systemImage: item.icon)
+                }
+            }
+        }
+        .padding(4)
+        // Icons only, so the pill stays small at every text size; a long press shows the name.
+        .background(Theme.Colors.card, in: .capsule)
+        .overlay(Capsule().strokeBorder(Theme.Colors.separator, lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.05), radius: 4, y: 1)
+        .padding(.bottom, Theme.Spacing.xs)
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }

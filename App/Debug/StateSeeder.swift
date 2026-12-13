@@ -12,7 +12,7 @@
             "coach.active", "coach.empty", "coach.no-ai", "coach.after-jump",
             "futures.active", "path.empty", "path.active", "path.claude",
             "jump.imported", "coach.about-you", "jump.first", "reset.before-onboarding",
-            "koe.agent",
+            "koe.agent", "realistic.long",
         ]
 
         static func requestedState(in arguments: [String]) -> String {
@@ -90,6 +90,7 @@
                     answers: answers
                 )))
             case "koe.agent": return seeded(koeAgentState())
+            case "realistic.long": return seeded(realisticLongState())
             default: return seeded(LifeState())
             }
         }
@@ -118,6 +119,48 @@
                     at: now, author: .coach, text: KoeVoice.shrink(first, misses: 3), kind: .proposal(approvalID: approval.id)
                 ))
             }
+            return state
+        }
+
+        /// Long, real-world data (made up): paragraph-long to-dos, goal and identity, the vision and
+        /// identity written to you ("You want…"), three days behind autopilot, no path, and an old
+        /// morning message from before the wordiness budget. For screenshot evals.
+        private static func realisticLongState() -> LifeState {
+            let calendar = Calendar.current
+            let today = DayKey(now, calendar: calendar)
+            let started = now.addingTimeInterval(-4 * 86400)
+            var state = LifeState()
+            state.settings.onboardingDone = true
+            state.direction = Direction(
+                identity: "You are a patient, curious builder who finishes what you start, ships something every week "
+                    + "and keeps your evenings free for the people you love",
+                vision: "You want to run a small product studio with two friends, building tools people happily pay for, from a house near the coast",
+                antiVision: "In ten years, you could still be sitting in the same weekly meetings, waiting for a permission that never comes",
+                yearGoal: "Launch a paid product with at least one hundred customers who renew without being chased by email",
+                currentFocus: "Ship the beta of the field guide app to twenty testers and collect honest feedback every Friday afternoon"
+            )
+            let titles = [
+                ("Book three viewings for flats near the river and compare the commute, the rent and the light in each one", 9),
+                ("Practise the conference talk twice from start to finish and record it so I can cut the slow middle section", 18),
+                ("Draft the first chapter of the field guide and share it with three readers who will tell me the truth", 19),
+            ]
+            for (index, (title, hour)) in titles.enumerated() {
+                var commitment = Commitment(title: title, schedule: .daily, checkInTime: TimeOfDay(hour: hour), createdAt: started)
+                // Behind autopilot: the last few days slipped (three in a row for the first, so Koe nudges).
+                for offset in 1 ... (index == 0 ? 3 : 2) {
+                    let day = today.adding(days: -offset, calendar: calendar)
+                    commitment.history.append(CheckIn(day: day, outcome: .notToday, at: day.date(calendar: calendar)))
+                }
+                state.commitments.append(commitment)
+            }
+            state.reset = ResetSession(startedAt: started, phase: .done, finishedAt: started)
+            // A morning message saved before the wordiness budget: it stays as it was written.
+            state.thread.append(ThreadMessage(
+                at: now.addingTimeInterval(-9 * 3600), author: .coach,
+                text: "Morning. 3 things today. Start with: \(titles[0].0).\nRemember: \(state.direction.identity)."
+            ))
+            state.coach.lastBriefing = today
+            CoachEngine.refresh(&state, at: now, calendar: calendar)
             return state
         }
 

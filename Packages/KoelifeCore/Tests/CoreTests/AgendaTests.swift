@@ -98,7 +98,7 @@ struct AgendaTests {
         let stuck = Agenda.Item(commitment: write, missedInARow: 4, answeredToday: nil, isOverdue: false)
         #expect(CheckInVoice.question(for: fresh) == "Did you apply for the Stripe job?")
         #expect(CheckInVoice.question(for: habit) == "Did you write 500 words today?")
-        #expect(CheckInVoice.question(for: stuck).hasPrefix("4 days without"))
+        #expect(CheckInVoice.question(for: stuck) == "\"Write 500 words\" slipped 4 days. What's in the way?")
     }
 
     @Test("Acronyms keep their case")

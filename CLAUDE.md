@@ -119,6 +119,7 @@ bundle exec fastlane beta                           # TestFlight upload (ask fir
 - Affected states driven with `/verify-app`, evidence in the PR, and the state map updated.
 - New UI has previews (`#Preview`) for loaded, empty, loading and error states, plus large Dynamic Type and dark mode.
 - Every interactive element has an accessibility label, and the flow works with VoiceOver.
+- **Screenshot evals pass** (design, function, wordiness) per `docs/design/screenshot-evals.md`: dark and light, smallest iPhone, sample and long real-world data. Koe's copy stays within the wordiness budget (1 sentence, ≤ 16 words per message; to-dos ≤ 6 words on one line). Nothing goes to Dylan or onto a device until it passes.
 - No new warnings. No `print` (use `Logger` from `os`). No force unwraps outside tests.
 - User-facing strings are in the String Catalog (`Localizable.xcstrings`).
 - PR description links the spec and plan and lists how it was verified.

@@ -7,7 +7,9 @@ import SwiftUI
 struct MessageView: View {
     let message: ThreadMessage
     let store: LifeStore
-    let openFutures: () -> Void
+    /// The latest open check-in for its to-do: the only one with chips.
+    var isCurrentAsk = true
+    let openPath: () -> Void
 
     /// A card left open on a finished or withdrawn commitment shows how it ended, not buttons.
     private static func closed(_ commitment: Commitment) -> Outcome? {
@@ -24,11 +26,17 @@ struct MessageView: View {
             Bubble(text: message.text, author: message.author)
         case let .checkIn(commitmentID, day, answer):
             if let commitment = store.state.commitment(commitmentID) {
-                CheckInCard(
-                    commitment: commitment, question: message.text, answer: answer ?? Self.closed(commitment),
-                    streak: Agenda.streak(commitment, today: day, calendar: store.calendar)
-                ) { outcome in
-                    store.answer(outcome, commitmentID: commitmentID, day: day)
+                let outcome = answer ?? Self.closed(commitment)
+                if outcome == nil, !isCurrentAsk {
+                    // An older ask still open: a plain message; answer it on Path.
+                    Bubble(text: message.text, author: .coach)
+                } else {
+                    CheckInCard(
+                        commitment: commitment, question: message.text, answer: outcome,
+                        streak: Agenda.streak(commitment, today: day, calendar: store.calendar)
+                    ) { outcome in
+                        store.answer(outcome, commitmentID: commitmentID, day: day)
+                    }
                 }
             } else {
                 Bubble(text: message.text, author: .coach)
@@ -44,20 +52,11 @@ struct MessageView: View {
                     }
                 }
             }
-        case let .nudge(commitmentID):
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Bubble(text: message.text, author: .coach)
-                if store.state.commitment(commitmentID)?.status == .active {
-                    Button("Drop it", systemImage: "xmark.square") { store.drop(commitmentID) }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
-                        .padding(.leading, Theme.Spacing.s)
-                }
-            }
+        case .nudge:
+            // Make it smaller, move it or drop it: answered in words, or on Path. No loose "Drop it" row.
+            Bubble(text: message.text, author: .coach)
         case let .futures(day):
-            FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openFutures)
+            FuturesBubble(futures: TwoFutures.on(day, in: store.state, calendar: store.calendar), open: openPath)
         case let .voiceNote(seconds):
             VoiceNoteBubble(text: message.text, seconds: seconds)
         case .interrupt:
@@ -73,6 +72,9 @@ struct MessageView: View {
 struct Bubble: View {
     let text: String
     let author: ThreadMessage.Author
+    /// Koe's long messages show their first lines; tap to read the rest.
+    @State private var expanded = false
+    private static let foldedLines = 4
 
     private var isUser: Bool {
         author == .user
@@ -80,6 +82,7 @@ struct Bubble: View {
 
     var body: some View {
         Text(text)
+            .lineLimit(isUser || expanded ? nil : Self.foldedLines)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .foregroundStyle(isUser ? Theme.Colors.onUserBubble : Color.primary)
@@ -90,11 +93,16 @@ struct Bubble: View {
             .containerRelativeFrame(.horizontal, alignment: isUser ? .trailing : .leading) { width, _ in width * 0.8 }
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             .textSelection(.enabled)
+            .onTapGesture {
+                if !isUser {
+                    withAnimation(.snappy) { expanded.toggle() }
+                }
+            }
             .accessibilityLabel(Text(isUser ? "You: \(text)" : "Koe: \(text)"))
     }
 }
 
-/// A check-in as an open to-do: the checkbox and title, Koe's question as the note,
+/// A check-in as Koe asks it: the question in a bubble, with chips to answer:
 /// and When-style buttons: Done, Tomorrow, Drop.
 ///
 /// The signature gesture: swipe right to check it off, swipe left and the card moves itself
@@ -126,7 +134,7 @@ struct CheckInCard: View {
     var body: some View {
         Group {
             if let answer {
-                TodoRow(commitment.title, state: state) {
+                TodoRow(commitment.shortTitle, state: state) {
                     HStack(spacing: Theme.Spacing.xs) {
                         switch answer {
                         case .done:
@@ -170,27 +178,23 @@ struct CheckInCard: View {
             if drag != 0 {
                 swipeReveal
             }
-            OpenCard {
-                TodoRow(commitment.title, state: .open, toggle: { respond(.done) }, meta: {
-                    Text(question).font(.notes).foregroundStyle(.secondary)
-                })
-                HStack(spacing: Theme.Spacing.s) {
-                    Tag(
-                        commitment.schedule.label,
-                        symbol: commitment.schedule.isRecurring ? "repeat" : "flag",
-                        color: commitment.schedule.isRecurring ? .secondary : Theme.Colors.deadline
-                    )
-                    Tag(commitment.checkInTime.description, symbol: "bell")
-                }
-                Divider()
+            // Koe's question in its own bubble, with the answers as chips under it, as in a text thread.
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text(question)
+                    .accessibilityLabel(Text("Koe: \(question)"))
                 // A row at the default text size and smaller, a column above it, so no label is
                 // clipped. AnyLayout keeps the buttons' identity when the size changes (ViewThatFits
                 // would rebuild them, which the Dynamic Type audit reports as unsupported).
                 let layout = typeSize > .large
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.m))
-                    : AnyLayout(HStackLayout(spacing: Theme.Spacing.xl))
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s))
+                    : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
                 layout { buttons }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Theme.Colors.coachBubble, in: .rect(cornerRadius: Theme.Radius.bubble, style: .continuous))
+            .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width * 0.85 }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .offset(x: drag)
             .rotationEffect(.degrees(reduceMotion ? 0 : Double(drag) / 60), anchor: .bottom)
             .gesture(swipe)
@@ -234,19 +238,27 @@ struct CheckInCard: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        // Each label keeps its full size; the row above becomes a column at larger text sizes.
-        Button("Done", systemImage: "checkmark.square.fill") { respond(.done) }
-            .fixedSize()
-            .foregroundStyle(Theme.Colors.accent)
+        chip("Done", filled: true) { respond(.done) }
             .accessibilityIdentifier("checkin.done")
-        Button("Tomorrow", systemImage: "calendar") { respond(.notToday) }
-            .fixedSize()
-            .foregroundStyle(Theme.Colors.someday)
+        chip("Tomorrow") { respond(.notToday) }
             .accessibilityIdentifier("checkin.tomorrow")
-        Button("Drop", systemImage: "xmark.square") { respond(.dropped) }
-            .fixedSize()
-            .foregroundStyle(.secondary)
+        chip("Drop") { respond(.dropped) }
             .accessibilityIdentifier("checkin.drop")
+    }
+
+    private func chip(_ title: LocalizedStringKey, filled: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .fixedSize()
+                .padding(.horizontal, 14)
+                .frame(minHeight: 30)
+                .foregroundStyle(filled ? Theme.Colors.onSelection : Color.primary)
+                .background(filled ? Theme.Colors.selection : Theme.Colors.well, in: .capsule)
+                .padding(.vertical, 7) // 44pt hit area
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -266,7 +278,7 @@ struct TrackingCard: View {
                     .accessibilityIdentifier("tracking.undo")
             }
             ForEach(commitments) { commitment in
-                TodoRow(commitment.title, state: .open) {
+                TodoRow(commitment.shortTitle, state: .open) {
                     HStack(spacing: Theme.Spacing.xs) {
                         Tag(commitment.schedule.label)
                         Tag(commitment.checkInTime.description, symbol: "bell")
@@ -288,7 +300,7 @@ struct FuturesBubble: View {
                     ProgressPie(futures.kept ?? 0, color: Theme.Colors.star, size: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(futures.headline).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
-                        Text("Open Two Futures").font(.meta).foregroundStyle(Theme.Colors.accent)
+                        Text("Open Path").font(.meta).foregroundStyle(Theme.Colors.accent)
                     }
                 }
             }

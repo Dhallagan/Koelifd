@@ -58,10 +58,12 @@ public struct KoeCloudSnapshot: Codable, Sendable, Equatable {
         // Kept only while Koe would still send it: a turned-off check, a removed rule or a
         // replaced boss fight takes its alert back off the server.
         let today = DayKey(now, calendar: calendar)
-        let still = Set([today.adding(days: -1, calendar: calendar), today]
-            .flatMap { KoeClock.schedules(for: $0, in: state, calendar: calendar) }
-            .filter(KoePlan.mayLeaveDevice)
-            .map(\.id))
+        let still = Set(
+            [today.adding(days: -1, calendar: calendar), today]
+                .flatMap { KoeClock.schedules(for: $0, in: state, calendar: calendar) }
+                .filter(KoePlan.mayLeaveDevice)
+                .map(\.id)
+        )
         let pending = state.koe.policy.paused ? [] : (previous?.items ?? []).filter {
             $0.fireAt <= now && $0.fireAt > now - deliveryWindow && (still.contains($0.id) || silenceStillDue($0, in: state))
         }

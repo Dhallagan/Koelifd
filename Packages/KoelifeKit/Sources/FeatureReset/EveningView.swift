@@ -158,12 +158,14 @@ struct PlanFormView: View {
                         .font(.subheadline)
                         .padding(.vertical, Theme.Spacing.s)
                 }
-                Text(plan.isReady
-                    ? "Say when, like \"every weekday at 7am\" or \"by Friday\". Koe asks at that time."
-                    : "Still needed:\n\(plan.missing.map { "• \($0)" }.joined(separator: "\n"))")
-                    .font(.meta)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, Theme.Spacing.s)
+                Text(
+                    plan.isReady
+                        ? "Say when, like \"every weekday at 7am\" or \"by Friday\". Koe asks at that time."
+                        : "Still needed:\n\(plan.missing.map { "• \($0)" }.joined(separator: "\n"))"
+                )
+                .font(.meta)
+                .foregroundStyle(.secondary)
+                .padding(.top, Theme.Spacing.s)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.xxl)

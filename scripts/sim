@@ -7,6 +7,7 @@
 #   scripts/sim boot                       boot $SIM (default: newest iPhone)
 #   scripts/sim build                      build the app for the simulator
 #   scripts/sim launch [state]             (re)launch in -ui-testing mode, optionally seeded: launch reset.morning.q3
+#                                          TAB=path|koe|futures opens that tab first (debug builds)
 #   scripts/sim snapshot                   accessibility tree as JSON (what the agent "sees")
 #   scripts/sim tap <identifier|label>     tap by accessibilityIdentifier, falling back to label
 #   scripts/sim type "<text>"              type into the focused field
@@ -59,6 +60,7 @@ case "$cmd" in
     xcrun simctl install "$u" "$APP"
     xcrun simctl terminate "$u" "$BUNDLE_ID" 2>/dev/null || true
     args=(-ui-testing); [[ -n "$state" ]] && args+=(-seed-state "$state")
+    [[ -n "${TAB:-}" ]] && args+=(-tab "$TAB")
     xcrun simctl launch "$u" "$BUNDLE_ID" "${args[@]}" >/dev/null
     echo "{\"launched\":\"$BUNDLE_ID\",\"state\":\"$state\"}" ;;
   snapshot)

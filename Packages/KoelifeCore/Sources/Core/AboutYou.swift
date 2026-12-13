@@ -435,7 +435,7 @@ public extension ResetFlow {
                     : "I'll check in on these. Answer with Done, Tomorrow or Drop:"
             )
             for commitment in created {
-                lines.append("• \(commitment.title) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
+                lines.append("• \(commitment.shortTitle) · \(commitment.schedule.label.lowercasedFirst) at \(commitment.checkInTime)")
             }
             state.thread.append(ThreadMessage(at: now, author: .coach, text: lines.joined(separator: "\n")))
             if !created.isEmpty {

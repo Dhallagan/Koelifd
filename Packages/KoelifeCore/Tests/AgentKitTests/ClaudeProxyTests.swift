@@ -77,7 +77,7 @@ struct ClaudeProxyTests {
     }
 
     @Test("A failed status reads as unavailable")
-    func failedStatus() async throws {
+    func failedStatus() async {
         let fake = FakeProxy(status: 502, body: #"{"error":"upstream"}"#)
         await #expect(throws: AgentError.unavailable) {
             try await mapper(fake).map(destination: "CTO", startingPoint: "", context: "")

@@ -6,7 +6,7 @@ State IDs are `feature.state` and match `App/Debug/StateSeeder.swift`. Launch an
 | --- | --- | --- | --- |
 | 1-Day Reset | [features/reset.md](features/reset.md) | 13 | live, not yet verified on a simulator |
 | Koe, the coach | [features/coach.md](features/coach.md) | 14 | live, not yet verified |
-| Two Futures | [features/futures.md](features/futures.md) | 4 | live, not yet verified |
+| Path and Two Futures | [features/futures.md](features/futures.md) | 10 | live, not yet verified |
 | Your Path | [features/path.md](features/path.md) | 5 | live, not yet verified |
 | Koe, the persistent agent | [features/koe.md](features/koe.md) | 4 | live, not yet verified |
 
