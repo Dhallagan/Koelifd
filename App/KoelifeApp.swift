@@ -223,20 +223,22 @@ private struct PillTabBarHost: ViewModifier {
     }
 }
 
-/// Three words in a floating pill; the current one in solid ink. Replaces the system tab bar.
+/// Three icons in a floating pill; the current one in solid ink. Replaces the system tab bar.
+/// Names stay for VoiceOver and the large content viewer (long press).
 private struct PillTabBar: View {
     @Binding var selection: RootView.Tab
 
     private struct Item {
         let tab: RootView.Tab
         let title: LocalizedStringKey
+        let icon: String
         let id: String
     }
 
     private let items = [
-        Item(tab: .path, title: "Path", id: "tab.path"),
-        Item(tab: .coach, title: "Koe", id: "tab.koe"),
-        Item(tab: .futures, title: "Two Futures", id: "tab.futures"),
+        Item(tab: .path, title: "Path", icon: "point.bottomleft.forward.to.point.topright.scurvepath", id: "tab.path"),
+        Item(tab: .coach, title: "Koe", icon: "bubble.left", id: "tab.koe"),
+        Item(tab: .futures, title: "Two Futures", icon: "arrow.triangle.branch", id: "tab.futures"),
     ]
 
     var body: some View {
@@ -244,12 +246,11 @@ private struct PillTabBar: View {
             ForEach(items, id: \.id) { item in
                 let isSelected = item.tab == selection
                 Button { selection = item.tab } label: {
-                    Text(item.title)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, Theme.Spacing.l)
-                        .frame(minHeight: 44)
+                    Label(item.title, systemImage: item.icon)
+                        .labelStyle(.iconOnly)
+                        .symbolVariant(isSelected ? .fill : .none)
+                        .font(.body.weight(.semibold))
+                        .frame(minWidth: 60, minHeight: 44)
                         .foregroundStyle(isSelected ? Theme.Colors.onSelection : Theme.Colors.accent.opacity(0.65))
                         .background(isSelected ? Theme.Colors.selection : .clear, in: .capsule)
                         .contentShape(.capsule)
@@ -257,13 +258,13 @@ private struct PillTabBar: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
                 .accessibilityIdentifier(item.id)
-                .accessibilityShowsLargeContentViewer()
+                .accessibilityShowsLargeContentViewer {
+                    Label(item.title, systemImage: item.icon)
+                }
             }
         }
         .padding(4)
-        // Never wider than the screen: no fixedSize, so at large text sizes a label wraps to two lines and the
-        // pill grows taller instead of overflowing. Text is never capped or shrunk (the accessibility audit
-        // flags both), and a long press shows the label in the large content viewer.
+        // Icons only, so the pill stays small at every text size; a long press shows the name.
         .background(Theme.Colors.card, in: .capsule)
         .overlay(Capsule().strokeBorder(Theme.Colors.separator, lineWidth: 0.5))
         .shadow(color: .black.opacity(0.05), radius: 4, y: 1)

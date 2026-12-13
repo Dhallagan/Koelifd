@@ -31,8 +31,8 @@ Short. One line per idea, no explainer paragraphs on either screen.
 
 ## Revisions after the first device build
 
-- Tabs: a text-only floating pill (Path, Koe, Two Futures; selected in solid ink) replaces the system tab bar. Ids `tab.path`, `tab.koe`, `tab.futures`.
-- Koe: only the latest open check-in carries Done / Tomorrow / Drop chips; older open asks read as plain Koe messages and are answered on Path.
+- Tabs: an icon-only floating pill replaces the system tab bar (Dylan: no words): a path curve for Path, a speech bubble for Koe, a branch for Two Futures; selected in solid ink and filled. Names stay for VoiceOver and the long-press large content viewer. Ids `tab.path`, `tab.koe`, `tab.futures`.
+- Koe: only the latest open check-in for each to-do carries Done / Tomorrow / Drop chips; older open asks read as plain Koe messages and are answered on Path.
 - Real data: to-do titles clamp to 2 lines, agents are asked for titles under 6 words, and messages use a short title (`Commitment.shortTitle`). Koe's long messages fold to 7 lines; tap to read the rest. Nudges have no loose "Drop it" row. The "Go deeper" card shows on the first day only.
 - Behind autopilot: the score label sits under the dot, start labels move above the line, and the dotted new line still rises to the destination.
 - No path yet: Two Futures shows a sketch of the two lines with "Map my path" on it, instead of a mostly empty page. New you and Old you are shown without quote marks, since they can be Koe's summary.
