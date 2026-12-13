@@ -250,6 +250,10 @@ private struct PillTabBar: View {
                         .labelStyle(.iconOnly)
                         .symbolVariant(isSelected ? .fill : .none)
                         .font(.body.weight(.semibold))
+                        // Padding around the icon, so the selected capsule grows with it at large text sizes
+                        // instead of the icon spilling past it.
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
                         .frame(minWidth: 60, minHeight: 44)
                         .foregroundStyle(isSelected ? Theme.Colors.onSelection : Theme.Colors.accent.opacity(0.65))
                         .background(isSelected ? Theme.Colors.selection : .clear, in: .capsule)
